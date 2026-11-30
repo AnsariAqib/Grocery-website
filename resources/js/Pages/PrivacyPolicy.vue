@@ -47,7 +47,6 @@
 
     <Footer />
     <ContactModal :isOpen="isModalOpen" @close="isModalOpen = false" />
-    <WhatsAppFloat />
   </div>
 </template>
 

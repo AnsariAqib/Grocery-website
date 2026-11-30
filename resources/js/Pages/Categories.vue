@@ -53,7 +53,6 @@
     <Footer />
     <ContactModal :isOpen="isModalOpen" @close="isModalOpen = false" />
     <CatalogueModal :catalogue="missingCatalogue" @close="closeCatalogueModal" />
-    <WhatsAppFloat />
   </div>
 </template>
 

@@ -20,10 +20,24 @@ trait HasMediaUrl
             return null;
         }
 
-        if (str_starts_with($path, 'http://')
-            || str_starts_with($path, 'https://')
-            || str_starts_with($path, '/')) {
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
             return $path;
+        }
+
+        if (str_starts_with($path, '/storage/')) {
+            $rel = substr($path, strlen('/storage/'));
+            if (is_file(public_path('assets/'.$rel))) {
+                return '/assets/'.$rel;
+            }
+        }
+
+        if (str_starts_with($path, '/')) {
+            return $path;
+        }
+
+        $trimmed = ltrim($path, '/');
+        if (is_file(public_path('assets/'.$trimmed))) {
+            return '/assets/'.$trimmed;
         }
 
         return Storage::disk('public')->url($path);

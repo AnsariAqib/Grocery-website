@@ -138,7 +138,6 @@
 
     <Footer />
     <ContactModal :isOpen="isModalOpen" :prefill="checkoutPrefill" @close="isModalOpen = false" />
-    <WhatsAppFloat />
   </div>
 </template>
 

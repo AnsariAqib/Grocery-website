@@ -208,7 +208,6 @@
 
     <Footer />
     <ContactModal :isOpen="isModalOpen" :prefill="inquiryPrefill" @close="isModalOpen = false" />
-    <WhatsAppFloat />
 
     <PhotoLightbox
       :photos="lightboxPhotos"

@@ -129,12 +129,24 @@ class Seo
             return $path;
         }
 
+        if (str_starts_with($path, '/storage/')) {
+            $rel = substr($path, strlen('/storage/'));
+            if (is_file(public_path('assets/'.$rel))) {
+                return url('/assets/'.$rel);
+            }
+        }
+
         if (str_starts_with($path, '/')) {
             return url($path);
         }
 
         if (str_starts_with($path, 'assets/')) {
             return asset($path);
+        }
+
+        $trimmed = ltrim($path, '/');
+        if (is_file(public_path('assets/'.$trimmed))) {
+            return asset('assets/'.$trimmed);
         }
 
         return Storage::disk('public')->url($path);

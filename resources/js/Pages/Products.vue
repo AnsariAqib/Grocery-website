@@ -385,7 +385,6 @@
     <Footer />
     <ContactModal :isOpen="isModalOpen" :prefill="inquiryPrefill" @close="isModalOpen = false" />
     <CatalogueModal :catalogue="missingCatalogue" @close="closeCatalogueModal" />
-    <WhatsAppFloat />
   </div>
 </template>
 

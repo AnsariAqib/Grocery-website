@@ -25,9 +25,7 @@ class SeoController extends Controller
         $lines = [
             'User-agent: *',
             'Allow: /',
-            // The panel and the inquiry endpoint have nothing to index.
-            'Disallow: /admin',
-            'Disallow: /admin/',
+            // The inquiry and search suggestion endpoints have nothing to index.
             'Disallow: /inquiry',
             'Disallow: /search/suggest',
             // One visitor's search is not a page — see Seo::robots().

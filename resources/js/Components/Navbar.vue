@@ -75,9 +75,16 @@
           <i class="fa-regular fa-bell"></i>
         </Link>
 
-        <Link href="/admin" class="fl-icon-btn fl-account-btn" aria-label="Account">
-          <i class="fa-regular fa-user"></i>
-        </Link>
+        <button
+          type="button"
+          class="fl-icon-btn fl-account-btn"
+          :class="{ 'is-signed-in': !!currentUser }"
+          :aria-label="currentUser ? `Account (${currentUser.name})` : 'Sign in'"
+          @click="openAuthModal('login')"
+        >
+          <span v-if="currentUser" class="fl-account-initials">{{ userInitials }}</span>
+          <i v-else class="fa-regular fa-user"></i>
+        </button>
 
         <Link href="/cart" class="fl-icon-btn fl-cart-btn" aria-label="Cart">
           <i class="fa-solid fa-cart-shopping"></i>
@@ -141,16 +148,30 @@
       @close="isLocationModalOpen = false"
       @save="saveLocation"
     />
+    <AuthModal />
   </header>
 </template>
 
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
-import { Link, router } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import { useSite } from '@/composables/useSite';
 import { useCart } from '@/composables/useCart';
+import { useAuthModal } from '@/composables/useAuthModal';
 import LocationModal from '@/Components/LocationModal.vue';
+import AuthModal from '@/Components/AuthModal.vue';
+
+const page = usePage();
+const { openAuthModal } = useAuthModal();
+const currentUser = computed(() => page.props.auth?.user || null);
+const userInitials = computed(() => {
+  const name = currentUser.value?.name || '';
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'U';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+});
 
 const LOCATION_STORAGE_KEY = 'vizora_location_v1';
 
@@ -625,5 +646,17 @@ onUnmounted(() => {
   .mobile-nav-drawer {
     display: none !important;
   }
+}
+
+.fl-account-btn.is-signed-in {
+  background: #14532d;
+  color: #ffffff;
+  border-color: #14532d;
+}
+
+.fl-account-initials {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
 }
 </style>

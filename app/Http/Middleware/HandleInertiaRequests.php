@@ -68,6 +68,13 @@ class HandleInertiaRequests extends Middleware
             // page, and PromoPopup::forPage() already decides whether this one
             // qualifies. Null on every page it does not apply to.
             'promoPopup' => $this->promoPopup($request),
+            'auth' => [
+                'user' => $request->user() ? [
+                    'id' => $request->user()->id,
+                    'name' => $request->user()->name,
+                    'email' => $request->user()->email,
+                ] : null,
+            ],
         ]);
     }
 

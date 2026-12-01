@@ -30,10 +30,10 @@
         </span>
         <span>Cart</span>
       </Link>
-      <a href="/admin" class="fl-bnav-item" :class="{ active: currentPath.startsWith('/admin') }">
+      <button type="button" class="fl-bnav-item" @click="openAuthModal('login')">
         <i class="fa-regular fa-user"></i>
-        <span>Account</span>
-      </a>
+        <span>{{ currentUser ? 'Profile' : 'Account' }}</span>
+      </button>
     </nav>
   </div>
 </template>
@@ -42,9 +42,12 @@
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { useCart } from '@/composables/useCart';
+import { useAuthModal } from '@/composables/useAuthModal';
 
 const page = usePage();
 const { totalCount, subtotal } = useCart();
+const { openAuthModal } = useAuthModal();
+const currentUser = computed(() => page.props.auth?.user || null);
 
 const currentPath = computed(() => {
   const url = String(page.url || '/');

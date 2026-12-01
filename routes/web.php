@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AboutController;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CatalogueController;
 use App\Http\Controllers\CategoriesController;
 use App\Http\Controllers\ContactController;
@@ -38,6 +39,10 @@ Route::get('/privacy-policy', fn () => \Inertia\Inertia::render('PrivacyPolicy')
 // Master catalogue PDFs (retail | b2b), uploaded from the admin panel.
 Route::get('/catalogue/{type}/download', [CatalogueController::class, 'download'])->name('catalogue.download');
 Route::post('/inquiry', [InquiryController::class, 'store'])->name('inquiry.store');
+// Storefront user authentication (used by the profile login popup card).
+Route::post('/auth/login', [AuthController::class, 'login'])->name('auth.login');
+Route::post('/auth/register', [AuthController::class, 'register'])->name('auth.register');
+Route::post('/auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
 // Type-ahead for the header search box.
 Route::get('/search/suggest', [SearchController::class, 'suggest'])->name('search.suggest');
 

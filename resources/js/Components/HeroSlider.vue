@@ -1,35 +1,75 @@
 <template>
   <section class="hero-section">
     <div class="container">
-      <div class="hero-banner-card">
-        <!-- Left Copy -->
-        <div class="hero-content">
-          <h1 class="hero-title">
-            Good Food.<br>
-            <span class="hero-title-highlight">Delivered Fresh.</span>
-          </h1>
-          <p class="hero-subtext">
-            Handpicked organic groceries and farm-fresh<br>
-            produce delivered to your doorstep.
-          </p>
+      <div
+        class="hero-slider-wrapper"
+        @mouseenter="pauseAutoplay"
+        @mouseleave="startAutoplay"
+      >
+        <div class="hero-banner-card hero-banner-card--image">
+          <img
+            v-for="(slide, idx) in heroSlides"
+            :key="slide.image"
+            :src="slide.image"
+            :alt="slide.alt"
+            class="hero-bg-img"
+            :class="{
+              'is-active': activeIndex === idx,
+              'hero-bg-img--contain': slide.contain,
+            }"
+          >
 
-          <div class="hero-cta-group">
-            <Link href="/products" class="hero-btn-primary">
-              Shop Fresh Now <i class="fa-solid fa-arrow-right"></i>
-            </Link>
-            <div class="hero-delivery-pill">
-              <i class="fa-solid fa-truck-fast hero-delivery-icon"></i>
-              <div class="hero-delivery-text">
-                <strong>Fast Delivery</strong>
-                <span>At Your Doorstep</span>
-              </div>
+          <div v-if="activeIndex === 0" class="hero-content hero-masala-content">
+            <span class="hero-masala-eyebrow">
+              {{ currentSlide.eyebrow }}
+            </span>
+            <h1 class="hero-masala-title">
+              {{ currentSlide.titleLine1 }}<br>
+              {{ currentSlide.titleLine2 }} <span class="hero-masala-accent">{{ currentSlide.titleAccent }}</span>
+            </h1>
+            <p class="hero-masala-subtext">
+              {{ currentSlide.subtextLine1 }}<br>
+              {{ currentSlide.subtextLine2 }}
+            </p>
+            <div class="hero-cta-group">
+              <Link href="/products" class="hero-btn-primary hero-masala-btn">
+                {{ currentSlide.cta }} <i class="fa-solid fa-arrow-right"></i>
+              </Link>
             </div>
           </div>
         </div>
 
-        <!-- Right Transparent PNG -->
-        <div class="hero-visual">
-          <img src="/assets/hero-farmlokal-crate.png" alt="VIZORA FOODS Fresh Produce Crate" class="hero-png-img">
+        <!-- Prev / Next Arrows -->
+        <button
+          type="button"
+          class="hero-edge-btn prev"
+          aria-label="Previous slide"
+          @click="prevSlide"
+        >
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        <button
+          type="button"
+          class="hero-edge-btn next"
+          aria-label="Next slide"
+          @click="nextSlide"
+        >
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+
+        <!-- Bottom Pagination Dashes -->
+        <div class="hero-pagination-bar">
+          <div class="hero-dashes-track">
+            <button
+              v-for="(_, idx) in heroSlides"
+              :key="idx"
+              type="button"
+              class="hero-dash-pill"
+              :class="{ active: activeIndex === idx }"
+              :aria-label="`Go to slide ${idx + 1}`"
+              @click="goToSlide(idx)"
+            ></button>
+          </div>
         </div>
       </div>
     </div>
@@ -37,6 +77,7 @@
 </template>
 
 <script setup>
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { Link } from '@inertiajs/vue3';
 
 defineProps({
@@ -45,9 +86,154 @@ defineProps({
     default: () => []
   }
 });
+
+const heroSlides = [
+  {
+    image: '/assets/hero/vizora-mirch-e-azam.png',
+    alt: 'VIZORA Mirch E Azam',
+    eyebrow: 'Pure Indian Spices • Crafted for Flavour',
+    titleLine1: 'Authentic Spices.',
+    titleLine2: 'Unforgettable',
+    titleAccent: 'Taste.',
+    subtextLine1: 'Slow-roasted, aromatic masalas & signature spice blends',
+    subtextLine2: 'crafted to elevate every meal.',
+    cta: 'Explore Masalas',
+  },
+  {
+    image: '/assets/hero/vizora-spices-jars.png',
+    alt: 'VIZORA Green Chili Powder & Garam Masala Whole',
+    eyebrow: '100% Natural • Farm to Kitchen',
+    titleLine1: 'Whole Spices.',
+    titleLine2: 'Pure',
+    titleAccent: 'Aroma.',
+    subtextLine1: 'Sun-dried green chili powder & handpicked whole garam masala',
+    subtextLine2: 'sealed fresh for authentic Indian cooking.',
+    cta: 'Explore Spices',
+  },
+];
+
+const activeIndex = ref(0);
+const currentSlide = computed(() => heroSlides[activeIndex.value]);
+let autoplayTimer = null;
+
+function nextSlide() {
+  activeIndex.value = (activeIndex.value + 1) % heroSlides.length;
+}
+
+function prevSlide() {
+  activeIndex.value = (activeIndex.value - 1 + heroSlides.length) % heroSlides.length;
+}
+
+function goToSlide(index) {
+  activeIndex.value = index;
+}
+
+function startAutoplay() {
+  pauseAutoplay();
+  autoplayTimer = setInterval(nextSlide, 5000);
+}
+
+function pauseAutoplay() {
+  if (autoplayTimer) {
+    clearInterval(autoplayTimer);
+    autoplayTimer = null;
+  }
+}
+
+onMounted(startAutoplay);
+onUnmounted(pauseAutoplay);
 </script>
 
 <style scoped>
+.hero-slider-wrapper {
+  position: relative;
+}
+
+.hero-banner-card--image {
+  background: #190d06;
+}
+
+.hero-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  pointer-events: none;
+}
+
+.hero-bg-img.is-active {
+  opacity: 1;
+}
+
+.hero-bg-img--contain {
+  object-fit: contain;
+  object-position: center;
+}
+
+.hero-masala-content {
+  position: relative;
+  z-index: 2;
+  max-width: 470px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.hero-masala-eyebrow {
+  font-family: var(--font-main), 'Plus Jakarta Sans', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #FCD34D;
+  margin-bottom: 10px;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+}
+
+.hero-masala-title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(28px, 3.6vw, 48px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  color: #FFFBF4;
+  margin: 0 0 12px 0;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+}
+
+.hero-masala-accent {
+  font-style: italic;
+  font-weight: 700;
+  color: #FBBF24;
+}
+
+.hero-masala-subtext {
+  font-family: var(--font-main), 'Plus Jakarta Sans', sans-serif;
+  font-size: 14.5px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: rgba(255, 248, 238, 0.9);
+  margin: 0 0 20px 0;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+}
+
+.hero-masala-btn {
+  background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+  color: #1A0F07;
+  font-weight: 700;
+  box-shadow: 0 10px 24px rgba(217, 119, 6, 0.38);
+}
+
+.hero-masala-btn:hover {
+  background: linear-gradient(135deg, #FBBF24 0%, #EA580C 100%);
+  color: #FFFFFF;
+}
+
 /* Hero Action Row (Arrows + CTA) */
 .hero-action-row {
   display: flex;
@@ -112,6 +298,8 @@ defineProps({
 }
 
 .hero-dash-pill {
+  border: none;
+  padding: 0;
   width: 24px;
   height: 4px;
   border-radius: 2px;
@@ -149,5 +337,48 @@ defineProps({
 
   .hero-edge-btn.prev { left: 12px; }
   .hero-edge-btn.next { right: 12px; }
+
+  .hero-banner-card--image {
+    height: 176px;
+    min-height: 176px;
+    padding: 12px 14px;
+  }
+
+  .hero-bg-img {
+    -webkit-mask-image: none;
+    mask-image: none;
+    object-position: center;
+  }
+
+  .hero-masala-content {
+    max-width: 56%;
+  }
+
+  .hero-masala-eyebrow {
+    font-size: 8px;
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+  }
+
+  .hero-masala-title {
+    font-size: 18px;
+    line-height: 1.1;
+    margin-bottom: 4px;
+  }
+
+  .hero-masala-subtext {
+    font-size: 10.5px;
+    line-height: 1.35;
+    margin-bottom: 10px;
+  }
+
+  .hero-masala-subtext br {
+    display: none;
+  }
+
+  .hero-masala-btn {
+    padding: 7px 13px;
+    font-size: 11px;
+  }
 }
 </style>

@@ -5,8 +5,11 @@
         <!-- Col 1: Brand + Social Icons -->
         <div class="fl-footer-brand">
           <Link href="/" class="fl-footer-logo">
-            <i class="fa-solid fa-leaf fl-logo-leaf"></i>
-            <span class="fl-footer-wordmark">VIZORA FOODS</span>
+            <img
+              src="/assets/vizora-logo.jpg"
+              alt="VIZORA - Crafted for Flavour"
+              class="fl-footer-logo-img"
+            >
           </Link>
 
           <p class="fl-footer-desc">
@@ -108,21 +111,18 @@ const year = new Date().getFullYear();
 .fl-footer-logo {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
   text-decoration: none;
   margin-bottom: 14px;
+  background: #FFFFFF;
+  padding: 6px 12px;
+  border-radius: 10px;
 }
 
-.fl-logo-leaf {
-  font-size: 24px;
-  color: #65D138;
-}
-
-.fl-footer-wordmark {
-  font-size: 26px;
-  font-weight: 800;
-  color: #FFFFFF;
-  letter-spacing: -0.025em;
+.fl-footer-logo-img {
+  height: 44px;
+  width: auto;
+  object-fit: contain;
+  display: block;
 }
 
 .fl-footer-desc {

@@ -3,8 +3,11 @@
     <!-- Row 1: Brand + Search + Location + Account + Cart -->
     <div class="container fl-header-top">
       <Link href="/" class="fl-logo-block">
-        <span class="fl-logo-wordmark">VIZORA<span class="fl-logo-dot">.</span></span>
-        <span class="fl-logo-tagline">Fresh &bull; Local &bull; Organic</span>
+        <img
+          src="/assets/vizora-logo.jpg"
+          alt="VIZORA - Crafted for Flavour"
+          class="fl-logo-img"
+        >
       </Link>
 
       <!-- Center Pill Search Bar -->
@@ -658,5 +661,18 @@ onUnmounted(() => {
   font-size: 12.5px;
   font-weight: 800;
   letter-spacing: 0.03em;
+}
+
+.fl-logo-img {
+  height: 48px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
+@media (max-width: 768px) {
+  .fl-logo-img {
+    height: 38px;
+  }
 }
 </style>

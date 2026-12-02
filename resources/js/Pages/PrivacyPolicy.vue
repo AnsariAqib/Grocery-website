@@ -46,7 +46,6 @@
     </main>
 
     <Footer />
-    <ContactModal :isOpen="isModalOpen" @close="isModalOpen = false" />
   </div>
 </template>
 
@@ -55,7 +54,6 @@ import { ref } from 'vue';
 import TopBar from '@/Components/TopBar.vue';
 import Navbar from '@/Components/Navbar.vue';
 import Footer from '@/Components/Footer.vue';
-import ContactModal from '@/Components/ContactModal.vue';
 import WhatsAppFloat from '@/Components/WhatsAppFloat.vue';
 
 const isModalOpen = ref(false);
@@ -83,11 +81,11 @@ const isModalOpen = ref(false);
   justify-content: center;
   text-align: center;
   padding: 0 32px;
-  background-color: #102A18;
+  background-color: #1A0E07;
   background-image: url('/assets/organic-banner-bg.jpg');
   background-size: cover;
   background-position: center;
-  box-shadow: 0 12px 28px rgba(15, 46, 26, 0.14);
+  box-shadow: 0 12px 28px rgba(26, 14, 7, 0.14);
 }
 
 .fl-legal-hero-overlay {
@@ -128,14 +126,14 @@ const isModalOpen = ref(false);
 .fl-legal-updated {
   font-size: 14px;
   font-weight: 600;
-  color: #3F9C1E;
+  color: #EB6B24;
   margin: 0 0 18px 0;
 }
 
 .fl-legal-prose h2 {
   font-size: 24px;
   font-weight: 800;
-  color: #124E26;
+  color: #1A0E07;
   margin: 32px 0 12px 0;
   letter-spacing: -0.015em;
 }

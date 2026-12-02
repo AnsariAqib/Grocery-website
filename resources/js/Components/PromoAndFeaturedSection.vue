@@ -11,13 +11,20 @@
             :style="{ background: offer.bg }"
           >
             <div class="fl-offer-copy">
-              <span class="fl-offer-badge">
+              <span
+                class="fl-offer-badge"
+                :style="{ background: offer.badgeBg, color: offer.badgeColor }"
+              >
                 <i class="fa-solid" :class="offer.icon" :style="{ color: offer.iconColor }"></i>
                 {{ offer.badge }}
               </span>
-              <h3 class="fl-offer-title">{{ offer.title }}</h3>
-              <p class="fl-offer-sub">{{ offer.subtitle }}</p>
-              <Link :href="offer.href" class="fl-offer-btn">
+              <h3 class="fl-offer-title" :style="{ color: offer.titleColor }">{{ offer.title }}</h3>
+              <p class="fl-offer-sub" :style="{ color: offer.subColor }">{{ offer.subtitle }}</p>
+              <Link
+                :href="offer.href"
+                class="fl-offer-btn"
+                :style="{ backgroundColor: offer.btnBg, color: offer.btnColor }"
+              >
                 Shop Now <i class="fa-solid fa-arrow-right"></i>
               </Link>
             </div>
@@ -32,30 +39,39 @@
     <!-- 2. Featured Products + Mega Grocery Sale Banner + Our Best Sellers -->
     <template v-for="(section, sIdx) in productSections" :key="section.titleLead + section.titleAccent">
       <section
+        :id="sectionId(section)"
         class="fl-showcase-section"
         :class="{ 'is-alt': section.altBg }"
       >
         <div class="container">
           <div class="fl-showcase-header">
             <div>
-              <h2 class="fl-showcase-title">
-                {{ section.titleLead }} <span>{{ section.titleAccent }}</span>
-              </h2>
-              <p class="fl-showcase-sub">{{ section.subtitle }}</p>
+              <div class="fl-showcase-title-row">
+                <h2 class="fl-showcase-title">
+                  {{ section.titleLead }}<br v-if="section.stackTitle"><span v-if="!section.stackTitle && section.titleLead"> </span><span>{{ section.titleAccent }}</span>
+                </h2>
+                <span v-if="section.badge" class="fl-showcase-badge">
+                  <i class="fa-solid fa-bolt"></i> {{ section.badge }}
+                </span>
+              </div>
+              <p v-if="section.subtitle" class="fl-showcase-sub">{{ section.subtitle }}</p>
             </div>
             <Link :href="section.viewAllHref" class="fl-showcase-view-all">
               View All <i class="fa-solid fa-arrow-right"></i>
             </Link>
           </div>
 
-          <div class="fl-showcase-grid">
+          <div
+            class="fl-showcase-grid"
+            :class="{ 'fl-showcase-grid--5': section.items.length === 5 }"
+          >
             <div
               v-for="product in section.items"
               :key="product.id"
               class="fl-showcase-card"
             >
               <Link :href="productHref(product)" class="fl-card-link">
-                <div class="fl-card-img-box">
+                <div class="fl-card-img-box" :class="{ 'is-contain': product.contain }">
                   <img :src="product.image" :alt="product.name" loading="lazy">
                 </div>
 
@@ -63,16 +79,16 @@
                   <h3 class="fl-card-title">{{ product.name }}</h3>
                   <p class="fl-card-unit">{{ product.unit }}</p>
 
-                  <div class="fl-card-rating">
-                    <i class="fa-solid fa-star"></i>
-                    <strong>{{ product.rating }}</strong>
-                    <span>({{ product.reviews }} reviews)</span>
-                  </div>
-
                   <div class="fl-card-price-row">
                     <span class="fl-card-price">₹{{ product.price }}</span>
                     <span class="fl-card-old">₹{{ product.oldPrice }}</span>
                     <span class="fl-card-off">{{ product.off }}</span>
+                  </div>
+
+                  <div class="fl-card-rating">
+                    <i class="fa-solid fa-star"></i>
+                    <strong>{{ product.rating }}</strong>
+                    <span>({{ product.reviews }} reviews)</span>
                   </div>
                 </div>
               </Link>
@@ -92,115 +108,40 @@
         </div>
       </section>
 
-      <!-- Mega Grocery Sale Spotlight Banner (Between Featured Products & Best Sellers) -->
-      <section v-if="sIdx === 0" class="fl-mega-sale-section">
+      <!-- How to Use (4 Reels, Hover to Play) -->
+      <section v-if="section.titleLead === 'Dehydrated'" id="how-to-use" class="fl-mandi-section">
         <div class="container">
-          <div class="fl-mega-sale-card">
-            <div class="fl-mega-overlay"></div>
-            <div class="fl-mega-left">
-              <h2 class="fl-mega-title">Mega Grocery Sale</h2>
-              <p class="fl-mega-sub">Fresh essentials at special prices.</p>
-
-              <div class="fl-mega-meta">
-                <span class="fl-mega-off-pill">Up to <strong>50% OFF</strong></span>
-                <span class="fl-mega-sep"></span>
-                <span class="fl-mega-date">
-                  <i class="fa-regular fa-calendar"></i> 25 – 30 Nov
-                </span>
-              </div>
-
-              <Link href="/products" class="fl-mega-btn">
-                Shop Now <i class="fa-solid fa-arrow-right"></i>
-              </Link>
-            </div>
+          <div class="fl-mandi-header">
+            <h2 class="fl-mandi-title">How to <span>Use</span></h2>
           </div>
-        </div>
-      </section>
 
-      <!-- Organic & Pesticide-Free Banner (Right below Our Best Sellers) -->
-      <section v-if="sIdx === 1" class="fl-organic-banner-section">
-        <div class="container">
-          <div class="fl-organic-banner-card">
-            <div class="fl-organic-overlay"></div>
-            <div class="fl-organic-copy">
-              <h2 class="fl-organic-title">
-                Organic &amp;<br>
-                Pesticide-Free Produce
-              </h2>
-              <p class="fl-organic-sub">
-                Naturally grown. Healthier for you and your family.
-              </p>
-              <Link href="/products" class="fl-organic-btn">
-                Explore Organic Range <i class="fa-solid fa-arrow-right"></i>
-              </Link>
+          <div class="fl-mandi-grid">
+            <div
+              v-for="(reel, idx) in mandiReels.slice(0, 4)"
+              :key="reel.id"
+              class="fl-mandi-card"
+              :class="{ 'is-playing': playingReelIdx === idx }"
+              @mouseenter="playReel(idx)"
+              @mouseleave="pauseReel(idx)"
+            >
+              <video
+                :ref="(el) => setReelVideoRef(idx, el)"
+                :src="reel.video || undefined"
+                :poster="reel.image"
+                muted
+                loop
+                playsinline
+                preload="metadata"
+                class="fl-mandi-video"
+              ></video>
+              <div class="fl-mandi-caption">
+                <span>{{ reel.title }}</span>
+              </div>
             </div>
           </div>
         </div>
       </section>
     </template>
-
-    <!-- 3. Meet Our Popular Farmers Section -->
-    <section class="fl-farmers-section">
-      <div class="container">
-        <div class="fl-farmers-header">
-          <h2 class="fl-farmers-title">Meet Our Popular Farmers</h2>
-          <p class="fl-farmers-sub">
-            The dedicated local farmers who grow and harvest with care, bringing fresh,
-            naturally cultivated, and quality produce directly from their fields to your home.
-          </p>
-        </div>
-
-        <div class="fl-farmers-grid">
-          <div
-            v-for="farmer in farmers"
-            :key="farmer.name"
-            class="fl-farmer-card"
-          >
-            <img :src="farmer.image" :alt="farmer.name" class="fl-farmer-bg" loading="lazy">
-            <div class="fl-farmer-overlay">
-              <h3 class="fl-farmer-name">{{ farmer.name }}</h3>
-              <p class="fl-farmer-loc">
-                <i class="fa-solid fa-location-dot"></i> {{ farmer.location }}
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4. Fresh Feed from Local Mandi (Reels / Video Feed) -->
-    <section class="fl-mandi-section">
-      <div class="container">
-        <div class="fl-mandi-header">
-          <div class="fl-mandi-title-group">
-            <span class="fl-mandi-icon-box">
-              <i class="fa-solid fa-play"></i>
-            </span>
-            <div>
-              <h2 class="fl-mandi-title">Fresh Feed from Local Mandi</h2>
-              <p class="fl-mandi-sub">Real updates, fresh arrivals and a look inside the local mandi.</p>
-            </div>
-          </div>
-
-          <Link href="/promotions" class="fl-mandi-watch-btn">
-            <i class="fa-solid fa-clapperboard"></i>
-            <span>Watch All Videos</span>
-            <i class="fa-solid fa-chevron-right"></i>
-          </Link>
-        </div>
-
-        <div class="fl-mandi-grid">
-          <a
-            v-for="reel in mandiReels"
-            :key="reel.id"
-            href="#categories"
-            class="fl-mandi-card"
-          >
-            <img :src="reel.image" :alt="reel.title" loading="lazy">
-          </a>
-        </div>
-      </div>
-    </section>
 
     <!-- 5. Customer Reviews Section -->
     <section class="fl-reviews-section">
@@ -264,7 +205,7 @@
     </section>
 
     <!-- 6. FAQ Section -->
-    <section class="fl-faq-section">
+    <section id="faq" class="fl-faq-section">
       <div class="container">
         <div class="fl-faq-grid">
           <!-- Left Intro + Basket PNG -->
@@ -273,15 +214,11 @@
               <i class="fa-solid fa-leaf"></i> FAQ
             </span>
             <h2 class="fl-faq-title">
-              Frequently<br>
-              Asked<br>
+              Frequently Asked<br>
               <span>Questions</span>
             </h2>
-            <p class="fl-faq-sub">
-              Find quick answers about orders, delivery, payments and more.
-            </p>
             <div class="fl-faq-art">
-              <img src="/assets/mega-grocery-basket.png" alt="Fresh Farm Produce" loading="lazy">
+              <img src="/assets/vizora-faq-spices.png" alt="VIZORA Coriander Powder & Garam Masala" loading="lazy">
             </div>
           </div>
 
@@ -322,60 +259,127 @@ const { addItem } = useCart();
 const addedId = ref(null);
 const reviewOffset = ref(0);
 const openFaqIdx = ref(0);
+const playingReelIdx = ref(null);
+const reelVideoRefs = ref([]);
+
+function sectionId(section) {
+  if (section.titleLead === 'Marination') return 'marination-masala';
+  if (section.titleLead === 'Dehydrated') return 'dehydrated-masala';
+  if (section.titleLead === 'Best Spices') return 'best-spices';
+  return undefined;
+}
+
+function setReelVideoRef(idx, el) {
+  reelVideoRefs.value[idx] = el;
+}
+
+function playReel(idx) {
+  playingReelIdx.value = idx;
+  const video = reelVideoRefs.value[idx];
+  if (video && video.getAttribute('src')) {
+    video.play().catch(() => {});
+  }
+}
+
+function pauseReel(idx) {
+  if (playingReelIdx.value === idx) {
+    playingReelIdx.value = null;
+  }
+  const video = reelVideoRefs.value[idx];
+  if (video) {
+    video.pause();
+    video.currentTime = 0;
+  }
+}
 
 const offers = [
   {
     badge: 'Seasonal Fresh',
     icon: 'fa-leaf',
-    iconColor: '#3F9C1E',
+    iconColor: '#120904',
+    badgeBg: '#F5A600',
+    badgeColor: '#120904',
+    titleColor: '#FFFBF4',
+    subColor: '#F5E9D6',
+    btnBg: '#F5A600',
+    btnColor: '#120904',
     title: 'Up to 30% OFF',
     subtitle: 'on Fresh Fruits',
     href: '/products',
     image: '/assets/fruits and veggies.png',
-    bg: 'linear-gradient(135deg, #E8F5DF 0%, #D4ECC4 100%)',
+    bg: 'linear-gradient(135deg, #1E1008 0%, #3A1E10 100%)',
   },
   {
     badge: 'Pantry Savings',
     icon: 'fa-tag',
-    iconColor: '#D97706',
+    iconColor: '#EB6B24',
+    badgeBg: '#FFFFFF',
+    badgeColor: '#1A0E07',
+    titleColor: '#1A0E07',
+    subColor: '#4A2E1B',
+    btnBg: '#1A0E07',
+    btnColor: '#FFFFFF',
     title: 'Up to 25% OFF',
     subtitle: 'on Everyday Staples',
     href: '/products',
     image: '/assets/store-categories-products.png',
-    bg: 'linear-gradient(135deg, #FDF4E1 0%, #F9E6BF 100%)',
+    bg: 'linear-gradient(135deg, #FBF4E9 0%, #F5E9D6 100%)',
   },
   {
     badge: 'Snack Bonanza',
     icon: 'fa-gift',
-    iconColor: '#0D9488',
+    iconColor: '#B83D0E',
+    badgeBg: '#FFFBF4',
+    badgeColor: '#1A0E07',
+    titleColor: '#FFFFFF',
+    subColor: '#FFF5EB',
+    btnBg: '#1A0E07',
+    btnColor: '#FFFFFF',
     title: 'Buy 1 Get 1 FREE',
     subtitle: 'on Selected Snacks',
     href: '/promotions',
     image: '/assets/cat-7.png',
-    bg: 'linear-gradient(135deg, #E4F0FB 0%, #CEE2F7 100%)',
+    bg: 'linear-gradient(135deg, #D9531E 0%, #B83D0E 100%)',
   },
 ];
 
 const productSections = [
   {
-    titleLead: 'Featured',
-    titleAccent: 'Products',
-    subtitle: 'Handpicked for you from our fresh and daily essentials.',
+    titleLead: 'Marination',
+    titleAccent: 'Masala',
+    badge: 'Ready to Use',
+    subtitle: '',
     viewAllHref: '/products',
     altBg: false,
     items: [
-      { id: 'f1', name: 'Fresh Vegetables', unit: '1 kg', rating: '4.8', reviews: '2,426', price: 149, oldPrice: 179, off: '17% OFF', image: '/assets/feat-1.jpg' },
-      { id: 'f2', name: 'Organic Milk', unit: '1 L', rating: '4.7', reviews: '1,920', price: 79, oldPrice: 89, off: '11% OFF', image: '/assets/feat-2.jpg' },
-      { id: 'f3', name: 'Grocery Essentials', unit: '500 g', rating: '4.5', reviews: '1,348', price: 149, oldPrice: 169, off: '12% OFF', image: '/assets/feat-3.jpg' },
-      { id: 'f4', name: 'Daily Snacks Pack', unit: '400 g', rating: '4.6', reviews: '1,072', price: 229, oldPrice: 259, off: '12% OFF', image: '/assets/feat-4.jpg' },
-      { id: 'f5', name: 'Dry Fruits Mix', unit: '250 g', rating: '4.7', reviews: '892', price: 249, oldPrice: 299, off: '17% OFF', image: '/assets/feat-5.jpg' },
-      { id: 'f6', name: 'Fresh Fruits', unit: '1 kg', rating: '4.5', reviews: '1,560', price: 179, oldPrice: 199, off: '10% OFF', image: '/assets/feat-6.jpg' },
+      { id: 'f1', name: 'Fresh Vegetables', unit: '1 kg', rating: '4.8', reviews: '2,426', price: 149, oldPrice: 179, off: '17% OFF', image: '/assets/vizora-garam-masala.jpg', contain: true },
+      { id: 'f2', name: 'Organic Milk', unit: '1 L', rating: '4.7', reviews: '1,920', price: 79, oldPrice: 89, off: '11% OFF', image: '/assets/vizora-tomato-powder.jpg', contain: true },
+      { id: 'f3', name: 'Grocery Essentials', unit: '500 g', rating: '4.5', reviews: '1,348', price: 149, oldPrice: 169, off: '12% OFF', image: '/assets/vizora-black-pepper.jpg', contain: true },
+      { id: 'f4', name: 'Daily Snacks Pack', unit: '400 g', rating: '4.6', reviews: '1,072', price: 229, oldPrice: 259, off: '12% OFF', image: '/assets/vizora-onion-powder.jpg', contain: true },
+      { id: 'f5', name: 'Dry Fruits Mix', unit: '250 g', rating: '4.7', reviews: '892', price: 249, oldPrice: 299, off: '17% OFF', image: '/assets/vizora-green-cardamom.jpg', contain: true },
     ],
   },
   {
-    titleLead: 'Our',
-    titleAccent: 'Best Sellers',
-    subtitle: 'Most loved products, handpicked for you.',
+    titleLead: 'Dehydrated',
+    titleAccent: 'Masala Powder',
+    stackTitle: true,
+    subtitle: '',
+    viewAllHref: '/products',
+    altBg: true,
+    items: [
+      { id: 'n1', name: 'Cold-Pressed Mustard Oil', unit: '1 L', rating: '4.8', reviews: '312', price: 215, oldPrice: 260, off: '17% OFF', image: '/assets/new-1.jpg' },
+      { id: 'n2', name: 'Raw Forest Honey', unit: '500 g', rating: '4.9', reviews: '428', price: 349, oldPrice: 420, off: '17% OFF', image: '/assets/new-2.jpg' },
+      { id: 'n3', name: 'Organic Brown Chana', unit: '1 kg', rating: '4.6', reviews: '245', price: 115, oldPrice: 140, off: '18% OFF', image: '/storage/products/6.jpg' },
+      { id: 'n4', name: 'A2 Cow Ghee', unit: '500 ml', rating: '4.9', reviews: '519', price: 599, oldPrice: 720, off: '17% OFF', image: '/assets/cat-3.jpg' },
+      { id: 'n5', name: 'Himalayan Pink Salt', unit: '1 kg', rating: '4.7', reviews: '384', price: 89, oldPrice: 115, off: '23% OFF', image: '/storage/products/8.jpg' },
+      { id: 'n6', name: 'Seasonal Fruit Box', unit: '3 kg', rating: '4.8', reviews: '276', price: 299, oldPrice: 375, off: '20% OFF', image: '/assets/fruits and veggies.png' },
+    ],
+  },
+  {
+    titleLead: 'Best Spices',
+    titleAccent: 'Masala',
+    stackTitle: true,
+    subtitle: '',
     viewAllHref: '/products',
     altBg: true,
     items: [
@@ -387,37 +391,13 @@ const productSections = [
       { id: 'b6', name: 'Fresh Carrots', unit: '1 kg', rating: '4.5', reviews: '768', price: 55, oldPrice: 74, off: '25% OFF', image: '/assets/best-6.jpg' },
     ],
   },
-  {
-    titleLead: 'New',
-    titleAccent: 'Arrivals',
-    subtitle: 'Freshly stocked farm harvests & pantry launches.',
-    viewAllHref: '/products',
-    altBg: false,
-    items: [
-      { id: 'n1', name: 'Cold-Pressed Mustard Oil', unit: '1 L', rating: '4.8', reviews: '312', price: 215, oldPrice: 260, off: '17% OFF', image: '/assets/new-1.jpg' },
-      { id: 'n2', name: 'Raw Forest Honey', unit: '500 g', rating: '4.9', reviews: '428', price: 349, oldPrice: 420, off: '17% OFF', image: '/assets/new-2.jpg' },
-      { id: 'n3', name: 'Organic Brown Chana', unit: '1 kg', rating: '4.6', reviews: '245', price: 115, oldPrice: 140, off: '18% OFF', image: '/storage/products/6.jpg' },
-      { id: 'n4', name: 'A2 Cow Ghee', unit: '500 ml', rating: '4.9', reviews: '519', price: 599, oldPrice: 720, off: '17% OFF', image: '/assets/cat-3.jpg' },
-      { id: 'n5', name: 'Himalayan Pink Salt', unit: '1 kg', rating: '4.7', reviews: '384', price: 89, oldPrice: 115, off: '23% OFF', image: '/storage/products/8.jpg' },
-      { id: 'n6', name: 'Seasonal Fruit Box', unit: '3 kg', rating: '4.8', reviews: '276', price: 299, oldPrice: 375, off: '20% OFF', image: '/assets/fruits and veggies.png' },
-    ],
-  },
-];
-
-const farmers = [
-  { name: 'Mohd. Salim', location: 'Bareilly, UP', image: '/assets/farmer-1.jpg' },
-  { name: 'Rizwan Khan', location: 'Pilibhit, UP', image: '/assets/farmer-2.jpg' },
-  { name: 'Irfan Ali', location: 'Rampur, UP', image: '/assets/farmer-3.jpg' },
-  { name: 'Naseem Ahmad', location: 'Shahjahanpur, UP', image: '/assets/farmer-4.jpg' },
-  { name: 'Azeem Khan', location: 'Badaun, UP', image: '/assets/farmer-5.jpg' },
 ];
 
 const mandiReels = [
-  { id: 1, title: 'Fresh Carrots Harvest', image: '/assets/mandi-1.jpg' },
-  { id: 2, title: 'Vine Tomatoes Arrival', image: '/assets/mandi-2.jpg' },
-  { id: 3, title: 'Farm Potatoes Stock', image: '/assets/mandi-3.jpg' },
-  { id: 4, title: 'Crisp Leafy Greens', image: '/assets/mandi-4.jpg' },
-  { id: 5, title: 'Morning Local Mandi', image: '/assets/mandi-5.jpg' },
+  { id: 1, title: 'Marination Prep', image: '/assets/mandi-1.jpg', video: '' },
+  { id: 2, title: 'Slow-Roasted Blend', image: '/assets/mandi-2.jpg', video: '' },
+  { id: 3, title: 'Smoky Grill Finish', image: '/assets/mandi-3.jpg', video: '' },
+  { id: 4, title: 'Serve & Enjoy', image: '/assets/mandi-4.jpg', video: '' },
 ];
 
 const reviews = [
@@ -532,6 +512,8 @@ function addToCart(product) {
   min-height: 176px;
   position: relative;
   overflow: hidden;
+  border: 1px solid rgba(28, 16, 8, 0.06);
+  box-shadow: 0 6px 20px rgba(28, 16, 8, 0.04);
 }
 
 .fl-offer-copy {
@@ -545,7 +527,7 @@ function addToCart(product) {
   align-items: center;
   gap: 6px;
   background: rgba(255, 255, 255, 0.92);
-  color: #1F2937;
+  color: #1C1008;
   font-size: 11.5px;
   font-weight: 600;
   padding: 4px 10px;
@@ -556,7 +538,7 @@ function addToCart(product) {
 .fl-offer-title {
   font-size: 22px;
   font-weight: 800;
-  color: #111827;
+  color: #1C1008;
   line-height: 1.15;
   margin: 0 0 4px 0;
   letter-spacing: -0.02em;
@@ -565,7 +547,7 @@ function addToCart(product) {
 .fl-offer-sub {
   font-size: 13.5px;
   font-weight: 500;
-  color: #374151;
+  color: #4A3525;
   margin: 0 0 14px 0;
 }
 
@@ -573,7 +555,7 @@ function addToCart(product) {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background-color: #14532D;
+  background-color: #1A0E07;
   color: #FFFFFF;
   font-size: 12.5px;
   font-weight: 600;
@@ -584,7 +566,7 @@ function addToCart(product) {
 }
 
 .fl-offer-btn:hover {
-  background-color: #0F4022;
+  background-color: #2B160B;
   transform: translateY(-1px);
 }
 
@@ -605,8 +587,9 @@ function addToCart(product) {
 /* Featured Products & Best Sellers Shared Showcase Design */
 .fl-showcase-section {
   padding: 40px 0;
-  background: #F6FAF2;
+  background: #FBF5EB;
   font-family: 'Plus Jakarta Sans', var(--font-main), sans-serif;
+  scroll-margin-top: 120px;
 }
 
 .fl-showcase-section.is-alt {
@@ -632,33 +615,64 @@ function addToCart(product) {
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: #3F9C1E;
+  color: #EB6B24;
   text-transform: uppercase;
 }
 
 .fl-eyebrow-line {
   width: 52px;
   height: 1px;
-  background-color: #A7D493;
+  background-color: #F5A600;
   display: inline-block;
 }
 
 .fl-showcase-title {
   font-size: 34px;
   font-weight: 800;
-  color: #0F2E1A;
+  color: #1A0E07;
   line-height: 1.15;
   margin: 0 0 4px 0;
   letter-spacing: -0.025em;
 }
 
+.fl-showcase-title-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.fl-showcase-title-row .fl-showcase-title {
+  margin: 0;
+}
+
+.fl-showcase-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #1A0E07;
+  color: #FFFFFF;
+  border: 1px solid rgba(245, 166, 0, 0.45);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 5px 12px;
+  border-radius: 9999px;
+}
+
+.fl-showcase-badge i {
+  color: #F5A600;
+}
+
 .fl-showcase-title span {
-  color: #3F9C1E;
+  color: #EB6B24;
 }
 
 .fl-showcase-sub {
   font-size: 14px;
-  color: #4A5548;
+  color: #5C3B28;
   margin: 0;
   font-weight: 400;
 }
@@ -668,20 +682,20 @@ function addToCart(product) {
   align-items: center;
   gap: 8px;
   background: transparent;
-  border: 1.5px solid #14532D;
+  border: 1.5px solid #1A0E07;
   border-radius: 9999px;
   padding: 9px 20px;
   font-size: 13.5px;
   font-weight: 700;
-  color: #124E26;
+  color: #1A0E07;
   text-decoration: none;
   white-space: nowrap;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .fl-showcase-view-all:hover {
-  background-color: #14532D;
-  color: #FFFFFF;
+  background-color: #1A0E07;
+  color: #F5A600;
 }
 
 .fl-showcase-grid {
@@ -690,12 +704,16 @@ function addToCart(product) {
   gap: 16px;
 }
 
+.fl-showcase-grid--5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
 .fl-showcase-card {
   background: #FFFFFF;
-  border: 1px solid #ECF1E7;
-  border-radius: 14px;
+  border: 1px solid #EFE6D8;
+  border-radius: 8px;
   padding: 10px;
-  box-shadow: 0 2px 12px rgba(20, 83, 45, 0.05);
+  box-shadow: 0 2px 12px rgba(26, 14, 7, 0.05);
   display: flex;
   flex-direction: column;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
@@ -703,13 +721,14 @@ function addToCart(product) {
 
 .fl-showcase-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 8px 20px rgba(20, 83, 45, 0.09);
+  box-shadow: 0 8px 20px rgba(26, 14, 7, 0.1);
 }
 
 .fl-card-img-box {
-  background-color: #F4F5EF;
-  border-radius: 10px;
-  height: 148px;
+  background-color: #FBF5EB;
+  border-radius: 6px;
+  height: 210px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -723,6 +742,16 @@ function addToCart(product) {
   object-fit: cover;
 }
 
+.fl-card-img-box.is-contain {
+  background-color: #F6F0E6;
+  padding: 6px;
+}
+
+.fl-card-img-box.is-contain img {
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
 .fl-card-link {
   display: flex;
   flex-direction: column;
@@ -733,11 +762,11 @@ function addToCart(product) {
 }
 
 .fl-card-link:hover .fl-card-title {
-  color: #14532D;
+  color: #1A0E07;
 }
 
 .fl-card-info {
-  padding: 10px 4px 0;
+  padding: 8px 4px 0;
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -768,7 +797,8 @@ function addToCart(product) {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  margin-bottom: 8px;
+  margin-top: auto;
+  margin-bottom: 10px;
 }
 
 .fl-card-rating i {
@@ -791,8 +821,7 @@ function addToCart(product) {
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-  margin-bottom: 10px;
-  margin-top: auto;
+  margin-bottom: 6px;
 }
 
 .fl-card-price {
@@ -808,8 +837,9 @@ function addToCart(product) {
 }
 
 .fl-card-off {
-  background-color: #DCF0CF;
-  color: #14532D;
+  background-color: #FEF0C7;
+  color: #92400E;
+  color: #1A0E07;
   font-size: 10.5px;
   font-weight: 700;
   padding: 2px 7px;
@@ -821,7 +851,7 @@ function addToCart(product) {
   height: 36px;
   border: none;
   border-radius: 8px;
-  background-color: #14532D;
+  background-color: #1A0E07;
   color: #FFFFFF;
   font-family: inherit;
   font-size: 12.5px;
@@ -835,13 +865,13 @@ function addToCart(product) {
 }
 
 .fl-card-cart-btn:hover {
-  background-color: #0F4022;
+  background-color: #2B160B;
 }
 
 /* Mega Grocery Sale Full-Bleed Photographic Banner */
 .fl-mega-sale-section {
   padding: 40px 0 32px;
-  background: #F6FAF2;
+  background: #FBF5EB;
   font-family: 'Plus Jakarta Sans', var(--font-main), sans-serif;
 }
 
@@ -854,17 +884,17 @@ function addToCart(product) {
   display: flex;
   align-items: center;
   overflow: hidden;
-  background-color: #133B1D;
+  background-color: #1A0E07;
   background-image: url('/assets/mega-sale-banner-bg.jpg');
   background-size: cover;
   background-position: right center;
-  box-shadow: 0 12px 30px rgba(20, 83, 45, 0.14);
+  box-shadow: 0 12px 30px rgba(26, 14, 7, 0.14);
 }
 
 .fl-mega-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(95deg, rgba(16, 54, 24, 0.96) 0%, rgba(19, 62, 28, 0.88) 44%, rgba(19, 62, 28, 0.18) 74%, rgba(19, 62, 28, 0) 100%);
+  background: linear-gradient(95deg, rgba(26, 14, 7, 0.96) 0%, rgba(26, 14, 7, 0.88) 44%, rgba(26, 14, 7, 0.18) 74%, rgba(26, 14, 7, 0) 100%);
   pointer-events: none;
 }
 
@@ -878,9 +908,9 @@ function addToCart(product) {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  background-color: rgba(74, 222, 128, 0.18);
-  border: 1px solid rgba(74, 222, 128, 0.35);
-  color: #BBF7D0;
+  background-color: rgba(245, 166, 0, 0.18);
+  border: 1px solid rgba(245, 166, 0, 0.35);
+  color: #FEF0C7;
   font-size: 13.5px;
   font-weight: 700;
   padding: 5px 14px;
@@ -912,8 +942,8 @@ function addToCart(product) {
 }
 
 .fl-mega-off-pill {
-  background-color: #DCF7B8;
-  color: #124E26;
+  background-color: #FEF0C7;
+  color: #1A0E07;
   font-size: 16px;
   font-weight: 700;
   padding: 6px 16px;
@@ -944,19 +974,19 @@ function addToCart(product) {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  background-color: #469B25;
+  background-color: #EB6B24;
   color: #FFFFFF;
   font-size: 14.5px;
   font-weight: 700;
   padding: 12px 28px;
   border-radius: 9999px;
   text-decoration: none;
-  box-shadow: 0 6px 16px rgba(70, 155, 37, 0.35);
+  box-shadow: 0 6px 16px rgba(235, 107, 36, 0.35);
   transition: background-color 0.2s ease, transform 0.2s ease;
 }
 
 .fl-mega-btn:hover {
-  background-color: #3A841E;
+  background-color: #C94D12;
   transform: translateY(-1px);
 }
 
@@ -976,17 +1006,17 @@ function addToCart(product) {
   display: flex;
   align-items: center;
   overflow: hidden;
-  background-color: #133B1D;
+  background-color: #1A0E07;
   background-image: url('/assets/organic-banner-bg.jpg');
   background-size: cover;
   background-position: right center;
-  box-shadow: 0 12px 30px rgba(20, 83, 45, 0.14);
+  box-shadow: 0 12px 30px rgba(26, 14, 7, 0.14);
 }
 
 .fl-organic-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(95deg, rgba(16, 54, 24, 0.96) 0%, rgba(19, 62, 28, 0.88) 42%, rgba(19, 62, 28, 0.18) 72%, rgba(19, 62, 28, 0) 100%);
+  background: linear-gradient(95deg, rgba(26, 14, 7, 0.96) 0%, rgba(26, 14, 7, 0.88) 42%, rgba(26, 14, 7, 0.18) 72%, rgba(26, 14, 7, 0) 100%);
   pointer-events: none;
 }
 
@@ -1015,19 +1045,19 @@ function addToCart(product) {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  background: #469B25;
+  background: #EB6B24;
   color: #FFFFFF;
   font-size: 14.5px;
   font-weight: 700;
   padding: 12px 28px;
   border-radius: 9999px;
   text-decoration: none;
-  box-shadow: 0 6px 16px rgba(70, 155, 37, 0.35);
+  box-shadow: 0 6px 16px rgba(235, 107, 36, 0.35);
   transition: background-color 0.2s ease, transform 0.2s ease;
 }
 
 .fl-organic-btn:hover {
-  background: #3A841E;
+  background: #C94D12;
   transform: translateY(-1px);
 }
 
@@ -1041,7 +1071,7 @@ function addToCart(product) {
   }
   .fl-mega-overlay,
   .fl-organic-overlay {
-    background: linear-gradient(95deg, rgba(16, 54, 24, 0.94) 0%, rgba(16, 54, 24, 0.78) 58%, rgba(16, 54, 24, 0.22) 100%);
+    background: linear-gradient(95deg, rgba(26, 14, 7, 0.94) 0%, rgba(26, 14, 7, 0.78) 58%, rgba(26, 14, 7, 0.22) 100%);
   }
   .fl-mega-title,
   .fl-organic-title {
@@ -1103,7 +1133,7 @@ function addToCart(product) {
 .fl-farmers-title {
   font-size: 34px;
   font-weight: 800;
-  color: #124E26;
+  color: #1A0E07;
   margin: 0 0 12px 0;
   letter-spacing: -0.025em;
 }
@@ -1111,7 +1141,7 @@ function addToCart(product) {
 .fl-farmers-sub {
   font-size: 16px;
   line-height: 1.6;
-  color: #4A5548;
+  color: #5C3B28;
   max-width: 650px;
   margin: 0 auto;
   font-weight: 400;
@@ -1129,13 +1159,13 @@ function addToCart(product) {
   overflow: hidden;
   height: 345px;
   background: #1A241E;
-  box-shadow: 0 8px 22px rgba(20, 83, 45, 0.12);
+  box-shadow: 0 8px 22px rgba(26, 14, 7, 0.12);
   transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
 .fl-farmer-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 14px 30px rgba(20, 83, 45, 0.2);
+  box-shadow: 0 14px 30px rgba(26, 14, 7, 0.2);
 }
 
 .fl-farmer-bg {
@@ -1172,7 +1202,7 @@ function addToCart(product) {
 
 .fl-farmer-loc {
   font-size: 12.5px;
-  color: #DCF0CF;
+  color: #FEF0C7;
   font-weight: 500;
   margin: 0;
   display: inline-flex;
@@ -1181,15 +1211,16 @@ function addToCart(product) {
 }
 
 .fl-farmer-loc i {
-  color: #4ADE80;
+  color: #F5A600;
   font-size: 11.5px;
 }
 
-/* Fresh Feed from Local Mandi Section */
+/* How to Use (4 Reels) Section */
 .fl-mandi-section {
-  padding: 52px 0;
-  background: #F6FAF2;
+  padding: 40px 0;
+  background: #FBF5EB;
   font-family: 'Plus Jakarta Sans', var(--font-main), sans-serif;
+  scroll-margin-top: 120px;
 }
 
 .fl-mandi-header {
@@ -1198,91 +1229,67 @@ function addToCart(product) {
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 26px;
-}
-
-.fl-mandi-title-group {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-}
-
-.fl-mandi-icon-box {
-  width: 38px;
-  height: 28px;
-  border: 2px solid #7AC142;
-  border-radius: 8px;
-  color: #7AC142;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  margin-top: 6px;
-  flex-shrink: 0;
+  margin-bottom: 20px;
 }
 
 .fl-mandi-title {
   font-size: 32px;
   font-weight: 800;
-  color: #124E26;
-  margin: 0 0 6px 0;
+  color: #1A0E07;
+  margin: 0;
   letter-spacing: -0.025em;
   line-height: 1.15;
 }
 
-.fl-mandi-sub {
-  font-size: 15px;
-  color: #4A5548;
-  margin: 0;
-}
-
-.fl-mandi-watch-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  background: #FFFFFF;
-  border: 1.5px solid #14532D;
-  border-radius: 9999px;
-  padding: 9px 20px;
-  font-size: 13.5px;
-  font-weight: 700;
-  color: #124E26;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-.fl-mandi-watch-btn:hover {
-  background-color: #14532D;
-  color: #FFFFFF;
+.fl-mandi-title span {
+  color: #EB6B24;
 }
 
 .fl-mandi-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(4, 210px);
+  justify-content: space-evenly;
+  gap: 20px;
 }
 
 .fl-mandi-card {
+  position: relative;
   display: block;
-  border-radius: 16px;
+  width: 210px;
+  aspect-ratio: 9 / 16;
+  border-radius: 12px;
   overflow: hidden;
-  box-shadow: 0 6px 18px rgba(20, 83, 45, 0.1);
-  transition: transform 0.22s ease, box-shadow 0.22s ease;
-  background: #14532D;
+  box-shadow: 0 8px 22px rgba(26, 14, 7, 0.1);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  background: #1A0E07;
+  cursor: pointer;
 }
 
-.fl-mandi-card:hover {
+.fl-mandi-card:hover,
+.fl-mandi-card.is-playing {
   transform: translateY(-4px);
-  box-shadow: 0 12px 26px rgba(20, 83, 45, 0.16);
+  box-shadow: 0 14px 32px rgba(26, 14, 7, 0.18);
 }
 
-.fl-mandi-card img {
+.fl-mandi-video {
   width: 100%;
   height: 100%;
-  aspect-ratio: 9 / 13.5;
   object-fit: cover;
   display: block;
+}
+
+.fl-mandi-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 28px 14px 14px;
+  background: linear-gradient(180deg, rgba(26, 14, 7, 0) 0%, rgba(26, 14, 7, 0.88) 100%);
+  color: #FFFBF4;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  pointer-events: none;
 }
 
 /* Customer Reviews Section */
@@ -1300,14 +1307,14 @@ function addToCart(product) {
 .fl-reviews-heading {
   font-size: 38px;
   font-weight: 800;
-  color: #0F2E1A;
+  color: #1A0E07;
   line-height: 1.15;
   margin: 0 0 16px 0;
   letter-spacing: -0.025em;
 }
 
 .fl-rev-accent {
-  color: #3F9C1E;
+  color: #EB6B24;
   position: relative;
   display: inline-block;
 }
@@ -1319,7 +1326,7 @@ function addToCart(product) {
   right: 0;
   bottom: -4px;
   height: 4px;
-  background-color: #65B73B;
+  background-color: #F5A600;
   border-radius: 9999px;
 }
 
@@ -1347,7 +1354,7 @@ function addToCart(product) {
 }
 
 .fl-tp-badge i {
-  color: #3F9C1E;
+  color: #EB6B24;
 }
 
 .fl-reviews-grid {
@@ -1359,7 +1366,7 @@ function addToCart(product) {
 
 .fl-rev-big-quote {
   font-size: 42px;
-  color: #CFE4C2;
+  color: #EAE0D0;
   line-height: 1;
   margin-bottom: 10px;
 }
@@ -1367,20 +1374,20 @@ function addToCart(product) {
 .fl-rev-left-title {
   font-size: 24px;
   font-weight: 800;
-  color: #0F2E1A;
+  color: #1A0E07;
   line-height: 1.2;
   margin: 0;
 }
 
 .fl-rev-left-title span {
-  color: #3F9C1E;
+  color: #EB6B24;
 }
 
 .fl-rev-line {
   display: block;
   width: 68px;
   height: 2px;
-  background-color: #A7D493;
+  background-color: #F5A600;
   margin: 16px 0 18px;
 }
 
@@ -1396,7 +1403,7 @@ function addToCart(product) {
   border-radius: 50%;
   border: 1px solid #D5E4CE;
   background: #FFFFFF;
-  color: #14532D;
+  color: #1A0E07;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1406,8 +1413,8 @@ function addToCart(product) {
 }
 
 .fl-rev-arrow.next {
-  background: #14532D;
-  border-color: #14532D;
+  background: #1A0E07;
+  border-color: #1A0E07;
   color: #FFFFFF;
 }
 
@@ -1420,20 +1427,20 @@ function addToCart(product) {
   border: 1px solid #EDF2EA;
   border-radius: 16px;
   padding: 24px 22px;
-  box-shadow: 0 6px 22px rgba(20, 83, 45, 0.06);
+  box-shadow: 0 6px 22px rgba(26, 14, 7, 0.06);
   display: flex;
   flex-direction: column;
   min-height: 250px;
 }
 
 .fl-rev-card.is-mint {
-  background: #EBF5E4;
-  border-color: #DCECD3;
+  background: #FDF9F2;
+  border-color: #F1E6D6;
 }
 
 .fl-rev-card-quote {
   font-size: 24px;
-  color: #B9D8A8;
+  color: #EAE0D0;
   line-height: 1;
   margin-bottom: 12px;
 }
@@ -1449,7 +1456,7 @@ function addToCart(product) {
 .fl-rev-stars {
   display: flex;
   gap: 4px;
-  color: #3F9C1E;
+  color: #EB6B24;
   font-size: 14px;
   margin-bottom: 14px;
 }
@@ -1484,14 +1491,15 @@ function addToCart(product) {
 /* FAQ Section */
 .fl-faq-section {
   padding: 60px 0 64px;
-  background: #F8FBF6;
+  background: #FBF5EB;
   font-family: 'Plus Jakarta Sans', var(--font-main), sans-serif;
+  scroll-margin-top: 120px;
 }
 
 .fl-faq-grid {
   display: grid;
-  grid-template-columns: 0.78fr 1.22fr;
-  gap: 48px;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: 44px;
   align-items: start;
 }
 
@@ -1499,8 +1507,8 @@ function addToCart(product) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #E4F2DA;
-  color: #14532D;
+  background: #FEF0C7;
+  color: #1A0E07;
   font-size: 12.5px;
   font-weight: 700;
   padding: 5px 14px;
@@ -1509,35 +1517,53 @@ function addToCart(product) {
 }
 
 .fl-faq-pill i {
-  color: #3F9C1E;
+  color: #EB6B24;
 }
 
 .fl-faq-title {
   font-size: 40px;
   font-weight: 800;
-  color: #0F2E1A;
+  color: #1A0E07;
   line-height: 1.08;
   margin: 0 0 14px 0;
   letter-spacing: -0.025em;
 }
 
 .fl-faq-title span {
-  color: #14532D;
+  color: #1A0E07;
 }
 
 .fl-faq-sub {
   font-size: 14.5px;
   line-height: 1.55;
-  color: #4A5548;
+  color: #5C3B28;
   max-width: 290px;
   margin: 0 0 24px 0;
 }
 
 .fl-faq-art {
-  max-width: 290px;
+  position: relative;
+  max-width: 440px;
+  width: 100%;
+  margin-top: 20px;
+  padding-bottom: 0;
+}
+
+.fl-faq-art::after {
+  content: '';
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: 14px;
+  height: 16px;
+  background: radial-gradient(ellipse at center, rgba(26, 14, 7, 0.36) 0%, rgba(26, 14, 7, 0) 72%);
+  pointer-events: none;
+  z-index: 0;
 }
 
 .fl-faq-art img {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: auto;
   object-fit: contain;
@@ -1552,14 +1578,14 @@ function addToCart(product) {
 
 .fl-faq-item {
   background: #FFFFFF;
-  border: 1px solid #E5ECE1;
+  border: 1px solid #EAE0D0;
   border-radius: 12px;
   transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .fl-faq-item.open {
-  background: #E9F5E0;
-  border-color: #C8E2B8;
+  background: #FFFFFF;
+  border-color: #EAE0D0;
 }
 
 .fl-faq-q {
@@ -1575,13 +1601,13 @@ function addToCart(product) {
   font-family: inherit;
   font-size: 15.5px;
   font-weight: 700;
-  color: #0F2E1A;
+  color: #1A0E07;
   cursor: pointer;
 }
 
 .fl-faq-q i {
   font-size: 12px;
-  color: #14532D;
+  color: #1A0E07;
   flex-shrink: 0;
 }
 
@@ -1626,14 +1652,15 @@ function addToCart(product) {
 /* FAQ Section */
 .fl-faq-section {
   padding: 60px 0 64px;
-  background: #F8FBF6;
+  background: #FBF5EB;
   font-family: 'Plus Jakarta Sans', var(--font-main), sans-serif;
+  scroll-margin-top: 120px;
 }
 
 .fl-faq-grid {
   display: grid;
-  grid-template-columns: 0.78fr 1.22fr;
-  gap: 48px;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: 44px;
   align-items: start;
 }
 
@@ -1641,8 +1668,8 @@ function addToCart(product) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #E4F2DA;
-  color: #14532D;
+  background: #FEF0C7;
+  color: #1A0E07;
   font-size: 12.5px;
   font-weight: 700;
   padding: 5px 14px;
@@ -1651,35 +1678,53 @@ function addToCart(product) {
 }
 
 .fl-faq-pill i {
-  color: #3F9C1E;
+  color: #EB6B24;
 }
 
 .fl-faq-title {
   font-size: 40px;
   font-weight: 800;
-  color: #0F2E1A;
+  color: #1A0E07;
   line-height: 1.08;
   margin: 0 0 14px 0;
   letter-spacing: -0.025em;
 }
 
 .fl-faq-title span {
-  color: #14532D;
+  color: #1A0E07;
 }
 
 .fl-faq-sub {
   font-size: 14.5px;
   line-height: 1.55;
-  color: #4A5548;
+  color: #5C3B28;
   max-width: 290px;
   margin: 0 0 24px 0;
 }
 
 .fl-faq-art {
-  max-width: 290px;
+  position: relative;
+  max-width: 440px;
+  width: 100%;
+  margin-top: 20px;
+  padding-bottom: 0;
+}
+
+.fl-faq-art::after {
+  content: '';
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: 14px;
+  height: 16px;
+  background: radial-gradient(ellipse at center, rgba(26, 14, 7, 0.36) 0%, rgba(26, 14, 7, 0) 72%);
+  pointer-events: none;
+  z-index: 0;
 }
 
 .fl-faq-art img {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: auto;
   object-fit: contain;
@@ -1694,14 +1739,14 @@ function addToCart(product) {
 
 .fl-faq-item {
   background: #FFFFFF;
-  border: 1px solid #E5ECE1;
+  border: 1px solid #EAE0D0;
   border-radius: 12px;
   transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .fl-faq-item.open {
-  background: #E9F5E0;
-  border-color: #C8E2B8;
+  background: #FFFFFF;
+  border-color: #EAE0D0;
 }
 
 .fl-faq-q {
@@ -1717,13 +1762,13 @@ function addToCart(product) {
   font-family: inherit;
   font-size: 15.5px;
   font-weight: 700;
-  color: #0F2E1A;
+  color: #1A0E07;
   cursor: pointer;
 }
 
 .fl-faq-q i {
   font-size: 12px;
-  color: #14532D;
+  color: #1A0E07;
   flex-shrink: 0;
 }
 
@@ -1749,15 +1794,17 @@ function addToCart(product) {
 
 @media (max-width: 1024px) {
   .fl-mandi-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, 210px);
+    gap: 20px;
   }
 }
 
 @media (max-width: 640px) {
   .fl-mandi-grid {
     display: flex;
+    justify-content: flex-start;
     overflow-x: auto;
-    gap: 10px;
+    gap: 12px;
     padding-bottom: 4px;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
@@ -1766,11 +1813,12 @@ function addToCart(product) {
     display: none;
   }
   .fl-mandi-grid > * {
-    flex: 0 0 40%;
-    min-width: 142px;
+    flex: 0 0 48%;
+    width: auto;
+    min-width: 160px;
   }
-  .fl-mandi-card img {
-    aspect-ratio: 9 / 16;
+  .fl-mandi-video {
+    height: 100%;
   }
   .fl-mandi-title {
     font-size: 22px;
@@ -1792,14 +1840,14 @@ function addToCart(product) {
 .fl-reviews-heading {
   font-size: 38px;
   font-weight: 800;
-  color: #0F2E1A;
+  color: #1A0E07;
   line-height: 1.15;
   margin: 0 0 16px 0;
   letter-spacing: -0.025em;
 }
 
 .fl-rev-accent {
-  color: #3F9C1E;
+  color: #EB6B24;
   position: relative;
   display: inline-block;
 }
@@ -1811,7 +1859,7 @@ function addToCart(product) {
   right: 0;
   bottom: -4px;
   height: 4px;
-  background-color: #65B73B;
+  background-color: #F5A600;
   border-radius: 9999px;
 }
 
@@ -1839,7 +1887,7 @@ function addToCart(product) {
 }
 
 .fl-tp-badge i {
-  color: #3F9C1E;
+  color: #EB6B24;
 }
 
 .fl-reviews-grid {
@@ -1851,7 +1899,7 @@ function addToCart(product) {
 
 .fl-rev-big-quote {
   font-size: 42px;
-  color: #CFE4C2;
+  color: #EAE0D0;
   line-height: 1;
   margin-bottom: 10px;
 }
@@ -1859,20 +1907,20 @@ function addToCart(product) {
 .fl-rev-left-title {
   font-size: 24px;
   font-weight: 800;
-  color: #0F2E1A;
+  color: #1A0E07;
   line-height: 1.2;
   margin: 0;
 }
 
 .fl-rev-left-title span {
-  color: #3F9C1E;
+  color: #EB6B24;
 }
 
 .fl-rev-line {
   display: block;
   width: 68px;
   height: 2px;
-  background-color: #A7D493;
+  background-color: #F5A600;
   margin: 16px 0 18px;
 }
 
@@ -1888,7 +1936,7 @@ function addToCart(product) {
   border-radius: 50%;
   border: 1px solid #D5E4CE;
   background: #FFFFFF;
-  color: #14532D;
+  color: #1A0E07;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1898,8 +1946,8 @@ function addToCart(product) {
 }
 
 .fl-rev-arrow.next {
-  background: #14532D;
-  border-color: #14532D;
+  background: #1A0E07;
+  border-color: #1A0E07;
   color: #FFFFFF;
 }
 
@@ -1912,20 +1960,20 @@ function addToCart(product) {
   border: 1px solid #EDF2EA;
   border-radius: 16px;
   padding: 24px 22px;
-  box-shadow: 0 6px 22px rgba(20, 83, 45, 0.06);
+  box-shadow: 0 6px 22px rgba(26, 14, 7, 0.06);
   display: flex;
   flex-direction: column;
   min-height: 250px;
 }
 
 .fl-rev-card.is-mint {
-  background: #EBF5E4;
-  border-color: #DCECD3;
+  background: #FDF9F2;
+  border-color: #F1E6D6;
 }
 
 .fl-rev-card-quote {
   font-size: 24px;
-  color: #B9D8A8;
+  color: #EAE0D0;
   line-height: 1;
   margin-bottom: 12px;
 }
@@ -1941,7 +1989,7 @@ function addToCart(product) {
 .fl-rev-stars {
   display: flex;
   gap: 4px;
-  color: #3F9C1E;
+  color: #EB6B24;
   font-size: 14px;
   margin-bottom: 14px;
 }
@@ -1976,14 +2024,15 @@ function addToCart(product) {
 /* FAQ Section */
 .fl-faq-section {
   padding: 60px 0 64px;
-  background: #F8FBF6;
+  background: #FBF5EB;
   font-family: 'Plus Jakarta Sans', var(--font-main), sans-serif;
+  scroll-margin-top: 120px;
 }
 
 .fl-faq-grid {
   display: grid;
-  grid-template-columns: 0.78fr 1.22fr;
-  gap: 48px;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: 44px;
   align-items: start;
 }
 
@@ -1991,8 +2040,8 @@ function addToCart(product) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #E4F2DA;
-  color: #14532D;
+  background: #FEF0C7;
+  color: #1A0E07;
   font-size: 12.5px;
   font-weight: 700;
   padding: 5px 14px;
@@ -2001,35 +2050,53 @@ function addToCart(product) {
 }
 
 .fl-faq-pill i {
-  color: #3F9C1E;
+  color: #EB6B24;
 }
 
 .fl-faq-title {
   font-size: 40px;
   font-weight: 800;
-  color: #0F2E1A;
+  color: #1A0E07;
   line-height: 1.08;
   margin: 0 0 14px 0;
   letter-spacing: -0.025em;
 }
 
 .fl-faq-title span {
-  color: #14532D;
+  color: #1A0E07;
 }
 
 .fl-faq-sub {
   font-size: 14.5px;
   line-height: 1.55;
-  color: #4A5548;
+  color: #5C3B28;
   max-width: 290px;
   margin: 0 0 24px 0;
 }
 
 .fl-faq-art {
-  max-width: 290px;
+  position: relative;
+  max-width: 440px;
+  width: 100%;
+  margin-top: 20px;
+  padding-bottom: 0;
+}
+
+.fl-faq-art::after {
+  content: '';
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: 14px;
+  height: 16px;
+  background: radial-gradient(ellipse at center, rgba(26, 14, 7, 0.36) 0%, rgba(26, 14, 7, 0) 72%);
+  pointer-events: none;
+  z-index: 0;
 }
 
 .fl-faq-art img {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: auto;
   object-fit: contain;
@@ -2044,14 +2111,14 @@ function addToCart(product) {
 
 .fl-faq-item {
   background: #FFFFFF;
-  border: 1px solid #E5ECE1;
+  border: 1px solid #EAE0D0;
   border-radius: 12px;
   transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .fl-faq-item.open {
-  background: #E9F5E0;
-  border-color: #C8E2B8;
+  background: #FFFFFF;
+  border-color: #EAE0D0;
 }
 
 .fl-faq-q {
@@ -2067,13 +2134,13 @@ function addToCart(product) {
   font-family: inherit;
   font-size: 15.5px;
   font-weight: 700;
-  color: #0F2E1A;
+  color: #1A0E07;
   cursor: pointer;
 }
 
 .fl-faq-q i {
   font-size: 12px;
-  color: #14532D;
+  color: #1A0E07;
   flex-shrink: 0;
 }
 
@@ -2118,14 +2185,15 @@ function addToCart(product) {
 /* FAQ Section */
 .fl-faq-section {
   padding: 60px 0 64px;
-  background: #F8FBF6;
+  background: #FBF5EB;
   font-family: 'Plus Jakarta Sans', var(--font-main), sans-serif;
+  scroll-margin-top: 120px;
 }
 
 .fl-faq-grid {
   display: grid;
-  grid-template-columns: 0.78fr 1.22fr;
-  gap: 48px;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: 44px;
   align-items: start;
 }
 
@@ -2133,8 +2201,8 @@ function addToCart(product) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #E4F2DA;
-  color: #14532D;
+  background: #FEF0C7;
+  color: #1A0E07;
   font-size: 12.5px;
   font-weight: 700;
   padding: 5px 14px;
@@ -2143,35 +2211,53 @@ function addToCart(product) {
 }
 
 .fl-faq-pill i {
-  color: #3F9C1E;
+  color: #EB6B24;
 }
 
 .fl-faq-title {
   font-size: 40px;
   font-weight: 800;
-  color: #0F2E1A;
+  color: #1A0E07;
   line-height: 1.08;
   margin: 0 0 14px 0;
   letter-spacing: -0.025em;
 }
 
 .fl-faq-title span {
-  color: #14532D;
+  color: #1A0E07;
 }
 
 .fl-faq-sub {
   font-size: 14.5px;
   line-height: 1.55;
-  color: #4A5548;
+  color: #5C3B28;
   max-width: 290px;
   margin: 0 0 24px 0;
 }
 
 .fl-faq-art {
-  max-width: 290px;
+  position: relative;
+  max-width: 440px;
+  width: 100%;
+  margin-top: 20px;
+  padding-bottom: 0;
+}
+
+.fl-faq-art::after {
+  content: '';
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: 14px;
+  height: 16px;
+  background: radial-gradient(ellipse at center, rgba(26, 14, 7, 0.36) 0%, rgba(26, 14, 7, 0) 72%);
+  pointer-events: none;
+  z-index: 0;
 }
 
 .fl-faq-art img {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: auto;
   object-fit: contain;
@@ -2186,14 +2272,14 @@ function addToCart(product) {
 
 .fl-faq-item {
   background: #FFFFFF;
-  border: 1px solid #E5ECE1;
+  border: 1px solid #EAE0D0;
   border-radius: 12px;
   transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .fl-faq-item.open {
-  background: #E9F5E0;
-  border-color: #C8E2B8;
+  background: #FFFFFF;
+  border-color: #EAE0D0;
 }
 
 .fl-faq-q {
@@ -2209,13 +2295,13 @@ function addToCart(product) {
   font-family: inherit;
   font-size: 15.5px;
   font-weight: 700;
-  color: #0F2E1A;
+  color: #1A0E07;
   cursor: pointer;
 }
 
 .fl-faq-q i {
   font-size: 12px;
-  color: #14532D;
+  color: #1A0E07;
   flex-shrink: 0;
 }
 
@@ -2295,17 +2381,17 @@ function addToCart(product) {
   display: flex;
   align-items: center;
   overflow: hidden;
-  background-color: #133B1D;
+  background-color: #1A0E07;
   background-image: url('/assets/organic-banner-bg.jpg');
   background-size: cover;
   background-position: right center;
-  box-shadow: 0 12px 30px rgba(20, 83, 45, 0.14);
+  box-shadow: 0 12px 30px rgba(26, 14, 7, 0.14);
 }
 
 .fl-organic-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(95deg, rgba(16, 54, 24, 0.96) 0%, rgba(19, 62, 28, 0.88) 42%, rgba(19, 62, 28, 0.18) 72%, rgba(19, 62, 28, 0) 100%);
+  background: linear-gradient(95deg, rgba(26, 14, 7, 0.96) 0%, rgba(26, 14, 7, 0.88) 42%, rgba(26, 14, 7, 0.18) 72%, rgba(26, 14, 7, 0) 100%);
   pointer-events: none;
 }
 
@@ -2334,19 +2420,19 @@ function addToCart(product) {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  background: #469B25;
+  background: #EB6B24;
   color: #FFFFFF;
   font-size: 14.5px;
   font-weight: 700;
   padding: 12px 28px;
   border-radius: 9999px;
   text-decoration: none;
-  box-shadow: 0 6px 16px rgba(70, 155, 37, 0.35);
+  box-shadow: 0 6px 16px rgba(235, 107, 36, 0.35);
   transition: background-color 0.2s ease, transform 0.2s ease;
 }
 
 .fl-organic-btn:hover {
-  background: #3A841E;
+  background: #C94D12;
   transform: translateY(-1px);
 }
 
@@ -2359,7 +2445,7 @@ function addToCart(product) {
     background-position: center;
   }
   .fl-organic-overlay {
-    background: linear-gradient(180deg, rgba(16, 54, 24, 0.92) 0%, rgba(16, 54, 24, 0.72) 100%);
+    background: linear-gradient(180deg, rgba(26, 14, 7, 0.92) 0%, rgba(26, 14, 7, 0.72) 100%);
   }
   .fl-organic-title {
     font-size: 26px;

@@ -112,19 +112,13 @@
     <!-- Row 2: Shop All Categories + Horizontal Nav Links -->
     <div class="fl-nav-row">
       <div class="container fl-nav-inner">
-        <Link href="/categories" class="fl-all-cats-btn">
-          <i class="fa-solid fa-bars"></i>
-          <span>Shop All Categories</span>
-          <i class="fa-solid fa-chevron-down fl-chevron-sm"></i>
-        </Link>
-
         <nav class="fl-nav-links">
           <Link href="/" class="fl-nav-link" :class="{ active: currentNav === 'home' }" @click="clickedNav = 'home'">Home</Link>
           <Link href="/categories" class="fl-nav-link" :class="{ active: currentNav === 'categories' }" @click="clickedNav = 'categories'">Categories</Link>
-          <Link href="/products" class="fl-nav-link" :class="{ active: currentNav === 'products' }" @click="clickedNav = 'products'">New Arrivals</Link>
-          <Link href="/products" class="fl-nav-link" :class="{ active: currentNav === 'b2b-categories' }" @click="clickedNav = 'b2b-categories'">Best Sellers</Link>
-          <Link href="/categories" class="fl-nav-link" :class="{ active: currentNav === 'stores' }" @click="clickedNav = 'stores'">All Products</Link>
-          <Link href="/about" class="fl-nav-link" :class="{ active: currentNav === 'about' }" @click="clickedNav = 'about'">About Us</Link>
+          <a href="/#marination-masala" class="fl-nav-link" :class="{ active: currentNav === 'marination' }" @click="clickedNav = 'marination'">Marination Masala</a>
+          <a href="/#dehydrated-masala" class="fl-nav-link" :class="{ active: currentNav === 'dehydrated' }" @click="clickedNav = 'dehydrated'">Dehydrated Masala</a>
+          <a href="/#how-to-use" class="fl-nav-link" :class="{ active: currentNav === 'how-to-use' }" @click="clickedNav = 'how-to-use'">How to Use</a>
+          <a href="/#best-spices" class="fl-nav-link" :class="{ active: currentNav === 'best-spices' }" @click="clickedNav = 'best-spices'">Best Spices Masala</a>
         </nav>
       </div>
     </div>
@@ -135,11 +129,11 @@
         <div class="mobile-nav-links">
           <Link href="/" @click="isMobileMenuOpen = false" class="mobile-nav-link">Home</Link>
           <Link href="/categories" @click="isMobileMenuOpen = false" class="mobile-nav-link">Categories</Link>
-          <Link href="/promotions" @click="isMobileMenuOpen = false" class="mobile-nav-link">Offers</Link>
-          <Link href="/products" @click="isMobileMenuOpen = false" class="mobile-nav-link">New Arrivals</Link>
-          <Link href="/b2b-categories" @click="isMobileMenuOpen = false" class="mobile-nav-link">Best Sellers</Link>
-          <Link href="/stores" @click="isMobileMenuOpen = false" class="mobile-nav-link">Recipes</Link>
-          <Link href="/about" @click="isMobileMenuOpen = false" class="mobile-nav-link">Meet Our Farmers</Link>
+          <a href="/#marination-masala" @click="isMobileMenuOpen = false" class="mobile-nav-link">Marination Masala</a>
+          <a href="/#dehydrated-masala" @click="isMobileMenuOpen = false" class="mobile-nav-link">Dehydrated Masala</a>
+          <a href="/#how-to-use" @click="isMobileMenuOpen = false" class="mobile-nav-link">How to Use</a>
+          <a href="/#best-spices" @click="isMobileMenuOpen = false" class="mobile-nav-link">Best Spices Masala</a>
+          <a href="/#faq" @click="isMobileMenuOpen = false" class="mobile-nav-link">FAQ</a>
         </div>
       </div>
     </transition>
@@ -652,15 +646,20 @@ onUnmounted(() => {
 }
 
 .fl-account-btn.is-signed-in {
-  background: #14532d;
+  background: #1A0E07;
   color: #ffffff;
-  border-color: #14532d;
+  border-color: #1A0E07;
 }
 
 .fl-account-initials {
   font-size: 12.5px;
   font-weight: 800;
   letter-spacing: 0.03em;
+}
+
+.fl-nav-links {
+  width: 100%;
+  justify-content: space-evenly;
 }
 
 .fl-logo-img {
@@ -671,7 +670,12 @@ onUnmounted(() => {
 }
 
 @media (max-width: 768px) {
-  .fl-logo-img {
+  .fl-nav-links {
+  width: 100%;
+  justify-content: space-evenly;
+}
+
+.fl-logo-img {
     height: 38px;
   }
 }

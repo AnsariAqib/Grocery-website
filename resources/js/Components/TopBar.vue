@@ -16,7 +16,7 @@
 
 <style scoped>
 .fl-top-bar {
-  background-color: #14532D;
+  background-color: #1A0E07;
   color: #FFFFFF;
   height: 34px;
   display: flex;
@@ -36,7 +36,7 @@
 }
 
 .fl-top-leaf {
-  color: #4ADE80;
+  color: #F5A600;
   font-size: 12px;
 }
 

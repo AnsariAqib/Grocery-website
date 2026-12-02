@@ -159,7 +159,6 @@
     </main>
 
     <Footer />
-    <ContactModal :isOpen="isModalOpen" @close="isModalOpen = false" />
     <CatalogueModal :catalogue="missingCatalogue" @close="closeCatalogueModal" />
   </div>
 </template>
@@ -171,7 +170,6 @@ import TopBar from '@/Components/TopBar.vue';
 import Navbar from '@/Components/Navbar.vue';
 import QuickCalloutBanner from '@/Components/QuickCalloutBanner.vue';
 import Footer from '@/Components/Footer.vue';
-import ContactModal from '@/Components/ContactModal.vue';
 import CatalogueModal from '@/Components/CatalogueModal.vue';
 import WhatsAppFloat from '@/Components/WhatsAppFloat.vue';
 import PromoPopup from '@/Components/PromoPopup.vue';

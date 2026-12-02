@@ -137,7 +137,6 @@
     </main>
 
     <Footer />
-    <ContactModal :isOpen="isModalOpen" :prefill="checkoutPrefill" @close="isModalOpen = false" />
   </div>
 </template>
 
@@ -147,7 +146,6 @@ import { Link } from '@inertiajs/vue3';
 import TopBar from '@/Components/TopBar.vue';
 import Navbar from '@/Components/Navbar.vue';
 import Footer from '@/Components/Footer.vue';
-import ContactModal from '@/Components/ContactModal.vue';
 import WhatsAppFloat from '@/Components/WhatsAppFloat.vue';
 import { useCart } from '@/composables/useCart';
 
@@ -193,7 +191,7 @@ function proceedCheckout() {
 
 <style scoped>
 .fl-cart-page {
-  background-color: #F6FAF2;
+  background-color: #FBF5EB;
   min-height: 100vh;
   font-family: 'Plus Jakarta Sans', var(--font-main), sans-serif;
 }
@@ -219,13 +217,13 @@ function proceedCheckout() {
 
 .fl-cart-head-icon {
   font-size: 24px;
-  color: #124E26;
+  color: #1A0E07;
 }
 
 .fl-cart-title {
   font-size: 28px;
   font-weight: 800;
-  color: #124E26;
+  color: #1A0E07;
   margin: 0;
   letter-spacing: -0.02em;
 }
@@ -233,13 +231,13 @@ function proceedCheckout() {
 .fl-cart-count {
   font-size: 16px;
   font-weight: 500;
-  color: #4A5548;
+  color: #5C3B28;
 }
 
 .fl-continue-link {
   font-size: 14px;
   font-weight: 600;
-  color: #14532D;
+  color: #1A0E07;
   text-decoration: underline;
   display: inline-flex;
   align-items: center;
@@ -260,7 +258,7 @@ function proceedCheckout() {
   border: 1px solid #E2ECD9;
   border-radius: 16px;
   padding: 6px 24px;
-  box-shadow: 6px 10px 26px rgba(20, 83, 45, 0.1), -4px -2px 14px rgba(20, 83, 45, 0.05);
+  box-shadow: 6px 10px 26px rgba(26, 14, 7, 0.1), -4px -2px 14px rgba(26, 14, 7, 0.05);
 }
 
 .fl-cart-row {
@@ -303,7 +301,7 @@ function proceedCheckout() {
 
 .fl-cart-item-sub {
   font-size: 13px;
-  color: #4A5548;
+  color: #5C3B28;
   margin: 0 0 8px 0;
 }
 
@@ -311,8 +309,8 @@ function proceedCheckout() {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: #E2F5C8;
-  color: #14532D;
+  background: #FEF0C7;
+  color: #1A0E07;
   font-size: 11.5px;
   font-weight: 700;
   padding: 3px 10px;
@@ -335,7 +333,7 @@ function proceedCheckout() {
 .fl-cart-price {
   font-size: 18px;
   font-weight: 800;
-  color: #14532D;
+  color: #1A0E07;
 }
 
 .fl-cart-old {
@@ -345,8 +343,8 @@ function proceedCheckout() {
 }
 
 .fl-cart-off-pill {
-  background: #E2F5C8;
-  color: #14532D;
+  background: #FEF0C7;
+  color: #1A0E07;
   font-size: 11px;
   font-weight: 700;
   padding: 2px 8px;
@@ -392,7 +390,7 @@ function proceedCheckout() {
   width: 36px;
   height: 36px;
   border-radius: 8px;
-  border: 1px solid #E5ECE1;
+  border: 1px solid #EAE0D0;
   background: #FFFFFF;
   color: #4B5563;
   cursor: pointer;
@@ -413,7 +411,7 @@ function proceedCheckout() {
   border: 1px solid #E2ECD9;
   border-radius: 16px;
   padding: 22px;
-  box-shadow: 6px 10px 26px rgba(20, 83, 45, 0.1), -4px -2px 14px rgba(20, 83, 45, 0.05);
+  box-shadow: 6px 10px 26px rgba(26, 14, 7, 0.1), -4px -2px 14px rgba(26, 14, 7, 0.05);
   position: sticky;
   top: 120px;
 }
@@ -421,7 +419,7 @@ function proceedCheckout() {
 .fl-summary-title {
   font-size: 20px;
   font-weight: 800;
-  color: #124E26;
+  color: #1A0E07;
   margin: 0 0 18px 0;
 }
 
@@ -446,7 +444,7 @@ function proceedCheckout() {
 }
 
 .fl-discount-text {
-  color: #3F9C1E;
+  color: #EB6B24;
 }
 
 .fl-info-icon {
@@ -462,7 +460,7 @@ function proceedCheckout() {
 }
 
 .fl-total-payable-bar {
-  background: #E2F5C8;
+  background: #FEF0C7;
   border-radius: 10px;
   padding: 12px 14px;
   display: flex;
@@ -470,7 +468,7 @@ function proceedCheckout() {
   justify-content: space-between;
   font-size: 16px;
   font-weight: 800;
-  color: #124E26;
+  color: #1A0E07;
   margin-bottom: 16px;
 }
 
@@ -511,9 +509,9 @@ function proceedCheckout() {
   height: 40px;
   padding: 0 16px;
   border-radius: 8px;
-  border: 1px solid #C8E4B7;
+  border: 1px solid #EAE0D0;
   background: #EBF7E3;
-  color: #14532D;
+  color: #1A0E07;
   font-size: 13.5px;
   font-weight: 700;
   cursor: pointer;
@@ -525,7 +523,7 @@ function proceedCheckout() {
   height: 44px;
   border: none;
   border-radius: 10px;
-  background: #14532D;
+  background: #1A0E07;
   color: #FFFFFF;
   font-size: 14.5px;
   font-weight: 700;
@@ -539,12 +537,12 @@ function proceedCheckout() {
 }
 
 .fl-checkout-btn:hover {
-  background: #0F4022;
+  background: #2B160B;
 }
 
 .fl-cart-empty {
   background: #FFFFFF;
-  border: 1px solid #E5ECE1;
+  border: 1px solid #EAE0D0;
   border-radius: 16px;
   padding: 56px 24px;
   text-align: center;
@@ -552,12 +550,12 @@ function proceedCheckout() {
 
 .fl-cart-empty i {
   font-size: 44px;
-  color: #3F9C1E;
+  color: #EB6B24;
   margin-bottom: 12px;
 }
 
 .fl-cart-empty h2 {
-  color: #124E26;
+  color: #1A0E07;
   margin: 0 0 6px;
 }
 

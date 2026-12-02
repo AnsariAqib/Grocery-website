@@ -75,7 +75,7 @@ const currentPath = computed(() => {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: #1B6B38;
+    background: #2B160B;
     color: #FFFFFF;
     padding: 8px 16px;
     text-decoration: none;
@@ -108,7 +108,7 @@ const currentPath = computed(() => {
 
   .fl-dock-cart-cta {
     background: #FFFFFF;
-    color: #14532D;
+    color: #1A0E07;
     font-size: 11px;
     font-weight: 800;
     padding: 5px 11px;
@@ -122,11 +122,11 @@ const currentPath = computed(() => {
   .fl-bottom-nav {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    background: #0F3A1D;
+    background: #2B160B;
     border-top: 1px solid rgba(255, 255, 255, 0.1);
     height: 60px;
     padding-bottom: env(safe-area-inset-bottom, 0px);
-    box-shadow: 0 -4px 16px rgba(15, 46, 26, 0.2);
+    box-shadow: 0 -4px 16px rgba(26, 14, 7, 0.2);
   }
 
   .fl-bnav-item {
@@ -171,7 +171,7 @@ const currentPath = computed(() => {
   }
 
   .fl-bnav-item.active {
-    color: #65D138;
+    color: #F5A600;
     font-weight: 700;
   }
 }

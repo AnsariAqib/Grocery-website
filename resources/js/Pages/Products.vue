@@ -383,7 +383,6 @@
     </main>
 
     <Footer />
-    <ContactModal :isOpen="isModalOpen" :prefill="inquiryPrefill" @close="isModalOpen = false" />
     <CatalogueModal :catalogue="missingCatalogue" @close="closeCatalogueModal" />
   </div>
 </template>
@@ -396,7 +395,6 @@ import Navbar from '@/Components/Navbar.vue';
 import FilterDropdown from '@/Components/FilterDropdown.vue';
 import QuickCalloutBanner from '@/Components/QuickCalloutBanner.vue';
 import Footer from '@/Components/Footer.vue';
-import ContactModal from '@/Components/ContactModal.vue';
 import CatalogueModal from '@/Components/CatalogueModal.vue';
 import WhatsAppFloat from '@/Components/WhatsAppFloat.vue';
 import PromoPopup from '@/Components/PromoPopup.vue';
@@ -1207,7 +1205,7 @@ onMounted(() => {
 
 .fl-breadcrumb a:hover,
 .fl-breadcrumb .active {
-  color: #14532D;
+  color: #1A0E07;
   font-weight: 600;
 }
 
@@ -1227,7 +1225,7 @@ onMounted(() => {
 /* Left Filter Sidebar */
 .fl-filter-sidebar {
   background: #FFFFFF;
-  border: 1px solid #E5ECE1;
+  border: 1px solid #EAE0D0;
   border-radius: 14px;
   padding: 18px;
   position: sticky;
@@ -1253,7 +1251,7 @@ onMounted(() => {
 .fl-clear-link {
   background: transparent;
   border: none;
-  color: #3F9C1E;
+  color: #EB6B24;
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
@@ -1308,7 +1306,7 @@ onMounted(() => {
 }
 
 .fl-check-row input[type="checkbox"] {
-  accent-color: #14532D;
+  accent-color: #1A0E07;
   width: 15px;
   height: 15px;
   cursor: pointer;
@@ -1327,7 +1325,7 @@ onMounted(() => {
 .fl-show-more-btn {
   background: transparent;
   border: none;
-  color: #14532D;
+  color: #1A0E07;
   font-size: 12.5px;
   font-weight: 700;
   text-align: left;
@@ -1344,7 +1342,7 @@ onMounted(() => {
 
 .fl-range-input {
   width: 100%;
-  accent-color: #14532D;
+  accent-color: #1A0E07;
   cursor: pointer;
 }
 
@@ -1398,8 +1396,8 @@ onMounted(() => {
 
 .fl-filter-pill {
   background: #EAF6E2;
-  color: #14532D;
-  border: 1px solid #C8E4B7;
+  color: #1A0E07;
+  border: 1px solid #EAE0D0;
   border-radius: 9999px;
   padding: 4px 10px;
   font-size: 12px;
@@ -1457,8 +1455,8 @@ onMounted(() => {
 }
 
 .fl-view-btn.active {
-  background: #14532D;
-  border-color: #14532D;
+  background: #1A0E07;
+  border-color: #1A0E07;
   color: #FFFFFF;
 }
 
@@ -1486,10 +1484,10 @@ onMounted(() => {
 
 .fl-shop-card {
   background: #FFFFFF;
-  border: 1px solid #E5ECE1;
+  border: 1px solid #EAE0D0;
   border-radius: 16px;
   padding: 12px;
-  box-shadow: 0 2px 10px rgba(20, 83, 45, 0.04);
+  box-shadow: 0 2px 10px rgba(26, 14, 7, 0.04);
   display: flex;
   flex-direction: column;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
@@ -1497,7 +1495,7 @@ onMounted(() => {
 
 .fl-shop-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 8px 20px rgba(20, 83, 45, 0.08);
+  box-shadow: 0 8px 20px rgba(26, 14, 7, 0.08);
 }
 
 /* Larger Image Box */
@@ -1537,7 +1535,7 @@ onMounted(() => {
   top: 10px;
   left: 10px;
   z-index: 2;
-  background-color: #14532D;
+  background-color: #1A0E07;
   color: #FFFFFF;
   font-size: 11px;
   font-weight: 700;
@@ -1566,7 +1564,7 @@ onMounted(() => {
 }
 
 .fl-shop-card-title a:hover {
-  color: #14532D;
+  color: #1A0E07;
 }
 
 .fl-shop-card-unit {
@@ -1618,9 +1616,9 @@ onMounted(() => {
 }
 
 .fl-var-chip.active {
-  background: #DCF0CF;
-  border-color: #14532D;
-  color: #14532D;
+  background: #FEF0C7;
+  border-color: #1A0E07;
+  color: #1A0E07;
 }
 
 .fl-shop-price-row {
@@ -1631,7 +1629,7 @@ onMounted(() => {
 .fl-shop-price {
   font-size: 17px;
   font-weight: 800;
-  color: #14532D;
+  color: #1A0E07;
 }
 
 .fl-shop-cart-btn {
@@ -1639,7 +1637,7 @@ onMounted(() => {
   height: 38px;
   border: none;
   border-radius: 8px;
-  background-color: #14532D;
+  background-color: #1A0E07;
   color: #FFFFFF;
   font-family: inherit;
   font-size: 13px;
@@ -1653,7 +1651,7 @@ onMounted(() => {
 }
 
 .fl-shop-cart-btn:hover {
-  background-color: #0F4022;
+  background-color: #2B160B;
 }
 
 .fl-empty-state {
@@ -1666,7 +1664,7 @@ onMounted(() => {
 
 .fl-empty-state i {
   font-size: 40px;
-  color: #3F9C1E;
+  color: #EB6B24;
   margin-bottom: 12px;
 }
 
@@ -1706,7 +1704,7 @@ onMounted(() => {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 1px solid #E5ECE1;
+  border: 1px solid #EAE0D0;
   background: #FFFFFF;
   color: #111827;
   font-size: 13px;
@@ -1719,8 +1717,8 @@ onMounted(() => {
 }
 
 .fl-page-btn.active {
-  background: #14532D;
-  border-color: #14532D;
+  background: #1A0E07;
+  border-color: #1A0E07;
   color: #FFFFFF;
 }
 
@@ -1762,7 +1760,7 @@ onMounted(() => {
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(15, 46, 26, 0.5);
+    background: rgba(26, 14, 7, 0.5);
     backdrop-filter: blur(2px);
     z-index: 1050;
   }
@@ -1778,8 +1776,8 @@ onMounted(() => {
     border-radius: 20px;
     padding: 20px 20px 88px;
     overflow-y: auto;
-    box-shadow: 0 14px 40px rgba(15, 46, 26, 0.24);
-    border: 1px solid #DCECD3;
+    box-shadow: 0 14px 40px rgba(26, 14, 7, 0.24);
+    border: 1px solid #EAE0D0;
   }
   .fl-filter-sidebar.is-mobile-open {
     display: block;
@@ -1791,9 +1789,9 @@ onMounted(() => {
     width: 30px;
     height: 30px;
     border-radius: 50%;
-    border: 1px solid #DCECD3;
+    border: 1px solid #EAE0D0;
     background: #F4FAF0;
-    color: #14532D;
+    color: #1A0E07;
     cursor: pointer;
   }
   .fl-filter-apply-bar {
@@ -1805,16 +1803,16 @@ onMounted(() => {
     z-index: 1070;
     background: #FFFFFF;
     padding: 14px 20px;
-    border-top: 1px solid #E5ECE1;
+    border-top: 1px solid #EAE0D0;
     border-radius: 0 0 20px 20px;
-    box-shadow: 0 -4px 14px rgba(20, 83, 45, 0.08);
+    box-shadow: 0 -4px 14px rgba(26, 14, 7, 0.08);
   }
   .fl-filter-apply-btn {
     width: 100%;
     height: 44px;
     border: none;
     border-radius: 9999px;
-    background: #14532D;
+    background: #1A0E07;
     color: #FFFFFF;
     font-family: inherit;
     font-size: 14px;
@@ -1828,9 +1826,9 @@ onMounted(() => {
     height: 38px;
     padding: 0 14px;
     border-radius: 9999px;
-    border: 1.5px solid #14532D;
+    border: 1.5px solid #1A0E07;
     background: #EBF7E3;
-    color: #14532D;
+    color: #1A0E07;
     font-family: inherit;
     font-size: 13px;
     font-weight: 700;
@@ -1838,7 +1836,7 @@ onMounted(() => {
     flex-shrink: 0;
   }
   .fl-mfilter-count {
-    background: #14532D;
+    background: #1A0E07;
     color: #FFFFFF;
     font-size: 10.5px;
     font-weight: 800;

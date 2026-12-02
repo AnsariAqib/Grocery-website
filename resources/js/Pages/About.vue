@@ -62,7 +62,6 @@
     </main>
 
     <Footer />
-    <ContactModal :isOpen="isModalOpen" @close="isModalOpen = false" />
   </div>
 </template>
 
@@ -72,7 +71,6 @@ import { Link } from '@inertiajs/vue3';
 import TopBar from '@/Components/TopBar.vue';
 import Navbar from '@/Components/Navbar.vue';
 import Footer from '@/Components/Footer.vue';
-import ContactModal from '@/Components/ContactModal.vue';
 import WhatsAppFloat from '@/Components/WhatsAppFloat.vue';
 
 const isModalOpen = ref(false);
@@ -100,11 +98,11 @@ const isModalOpen = ref(false);
   justify-content: center;
   text-align: center;
   padding: 0 32px;
-  background-color: #102A18;
+  background-color: #1A0E07;
   background-image: url('/assets/mega-sale-banner-bg.jpg');
   background-size: cover;
   background-position: center;
-  box-shadow: 0 12px 28px rgba(15, 46, 26, 0.14);
+  box-shadow: 0 12px 28px rgba(26, 14, 7, 0.14);
 }
 
 .fl-about-hero-overlay {
@@ -145,7 +143,7 @@ const isModalOpen = ref(false);
 .fl-about-prose h2 {
   font-size: 28px;
   font-weight: 800;
-  color: #124E26;
+  color: #1A0E07;
   margin: 0 0 18px 0;
   letter-spacing: -0.02em;
 }
@@ -181,7 +179,7 @@ const isModalOpen = ref(false);
   border-radius: 18px;
   overflow: hidden;
   height: 290px;
-  box-shadow: 0 10px 26px rgba(20, 83, 45, 0.12);
+  box-shadow: 0 10px 26px rgba(26, 14, 7, 0.12);
 }
 
 .fl-feature-img img {
@@ -194,7 +192,7 @@ const isModalOpen = ref(false);
 .fl-feature-copy h3 {
   font-size: 24px;
   font-weight: 800;
-  color: #124E26;
+  color: #1A0E07;
   line-height: 1.25;
   margin: 0 0 12px 0;
   letter-spacing: -0.02em;
@@ -203,7 +201,7 @@ const isModalOpen = ref(false);
 .fl-feature-copy p {
   font-size: 15px;
   line-height: 1.7;
-  color: #4A5548;
+  color: #5C3B28;
   margin: 0 0 12px 0;
 }
 
@@ -224,7 +222,7 @@ const isModalOpen = ref(false);
     height: 220px;
   }
   .fl-about-hero-overlay {
-    background: linear-gradient(112deg, rgba(20, 77, 35, 0.94) 0%, rgba(20, 77, 35, 0.55) 100%);
+    background: linear-gradient(112deg, rgba(26, 14, 7, 0.94) 0%, rgba(26, 14, 7, 0.55) 100%);
   }
   .fl-about-hero-title {
     font-size: 38px;

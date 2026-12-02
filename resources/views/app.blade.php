@@ -15,7 +15,7 @@
     <meta name="description" content="Fresh groceries, daily essentials and farm-fresh produce delivered directly from local farmers to your doorstep.">
     <meta name="robots" content="{{ $seo['robots'] }}">
     <link rel="canonical" href="{{ $seo['canonical'] }}">
-    <meta name="theme-color" content="#14532D">
+    <meta name="theme-color" content="#1A0E07">
     @if ($seo['verification'])
         <meta name="google-site-verification" content="{{ $seo['verification'] }}">
     @endif

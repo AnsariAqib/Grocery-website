@@ -15,7 +15,7 @@
             class="hero-bg-img"
             :class="{
               'is-active': activeIndex === idx,
-              'hero-bg-img--contain': slide.contain,
+              'hero-bg-img--top': slide.alignTop,
             }"
           >
 
@@ -102,6 +102,7 @@ const heroSlides = [
   {
     image: '/assets/hero/vizora-spices-jars.png',
     alt: 'VIZORA Green Chili Powder & Garam Masala Whole',
+    alignTop: true,
     eyebrow: '100% Natural • Farm to Kitchen',
     titleLine1: 'Whole Spices.',
     titleLine2: 'Pure',
@@ -170,9 +171,8 @@ onUnmounted(pauseAutoplay);
   opacity: 1;
 }
 
-.hero-bg-img--contain {
-  object-fit: contain;
-  object-position: center;
+.hero-bg-img--top {
+  object-position: center top;
 }
 
 .hero-masala-content {
@@ -303,18 +303,18 @@ onUnmounted(pauseAutoplay);
   width: 24px;
   height: 4px;
   border-radius: 2px;
-  background-color: rgba(20, 83, 45, 0.22);
+  background-color: rgba(26, 14, 7, 0.22);
   cursor: pointer;
   transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .hero-dash-pill:hover {
-  background-color: rgba(20, 83, 45, 0.5);
+  background-color: rgba(26, 14, 7, 0.5);
 }
 
 .hero-dash-pill.active {
   width: 36px;
-  background: #14532D;
+  background: #1A0E07;
   box-shadow: none;
 }
 

@@ -173,7 +173,7 @@ function detectLocation() {
   position: fixed;
   inset: 0;
   z-index: 2000;
-  background: rgba(15, 46, 26, 0.55);
+  background: rgba(26, 14, 7, 0.55);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
@@ -188,8 +188,8 @@ function detectLocation() {
   background: #FFFFFF;
   border-radius: 20px;
   padding: 24px;
-  box-shadow: 0 24px 50px rgba(15, 46, 26, 0.22);
-  border: 1px solid #DCECD3;
+  box-shadow: 0 24px 50px rgba(26, 14, 7, 0.22);
+  border: 1px solid #EAE0D0;
 }
 
 .fl-loc-head {
@@ -204,7 +204,7 @@ function detectLocation() {
   margin: 0 0 4px 0;
   font-size: 19px;
   font-weight: 800;
-  color: #14532D;
+  color: #1A0E07;
 }
 
 .fl-loc-head p {
@@ -217,8 +217,8 @@ function detectLocation() {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  border: 1px solid #E5ECE1;
-  background: #F8FBF6;
+  border: 1px solid #EAE0D0;
+  background: #FBF5EB;
   color: #374151;
   cursor: pointer;
   display: inline-flex;
@@ -231,9 +231,9 @@ function detectLocation() {
   width: 100%;
   height: 44px;
   border-radius: 9999px;
-  border: 1.5px solid #3F9C1E;
+  border: 1.5px solid #EB6B24;
   background: #EBF7E3;
-  color: #14532D;
+  color: #1A0E07;
   font-family: inherit;
   font-size: 13.5px;
   font-weight: 700;
@@ -246,7 +246,7 @@ function detectLocation() {
 }
 
 .fl-detect-btn:hover:not(:disabled) {
-  background: #DCF0CF;
+  background: #FEF0C7;
 }
 
 .fl-detect-btn:disabled {
@@ -278,7 +278,7 @@ function detectLocation() {
   content: '';
   flex: 1;
   height: 1px;
-  background: #E5ECE1;
+  background: #EAE0D0;
 }
 
 .fl-loc-inputs {
@@ -312,7 +312,7 @@ function detectLocation() {
 }
 
 .fl-loc-field input:focus {
-  border-color: #14532D;
+  border-color: #1A0E07;
 }
 
 .fl-save-loc-btn {
@@ -320,7 +320,7 @@ function detectLocation() {
   height: 44px;
   border-radius: 9999px;
   border: none;
-  background: #14532D;
+  background: #1A0E07;
   color: #FFFFFF;
   font-family: inherit;
   font-size: 14px;
@@ -333,7 +333,7 @@ function detectLocation() {
 }
 
 .fl-save-loc-btn:hover {
-  background: #0F3A1D;
+  background: #2B160B;
 }
 
 .fl-loc-presets {
@@ -358,8 +358,8 @@ function detectLocation() {
 
 .fl-preset-chip {
   background: #F4FAF0;
-  border: 1px solid #DCECD3;
-  color: #14532D;
+  border: 1px solid #EAE0D0;
+  color: #1A0E07;
   border-radius: 9999px;
   padding: 5px 11px;
   font-size: 11.5px;

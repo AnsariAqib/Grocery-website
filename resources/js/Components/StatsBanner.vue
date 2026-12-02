@@ -102,7 +102,7 @@ const stripCategories = [
 }
 
 .fl-cat-tile:hover .fl-cat-label {
-  color: #14532D;
+  color: #1A0E07;
 }
 
 .fl-cat-thumb {
@@ -110,8 +110,8 @@ const stripCategories = [
   height: 86px;
   border-radius: 50%;
   background: #F3F8EF;
-  border: 1.5px solid #DCECD3;
-  box-shadow: 0 4px 12px rgba(20, 83, 45, 0.07);
+  border: 1.5px solid #EAE0D0;
+  box-shadow: 0 4px 12px rgba(26, 14, 7, 0.07);
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -147,12 +147,12 @@ const stripCategories = [
   height: 86px;
   border-radius: 50%;
   background: #EFF7EA;
-  border: 1.5px solid #DCECD3;
-  box-shadow: 0 4px 12px rgba(20, 83, 45, 0.07);
+  border: 1.5px solid #EAE0D0;
+  box-shadow: 0 4px 12px rgba(26, 14, 7, 0.07);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #14532D;
+  color: #1A0E07;
   font-size: 30px;
   margin-bottom: 10px;
 }
@@ -168,7 +168,7 @@ const stripCategories = [
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 4px;
     background: #F1F9EB;
-    border: 1px solid #DCECD3;
+    border: 1px solid #EAE0D0;
     border-radius: 12px;
     padding: 9px 6px;
     margin-top: 10px;
@@ -181,12 +181,12 @@ const stripCategories = [
     font-size: 9.5px;
     font-weight: 700;
     line-height: 1.2;
-    color: #14532D;
+    color: #1A0E07;
     text-align: left;
   }
   .fl-trust-item i {
     font-size: 13px;
-    color: #3F9C1E;
+    color: #EB6B24;
     flex-shrink: 0;
   }
 }
@@ -225,7 +225,7 @@ const stripCategories = [
   .fl-cat-mobile-head a {
     font-size: 12px;
     font-weight: 700;
-    color: #3F9C1E;
+    color: #EB6B24;
     text-decoration: none;
     display: inline-flex;
     align-items: center;

@@ -51,7 +51,6 @@
     </main>
 
     <Footer />
-    <ContactModal :isOpen="isModalOpen" @close="isModalOpen = false" />
     <CatalogueModal :catalogue="missingCatalogue" @close="closeCatalogueModal" />
   </div>
 </template>
@@ -63,7 +62,6 @@ import TopBar from '@/Components/TopBar.vue';
 import Navbar from '@/Components/Navbar.vue';
 import QuickCalloutBanner from '@/Components/QuickCalloutBanner.vue';
 import Footer from '@/Components/Footer.vue';
-import ContactModal from '@/Components/ContactModal.vue';
 import CatalogueModal from '@/Components/CatalogueModal.vue';
 import WhatsAppFloat from '@/Components/WhatsAppFloat.vue';
 import PromoPopup from '@/Components/PromoPopup.vue';
@@ -184,7 +182,7 @@ onMounted(() => {
   bottom: 0;
   width: 46%;
   height: 82%;
-  background: #D3ECC4;
+  background: #F5E9D6;
   border-top-left-radius: 160px;
   pointer-events: none;
 }
@@ -225,7 +223,7 @@ onMounted(() => {
 .fl-cats-title {
   font-size: 50px;
   font-weight: 800;
-  color: #124E26;
+  color: #1A0E07;
   margin: 0 0 12px 0;
   letter-spacing: -0.025em;
   line-height: 1.08;
@@ -237,7 +235,7 @@ onMounted(() => {
 
 .fl-cats-sub {
   font-size: 17px;
-  color: #4A5548;
+  color: #5C3B28;
   margin: 0;
 }
 
@@ -273,7 +271,7 @@ onMounted(() => {
   border: 1px solid #EBF0E8;
   border-radius: 16px;
   padding: 16px 14px 16px;
-  box-shadow: 0 2px 10px rgba(20, 83, 45, 0.04);
+  box-shadow: 0 2px 10px rgba(26, 14, 7, 0.04);
   text-decoration: none;
   display: flex;
   flex-direction: column;
@@ -283,8 +281,8 @@ onMounted(() => {
 
 .fl-cat-card:hover {
   transform: translateY(-3px);
-  border-color: #3F9C1E;
-  box-shadow: 0 8px 22px rgba(20, 83, 45, 0.09);
+  border-color: #EB6B24;
+  box-shadow: 0 8px 22px rgba(26, 14, 7, 0.09);
 }
 
 .fl-cat-img-stage {
@@ -292,8 +290,8 @@ onMounted(() => {
   height: 108px;
   border-radius: 50%;
   background: #F3F8EF;
-  border: 1.5px solid #DCECD3;
-  box-shadow: 0 4px 12px rgba(20, 83, 45, 0.07);
+  border: 1.5px solid #EAE0D0;
+  box-shadow: 0 4px 12px rgba(26, 14, 7, 0.07);
   overflow: hidden;
   display: flex;
   align-items: center;

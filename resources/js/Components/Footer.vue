@@ -95,8 +95,8 @@ const year = new Date().getFullYear();
 
 <style scoped>
 .fl-footer {
-  background-color: #0F3A1D;
-  color: #E8F5DF;
+  background-color: #1A0E07;
+  color: #F5E9D6;
   padding: 52px 0 26px;
   font-family: 'Plus Jakarta Sans', var(--font-main), sans-serif;
 }
@@ -143,24 +143,25 @@ const year = new Date().getFullYear();
   width: 34px;
   height: 34px;
   border-radius: 8px;
-  border: 1px solid rgba(101, 209, 56, 0.35);
+  border: 1px solid rgba(245, 166, 0, 0.35);
   background: rgba(255, 255, 255, 0.04);
-  color: #FFFFFF;
+  color: #F5E9D6;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: 15px;
   text-decoration: none;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .fl-social-row a:hover {
-  background-color: #3F9C1E;
-  border-color: #3F9C1E;
+  background-color: #F5A600;
+  border-color: #F5A600;
+  color: #120904;
 }
 
 .fl-footer-col {
-  border-left: 1px solid rgba(101, 209, 56, 0.28);
+  border-left: 1px solid rgba(245, 166, 0, 0.25);
   padding-left: 34px;
   min-height: 150px;
 }
@@ -168,7 +169,7 @@ const year = new Date().getFullYear();
 .fl-footer-heading {
   font-size: 17px;
   font-weight: 700;
-  color: #FFFFFF;
+  color: #F5A600;
   margin: 0 0 16px 0;
 }
 
@@ -190,7 +191,7 @@ const year = new Date().getFullYear();
 }
 
 .fl-footer-links a:hover {
-  color: #65D138;
+  color: #F5A600;
 }
 
 .fl-footer-bottom {
@@ -224,7 +225,7 @@ const year = new Date().getFullYear();
 }
 
 .fl-footer-legal a:hover {
-  color: #65D138;
+  color: #F5A600;
 }
 
 .fl-footer-legal span {

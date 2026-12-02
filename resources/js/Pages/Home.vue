@@ -13,7 +13,6 @@
     </main>
 
     <Footer />
-    <ContactModal :isOpen="isModalOpen" :prefill="inquiryPrefill" @close="isModalOpen = false" />
   </div>
 </template>
 
@@ -33,7 +32,6 @@ import BulkInquiryForm from '@/Components/BulkInquiryForm.vue';
 import QuickCalloutBanner from '@/Components/QuickCalloutBanner.vue';
 import Testimonials from '@/Components/Testimonials.vue';
 import Footer from '@/Components/Footer.vue';
-import ContactModal from '@/Components/ContactModal.vue';
 import WhatsAppFloat from '@/Components/WhatsAppFloat.vue';
 import PromoPopup from '@/Components/PromoPopup.vue';
 import { useParallax } from '@/composables/useParallax';

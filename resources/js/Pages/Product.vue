@@ -207,7 +207,6 @@
     </main>
 
     <Footer />
-    <ContactModal :isOpen="isModalOpen" :prefill="inquiryPrefill" @close="isModalOpen = false" />
 
     <PhotoLightbox
       :photos="lightboxPhotos"
@@ -223,7 +222,6 @@ import { Link, usePage } from '@inertiajs/vue3';
 import TopBar from '@/Components/TopBar.vue';
 import Navbar from '@/Components/Navbar.vue';
 import Footer from '@/Components/Footer.vue';
-import ContactModal from '@/Components/ContactModal.vue';
 import QuickCalloutBanner from '@/Components/QuickCalloutBanner.vue';
 import WhatsAppFloat from '@/Components/WhatsAppFloat.vue';
 import PhotoLightbox from '@/Components/PhotoLightbox.vue';
@@ -536,7 +534,7 @@ onUnmounted(() => {
 
 .fl-pd-breadcrumb a:hover,
 .fl-pd-breadcrumb .active {
-  color: #14532D;
+  color: #1A0E07;
   font-weight: 600;
 }
 
@@ -562,7 +560,7 @@ onUnmounted(() => {
 
 .fl-pd-left-desc {
   padding-top: 18px;
-  border-top: 1px solid #E5ECE1;
+  border-top: 1px solid #EAE0D0;
 }
 
 .fl-pd-gallery {
@@ -584,7 +582,7 @@ onUnmounted(() => {
   flex: 1;
   min-height: 90px;
   border-radius: 12px;
-  border: 1.5px solid #E5ECE1;
+  border: 1.5px solid #EAE0D0;
   background: #F4F5EF;
   padding: 6px;
   cursor: pointer;
@@ -596,11 +594,11 @@ onUnmounted(() => {
 }
 
 .fl-pd-thumb-card:hover {
-  border-color: #3F9C1E;
+  border-color: #EB6B24;
 }
 
 .fl-pd-thumb-card.active {
-  border: 2px solid #14532D;
+  border: 2px solid #1A0E07;
   background: #EAF5E2;
 }
 
@@ -669,7 +667,7 @@ onUnmounted(() => {
   border-radius: 50%;
   background: #FFFFFF;
   border: 1px solid #E5E7EB;
-  color: #14532D;
+  color: #1A0E07;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -682,8 +680,8 @@ onUnmounted(() => {
 /* Right Info */
 .fl-pd-tag {
   display: inline-block;
-  background: #DCF7B8;
-  color: #14532D;
+  background: #FEF0C7;
+  color: #1A0E07;
   font-size: 12px;
   font-weight: 700;
   padding: 4px 12px;
@@ -730,7 +728,7 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #14532D;
+  color: #1A0E07;
   font-weight: 600;
 }
 
@@ -748,8 +746,8 @@ onUnmounted(() => {
 }
 
 .fl-pd-pack-pill {
-  background: #DCF0CF;
-  color: #14532D;
+  background: #FEF0C7;
+  color: #1A0E07;
   font-size: 12.5px;
   font-weight: 700;
   padding: 4px 12px;
@@ -788,7 +786,7 @@ onUnmounted(() => {
 
 .fl-pd-var-card.active {
   background: #EBF7E3;
-  border-color: #14532D;
+  border-color: #1A0E07;
 }
 
 .fl-pd-var-card strong {
@@ -849,7 +847,7 @@ onUnmounted(() => {
 }
 
 .fl-pd-btn-primary {
-  background: #14532D;
+  background: #1A0E07;
   color: #FFFFFF;
   border: none;
   border-radius: 9999px;
@@ -865,13 +863,13 @@ onUnmounted(() => {
 }
 
 .fl-pd-btn-primary:hover {
-  background: #0F4022;
+  background: #2B160B;
 }
 
 .fl-pd-btn-outline {
   background: #FFFFFF;
-  color: #14532D;
-  border: 1.5px solid #14532D;
+  color: #1A0E07;
+  border: 1.5px solid #1A0E07;
   border-radius: 9999px;
   padding: 12px 28px;
   font-size: 14.5px;
@@ -886,7 +884,7 @@ onUnmounted(() => {
 
 /* Reviews Section below Main Detail */
 .fl-pd-stacked-sections {
-  border-top: 1px solid #E5ECE1;
+  border-top: 1px solid #EAE0D0;
   padding-top: 26px;
   margin-bottom: 36px;
 }
@@ -899,10 +897,10 @@ onUnmounted(() => {
   display: inline-block;
   font-size: 16px;
   font-weight: 800;
-  color: #14532D;
+  color: #1A0E07;
   margin: 0 0 14px 0;
   padding-bottom: 6px;
-  border-bottom: 2px solid #14532D;
+  border-bottom: 2px solid #1A0E07;
 }
 
 .fl-pd-reviews-summary {
@@ -918,7 +916,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 12px;
   background: #F4FAF0;
-  border: 1px solid #DCECD3;
+  border: 1px solid #EAE0D0;
   border-radius: 12px;
   padding: 10px 16px;
 }
@@ -926,7 +924,7 @@ onUnmounted(() => {
 .fl-pd-rev-score strong {
   font-size: 24px;
   font-weight: 800;
-  color: #14532D;
+  color: #1A0E07;
 }
 
 .fl-pd-rev-stars {
@@ -938,7 +936,7 @@ onUnmounted(() => {
 
 .fl-pd-rev-score span {
   font-size: 12.5px;
-  color: #4A5548;
+  color: #5C3B28;
   font-weight: 500;
 }
 
@@ -976,13 +974,13 @@ onUnmounted(() => {
 
 .fl-pd-mh-item i {
   font-size: 20px;
-  color: #14532D;
+  color: #1A0E07;
 }
 
 .fl-pd-inline-details {
   margin-top: 24px;
   padding-top: 18px;
-  border-top: 1px solid #E5ECE1;
+  border-top: 1px solid #EAE0D0;
 }
 
 .fl-pd-specs-grid {
@@ -1030,7 +1028,7 @@ onUnmounted(() => {
 .fl-pd-view-all {
   font-size: 13.5px;
   font-weight: 700;
-  color: #14532D;
+  color: #1A0E07;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
@@ -1061,7 +1059,7 @@ onUnmounted(() => {
 
 .fl-pd-rel-card:hover {
   transform: translateY(-2px);
-  border-color: #3F9C1E;
+  border-color: #EB6B24;
 }
 
 .fl-pd-rel-img {
@@ -1126,7 +1124,7 @@ onUnmounted(() => {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: #14532D;
+  background: #1A0E07;
   color: #FFFFFF;
   display: inline-flex;
   align-items: center;

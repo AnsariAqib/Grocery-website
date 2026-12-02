@@ -77,35 +77,10 @@
               </div>
             </section>
 
-            <!-- 2. Delivery Slot -->
+            <!-- 2. Payment Method -->
             <section class="fl-co-card">
               <div class="fl-co-card-head">
                 <span class="fl-step-num">2</span>
-                <h2>Preferred Delivery Slot</h2>
-              </div>
-
-              <div class="fl-slot-grid">
-                <button
-                  v-for="slot in deliverySlots"
-                  :key="slot.label"
-                  type="button"
-                  class="fl-slot-pill"
-                  :class="{ active: form.slot === slot.label }"
-                  @click="form.slot = slot.label"
-                >
-                  <i class="fa-solid" :class="slot.icon"></i>
-                  <div>
-                    <strong>{{ slot.label }}</strong>
-                    <span>{{ slot.sub }}</span>
-                  </div>
-                </button>
-              </div>
-            </section>
-
-            <!-- 3. Payment Method -->
-            <section class="fl-co-card">
-              <div class="fl-co-card-head">
-                <span class="fl-step-num">3</span>
                 <h2>Payment Method</h2>
               </div>
 
@@ -193,7 +168,6 @@
     </main>
 
     <Footer />
-    <ContactModal :isOpen="isModalOpen" @close="isModalOpen = false" />
   </div>
 </template>
 
@@ -203,7 +177,6 @@ import { Link } from '@inertiajs/vue3';
 import TopBar from '@/Components/TopBar.vue';
 import Navbar from '@/Components/Navbar.vue';
 import Footer from '@/Components/Footer.vue';
-import ContactModal from '@/Components/ContactModal.vue';
 import WhatsAppFloat from '@/Components/WhatsAppFloat.vue';
 import { useCart } from '@/composables/useCart';
 
@@ -228,15 +201,8 @@ const form = reactive({
   address: '',
   city: 'Surat',
   pincode: '',
-  slot: 'Express Delivery',
   payment: 'cod',
 });
-
-const deliverySlots = [
-  { label: 'Express Delivery', sub: 'Within 2 Hours', icon: 'fa-bolt' },
-  { label: 'Morning Slot', sub: '7:00 AM – 10:00 AM', icon: 'fa-sun' },
-  { label: 'Evening Slot', sub: '5:00 PM – 8:00 PM', icon: 'fa-moon' },
-];
 
 const paymentMethods = [
   { id: 'cod', title: 'Cash on Delivery', sub: 'Pay with cash or UPI at your doorstep', icon: 'fa-money-bill-wave' },
@@ -257,7 +223,7 @@ function placeOrder() {
 
 <style scoped>
 .fl-checkout-page {
-  background-color: #F6FAF2;
+  background-color: #FBF5EB;
   min-height: 100vh;
   font-family: 'Plus Jakarta Sans', var(--font-main), sans-serif;
 }
@@ -282,13 +248,13 @@ function placeOrder() {
 
 .fl-co-head-icon {
   font-size: 22px;
-  color: #124E26;
+  color: #1A0E07;
 }
 
 .fl-co-title {
   font-size: 28px;
   font-weight: 800;
-  color: #124E26;
+  color: #1A0E07;
   margin: 0;
   letter-spacing: -0.02em;
 }
@@ -296,7 +262,7 @@ function placeOrder() {
 .fl-back-link {
   font-size: 14px;
   font-weight: 600;
-  color: #14532D;
+  color: #1A0E07;
   text-decoration: underline;
   display: inline-flex;
   align-items: center;
@@ -322,7 +288,7 @@ function placeOrder() {
   border: 1px solid #E2ECD9;
   border-radius: 16px;
   padding: 22px 24px;
-  box-shadow: 6px 10px 26px rgba(20, 83, 45, 0.1), -4px -2px 14px rgba(20, 83, 45, 0.05);
+  box-shadow: 6px 10px 26px rgba(26, 14, 7, 0.1), -4px -2px 14px rgba(26, 14, 7, 0.05);
 }
 
 .fl-co-summary-card {
@@ -341,7 +307,7 @@ function placeOrder() {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #14532D;
+  background: #1A0E07;
   color: #FFFFFF;
   font-size: 13px;
   font-weight: 800;
@@ -353,7 +319,7 @@ function placeOrder() {
 .fl-co-card-head h2 {
   font-size: 18px;
   font-weight: 800;
-  color: #124E26;
+  color: #1A0E07;
   margin: 0;
 }
 
@@ -392,7 +358,7 @@ function placeOrder() {
 }
 
 .fl-field input:focus {
-  border-color: #14532D;
+  border-color: #1A0E07;
 }
 
 /* Delivery Slots */
@@ -418,7 +384,7 @@ function placeOrder() {
 
 .fl-slot-pill i {
   font-size: 16px;
-  color: #3F9C1E;
+  color: #EB6B24;
 }
 
 .fl-slot-pill strong {
@@ -435,7 +401,7 @@ function placeOrder() {
 
 .fl-slot-pill.active {
   background: #EBF7E3;
-  border-color: #14532D;
+  border-color: #1A0E07;
 }
 
 /* Payment Options */
@@ -446,7 +412,7 @@ function placeOrder() {
 }
 
 .fl-pay-option {
-  border: 1.5px solid #E5ECE1;
+  border: 1.5px solid #EAE0D0;
   border-radius: 12px;
   padding: 12px 16px;
   display: flex;
@@ -457,14 +423,14 @@ function placeOrder() {
 }
 
 .fl-pay-option input {
-  accent-color: #14532D;
+  accent-color: #1A0E07;
   width: 16px;
   height: 16px;
 }
 
 .fl-pay-option i {
   font-size: 18px;
-  color: #14532D;
+  color: #1A0E07;
 }
 
 .fl-pay-copy strong {
@@ -481,14 +447,14 @@ function placeOrder() {
 
 .fl-pay-option.active {
   background: #EBF7E3;
-  border-color: #14532D;
+  border-color: #1A0E07;
 }
 
 /* Summary Card */
 .fl-summary-title {
   font-size: 19px;
   font-weight: 800;
-  color: #124E26;
+  color: #1A0E07;
   margin: 0 0 16px 0;
 }
 
@@ -547,7 +513,7 @@ function placeOrder() {
 .fl-co-mini-price {
   font-size: 13.5px;
   font-weight: 700;
-  color: #14532D;
+  color: #1A0E07;
 }
 
 .fl-summary-divider {
@@ -572,11 +538,11 @@ function placeOrder() {
 }
 
 .fl-discount-text {
-  color: #3F9C1E;
+  color: #EB6B24;
 }
 
 .fl-total-payable-bar {
-  background: #E2F5C8;
+  background: #FEF0C7;
   border-radius: 10px;
   padding: 12px 14px;
   display: flex;
@@ -584,7 +550,7 @@ function placeOrder() {
   justify-content: space-between;
   font-size: 16px;
   font-weight: 800;
-  color: #124E26;
+  color: #1A0E07;
   margin-bottom: 16px;
 }
 
@@ -593,7 +559,7 @@ function placeOrder() {
   height: 44px;
   border: none;
   border-radius: 10px;
-  background: #14532D;
+  background: #1A0E07;
   color: #FFFFFF;
   font-size: 14.5px;
   font-weight: 700;
@@ -607,15 +573,15 @@ function placeOrder() {
 }
 
 .fl-place-btn:hover {
-  background: #0F4022;
+  background: #2B160B;
 }
 
 .fl-outline-btn {
   height: 44px;
   padding: 0 24px;
-  border: 1.5px solid #14532D;
+  border: 1.5px solid #1A0E07;
   border-radius: 10px;
-  color: #14532D;
+  color: #1A0E07;
   font-size: 14px;
   font-weight: 700;
   display: inline-flex;
@@ -629,25 +595,25 @@ function placeOrder() {
   border-radius: 18px;
   padding: 52px 24px;
   text-align: center;
-  box-shadow: 6px 10px 26px rgba(20, 83, 45, 0.1), -4px -2px 14px rgba(20, 83, 45, 0.05);
+  box-shadow: 6px 10px 26px rgba(26, 14, 7, 0.1), -4px -2px 14px rgba(26, 14, 7, 0.05);
 }
 
 .fl-success-icon {
   font-size: 52px;
-  color: #3F9C1E;
+  color: #EB6B24;
   margin-bottom: 14px;
 }
 
 .fl-order-success h2 {
   font-size: 26px;
   font-weight: 800;
-  color: #124E26;
+  color: #1A0E07;
   margin: 0 0 8px;
 }
 
 .fl-order-success p {
   font-size: 15px;
-  color: #4A5548;
+  color: #5C3B28;
   margin: 0 0 24px;
 }
 
@@ -663,7 +629,7 @@ function placeOrder() {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin-top: 28px;
   padding-top: 20px;
-  border-top: 1px solid #DCECD3;
+  border-top: 1px solid #EAE0D0;
 }
 
 .fl-trust-item {
@@ -676,16 +642,16 @@ function placeOrder() {
   font-size: 12.5px;
   font-weight: 700;
   line-height: 1.3;
-  color: #124E26;
+  color: #1A0E07;
 }
 
 .fl-trust-item + .fl-trust-item {
-  border-left: 1px solid #DCECD3;
+  border-left: 1px solid #EAE0D0;
 }
 
 .fl-trust-item i {
   font-size: 20px;
-  color: #3F9C1E;
+  color: #EB6B24;
 }
 
 @media (max-width: 960px) {

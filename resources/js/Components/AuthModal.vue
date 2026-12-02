@@ -304,7 +304,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown));
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: rgba(15, 46, 26, 0.56);
+  background: rgba(26, 14, 7, 0.56);
   backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
@@ -319,7 +319,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown));
   max-width: 430px;
   background: #ffffff;
   border-radius: 22px;
-  box-shadow: 0 24px 60px rgba(15, 46, 26, 0.28);
+  box-shadow: 0 24px 60px rgba(26, 14, 7, 0.28);
   border: 1px solid #e2ece0;
   overflow: hidden;
 }
@@ -348,7 +348,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown));
 }
 
 .fl-auth-hero {
-  background: linear-gradient(135deg, #124e26 0%, #1d6b34 60%, #2f8b23 100%);
+  background: linear-gradient(135deg, #1A0E07 0%, #2B160B 60%, #EB6B24 100%);
   color: #ffffff;
   padding: 28px 26px 22px;
   text-align: center;
@@ -364,7 +364,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown));
   display: grid;
   place-items: center;
   font-size: 22px;
-  color: #dff7d8;
+  color: #FEF0C7;
 }
 
 .fl-auth-avatar {
@@ -373,7 +373,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown));
   margin: 0 auto 10px;
   border-radius: 50%;
   background: #ffffff;
-  color: #14532d;
+  color: #1A0E07;
   font-size: 22px;
   font-weight: 800;
   display: grid;
@@ -432,7 +432,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown));
 
 .fl-auth-tab.active {
   background: #ffffff;
-  color: #14532d;
+  color: #1A0E07;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
@@ -497,9 +497,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown));
 }
 
 .fl-auth-input-wrap input:focus {
-  border-color: #3f9c1e;
+  border-color: #EB6B24;
   background: #ffffff;
-  box-shadow: 0 0 0 3px rgba(63, 156, 30, 0.14);
+  box-shadow: 0 0 0 3px rgba(235, 107, 36, 0.14);
 }
 
 .fl-auth-eye {
@@ -517,7 +517,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown));
 }
 
 .fl-auth-eye:hover {
-  color: #14532d;
+  color: #1A0E07;
   background: #eef5ec;
 }
 
@@ -538,7 +538,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown));
 }
 
 .fl-auth-remember input {
-  accent-color: #14532d;
+  accent-color: #1A0E07;
   width: 15px;
   height: 15px;
 }
@@ -548,7 +548,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown));
   height: 46px;
   border: none;
   border-radius: 12px;
-  background: linear-gradient(135deg, #14532d 0%, #2d8a22 100%);
+  background: linear-gradient(135deg, #1A0E07 0%, #EB6B24 100%);
   color: #ffffff;
   font-size: 14.5px;
   font-weight: 700;
@@ -557,13 +557,13 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown));
   justify-content: center;
   gap: 9px;
   cursor: pointer;
-  box-shadow: 0 8px 18px rgba(20, 83, 45, 0.22);
+  box-shadow: 0 8px 18px rgba(26, 14, 7, 0.22);
   transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
 }
 
 .fl-auth-submit:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 10px 22px rgba(20, 83, 45, 0.28);
+  box-shadow: 0 10px 22px rgba(26, 14, 7, 0.28);
 }
 
 .fl-auth-submit:disabled {
@@ -588,14 +588,14 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown));
   background: none;
   padding: 0;
   margin-left: 4px;
-  color: #14532d;
+  color: #1A0E07;
   font-weight: 700;
   cursor: pointer;
   text-decoration: underline;
 }
 
 .fl-account-summary {
-  background: #f6faf2;
+  background: #FBF5EB;
   border: 1px solid #e2ece0;
   border-radius: 12px;
   padding: 12px 14px;
@@ -617,7 +617,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown));
 }
 
 .fl-status-active {
-  color: #15803d !important;
+  color: #C94D12 !important;
 }
 
 .auth-modal-fade-enter-active,

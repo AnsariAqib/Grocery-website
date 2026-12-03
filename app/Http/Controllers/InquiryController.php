@@ -25,13 +25,15 @@ class InquiryController extends Controller
         }
 
         // Save the inquiry to the database
-        $inquiry = Inquiry::create($validated);
+        $inquiry = Inquiry::create($validated + [
+            'status' => Inquiry::STATUS_NEW,
+        ]);
 
         // Fetch WhatsApp settings
         $whatsappNumber = Setting::val('whatsapp_number', '919879197739');
 
         // Build custom WhatsApp pre-filled text
-        $text = "Hello Jay Tulsi Agency,\n\n"
+        $text = "Hello VIZORA FOODS,\n\n"
               ."I have submitted an inquiry on your website:\n\n"
               .'*Name:* '.$validated['name']."\n"
               .'*Phone:* '.$validated['phone']."\n";
@@ -63,7 +65,7 @@ class InquiryController extends Controller
         $whatsappUrl = 'https://api.whatsapp.com/send?phone='.$cleanNumber.'&text='.urlencode($text);
 
         $companyText = ! empty($validated['company']) ? " ({$validated['company']})" : '';
-        $message = "Thank you, {$validated['name']}{$companyText}! Your inquiry has been received. Redirecting to WhatsApp...";
+        $message = "Thank you, {$validated['name']}{$companyText}! Your inquiry has been received. Our team will contact you shortly.";
 
         if ($request->wantsJson()) {
             return response()->json([

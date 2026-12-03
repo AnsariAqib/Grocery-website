@@ -29,7 +29,19 @@ class HandleInertiaRequests extends Middleware
                 // a transparent version, but the URL never changed, so browsers
                 // went on showing the old one — a white square behind the
                 // emblem, which is plain to see against the navy footer.
-                'logoUrl' => $this->logoUrl(),
+                'logoUrl' => $this->resolveBrandLogo($settings['brand_logo'] ?? null) ?: $this->logoUrl(),
+                'brandName' => $settings['brand_name'] ?? 'VIZORA',
+                'brandTagline' => $settings['brand_tagline'] ?? 'Fresh • Local • Organic',
+                'showLogoImage' => Setting::bool('show_logo_image', false),
+                'announcement' => [
+                    'enabled' => Setting::bool('announcement_enabled', true),
+                    'bgColor' => $settings['announcement_bg_color'] ?? '#1A0E07',
+                    'items' => array_values(array_filter([
+                        $settings['announcement_item_1'] ?? 'Fresh from Local Farmers',
+                        $settings['announcement_item_2'] ?? 'Naturally Grown',
+                        $settings['announcement_item_3'] ?? 'Farm to Home',
+                    ], fn ($v) => trim((string) $v) !== '')),
+                ],
                 'phonePrimary' => $primary,
                 'phoneSecondary' => $secondary,
                 'phoneDisplay' => Setting::phoneDisplay(),
@@ -46,6 +58,7 @@ class HandleInertiaRequests extends Middleware
                 'social' => [
                     'facebook' => $this->socialUrl($settings['social_facebook'] ?? '', 'https://www.facebook.com/'),
                     'instagram' => $this->socialUrl($settings['social_instagram'] ?? '', 'https://www.instagram.com/'),
+                    'youtube' => $this->socialUrl($settings['social_youtube'] ?? '', 'https://www.youtube.com/'),
                     'linkedin' => $this->socialUrl($settings['social_linkedin'] ?? '', 'https://www.linkedin.com/company/'),
                 ],
             ],
@@ -210,12 +223,30 @@ class HandleInertiaRequests extends Middleware
         return $props;
     }
 
+    private function resolveBrandLogo(?string $path): ?string
+    {
+        $path = trim((string) $path);
+        if ($path === '') {
+            return null;
+        }
+        $rel = ltrim($path, '/');
+        if (is_file(public_path('assets/'.$rel))) {
+            return '/assets/'.$rel.'?v='.filemtime(public_path('assets/'.$rel));
+        }
+
+        return '/storage/'.$rel;
+    }
+
     private function whatsappUrl(array $settings): ?string
     {
         $number = preg_replace('/\D/', '', $settings['whatsapp_number'] ?? '');
 
         if ($number === '') {
             return null;
+        }
+
+        if (strlen($number) === 10) {
+            $number = '91'.$number;
         }
 
         $message = $settings['whatsapp_message'] ?? '';

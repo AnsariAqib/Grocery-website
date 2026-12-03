@@ -4,8 +4,8 @@
     <div class="container fl-header-top">
       <Link href="/" class="fl-logo-block">
         <img
-          src="/assets/vizora-logo.jpg"
-          alt="VIZORA - Crafted for Flavour"
+          :src="(site.showLogoImage && site.logoUrl) ? site.logoUrl : '/assets/vizora-logo.jpg'"
+          :alt="site.brandName || 'VIZORA - Crafted for Flavour'"
           class="fl-logo-img"
         >
       </Link>

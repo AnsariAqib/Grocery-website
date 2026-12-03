@@ -33,8 +33,8 @@
         <div class="container">
           <div class="fl-cats-grid">
             <Link
-              v-for="cat in farmLokalCategories"
-              :key="cat.name"
+              v-for="cat in displayCategories"
+              :key="cat.id || cat.name"
               :href="cat.href"
               class="fl-cat-card"
             >
@@ -112,23 +112,14 @@ const categoryColumns = computed(() => {
   return splitIntoColumns(items, columnCount.value);
 });
 
-const farmLokalCategories = [
-  { name: 'Dairy, Bread & Eggs', image: '/assets/feat-2.jpg', href: '/products?category=Milk%20%26%20Beverages' },
-  { name: 'Fresh Fruits & Vegetables', image: '/assets/fruits and veggies.png', href: '/products?category=Fresh%20Fruits%20%26%20Vegetables' },
-  { name: 'Atta, Rice & Dal', image: '/assets/cat-1.jpg', href: '/products?category=Grocery' },
-  { name: 'Masalas & Spices', image: '/assets/cat-2.jpg', href: '/products?category=Grocery' },
-  { name: 'Oils & Ghee', image: '/assets/cat-3.jpg', href: '/products?category=Grocery' },
-  { name: 'Dry Fruits & Seeds', image: '/assets/cat-4.jpg', href: '/products?category=Grocery' },
-  { name: 'Tea & Coffee', image: '/assets/cat-5.jpg', href: '/products?category=Milk%20%26%20Beverages' },
-  { name: 'Sauces & Spreads', image: '/assets/cat-6.jpg', href: '/products?category=Packaged%20Food' },
-  { name: 'Snacks & Bakery', image: '/assets/cat-7.jpg', href: '/products?category=Packaged%20Food' },
-  { name: 'Pickles & Chutney', image: '/assets/cat-8.jpg', href: '/products?category=Packaged%20Food' },
-  { name: 'Cold Drinks & Juices', image: '/assets/milk bevrages.png', href: '/products?category=Milk%20%26%20Beverages' },
-  { name: 'Grocery Essentials', image: '/assets/feat-3.jpg', href: '/products?category=Grocery' },
-  { name: 'Organic Staples', image: '/assets/grocery.PNG', href: '/products?category=Grocery' },
-  { name: 'Healthy Nuts & Mix', image: '/assets/feat-5.jpg', href: '/products?category=Grocery' },
-  { name: 'Fresh Farm Basket', image: '/assets/feat-1.jpg', href: '/products?category=Fresh%20Fruits%20%26%20Vegetables' },
-];
+const displayCategories = computed(() =>
+  (props.categories || []).map((cat) => ({
+    id: cat.id,
+    name: cat.name,
+    image: cat.image || '/assets/cat-1.jpg',
+    href: cat.allHref || `/products?category=${encodeURIComponent(cat.name)}`,
+  })),
+);
 
 function toggleExpandCard(id) {
   if (expandedCatId.value === id) {

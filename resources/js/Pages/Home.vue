@@ -6,10 +6,15 @@
     <main id="home">
       <!-- 1. Hero Slider & Stats Banner -->
       <HeroSlider :slides="heroSlides" />
-      <StatsBanner :stats="stats" />
+      <StatsBanner :stats="stats" :categories="homeCategories" />
 
       <!-- 1b. Offer Cards, Featured Products, Mega Sale, Best Sellers, New Arrivals & Farmers -->
-      <PromoAndFeaturedSection />
+      <PromoAndFeaturedSection
+        :offerConfig="homeOffers"
+        :homeProductSections="homeProductSections"
+        :testimonials="testimonials"
+        :reels="homeReels"
+      />
     </main>
 
     <Footer />
@@ -39,6 +44,22 @@ import { useParallax } from '@/composables/useParallax';
 defineProps({
   heroSlides: Array,
   stats: Array,
+  homeCategories: {
+    type: Array,
+    default: () => []
+  },
+  homeOffers: {
+    type: Object,
+    default: () => null
+  },
+  homeProductSections: {
+    type: Object,
+    default: () => ({})
+  },
+  homeReels: {
+    type: Array,
+    default: () => []
+  },
   panels: {
     type: Object,
     default: () => ({ store: null, b2b: null })

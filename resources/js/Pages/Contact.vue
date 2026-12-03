@@ -42,7 +42,7 @@
                   </div>
                   <div class="vc-info-text">
                     <strong>Our Address</strong>
-                    <span>{{ business.address || site.address || 'Mumbai, Maharashtra, India' }}</span>
+                    <span>{{ site.addressShort || business.address || site.address || 'Mumbai, Maharashtra, India' }}</span>
                   </div>
                 </div>
 
@@ -219,9 +219,6 @@ function handleSubmit() {
       if (!response.data.success) return;
 
       sent.value = true;
-      showSuccess(response.data.message, 'Inquiry Submitted', {
-        whatsappUrl: response.data.whatsapp_url,
-      });
 
       Object.assign(form, {
         name: '', email: '', phone: '', message: '',
@@ -488,13 +485,23 @@ function handleSubmit() {
 }
 
 .vc-sent-note {
-  margin: 4px 0 0;
+  margin: 12px 0 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #FFF8EB;
+  border: 1px solid #F5A600;
   font-size: 13.5px;
   font-weight: 600;
-  color: #15803D;
+  color: #2B1810;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+}
+
+.vc-sent-note i {
+  color: #D97706;
+  font-size: 16px;
+  flex-shrink: 0;
 }
 
 @media (max-width: 900px) {

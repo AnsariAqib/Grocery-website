@@ -141,6 +141,10 @@
               <strong>₹{{ subtotal + deliveryFee }}</strong>
             </div>
 
+            <p v-if="orderError" style="color: #DC2626; font-size: 13px; font-weight: 600; margin: 10px 0 0;">
+              {{ orderError }}
+            </p>
+
             <button type="submit" class="fl-place-btn" :disabled="submitting">
               <i class="fa-solid fa-circle-check"></i>
               <span>{{ submitting ? 'Placing Order...' : 'Place Order' }}</span>
@@ -174,6 +178,7 @@
 <script setup>
 import { ref, reactive } from 'vue';
 import { Link } from '@inertiajs/vue3';
+import axios from 'axios';
 import TopBar from '@/Components/TopBar.vue';
 import Navbar from '@/Components/Navbar.vue';
 import Footer from '@/Components/Footer.vue';
@@ -194,6 +199,7 @@ const isModalOpen = ref(false);
 const submitting = ref(false);
 const orderPlaced = ref(false);
 const orderId = ref('');
+const orderError = ref('');
 
 const form = reactive({
   name: '',
@@ -210,14 +216,42 @@ const paymentMethods = [
   { id: 'card', title: 'Credit / Debit Card', sub: 'Visa, Mastercard, RuPay', icon: 'fa-credit-card' },
 ];
 
-function placeOrder() {
+async function placeOrder() {
+  if (submitting.value) return;
   submitting.value = true;
-  setTimeout(() => {
-    orderId.value = `FL-${Math.floor(100000 + Math.random() * 900000)}`;
-    submitting.value = false;
+  orderError.value = '';
+
+  try {
+    const { data } = await axios.post('/checkout/order', {
+      name: form.name,
+      phone: form.phone,
+      address: form.address,
+      city: form.city,
+      pincode: form.pincode,
+      payment: form.payment,
+      items: cartItems.value.map((item) => ({
+        id: item.id,
+        name: item.name,
+        unit: item.unit || '',
+        qty: item.qty || 1,
+        price: Number(item.price || 0),
+        image: item.image || '',
+      })),
+      mrp_total: mrpTotal.value,
+      subtotal: subtotal.value,
+      discount_total: discountTotal.value,
+      delivery_fee: deliveryFee.value,
+      total_amount: subtotal.value + deliveryFee.value,
+    });
+
+    orderId.value = data.order_number;
     orderPlaced.value = true;
     clearCart();
-  }, 450);
+  } catch (err) {
+    orderError.value = err?.response?.data?.message || 'Unable to place order right now. Please check your details and try again.';
+  } finally {
+    submitting.value = false;
+  }
 }
 </script>
 

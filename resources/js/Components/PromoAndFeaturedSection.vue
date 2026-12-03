@@ -1,17 +1,59 @@
 <template>
   <div>
-    <!-- 1. Three Promotional Offer Cards -->
-    <section class="fl-offers-section">
+    <!-- 1. Promotional Offer & Sale Cards -->
+    <section v-if="offersEnabled && visibleOffers.length" class="fl-offers-section">
       <div class="container">
-        <div class="fl-offers-grid">
+        <div
+          v-if="isOfferMarquee"
+          class="fl-offers-marquee"
+          :class="{ 'is-paused': offersPaused }"
+          @touchstart.passive="offersPaused = true"
+          @touchend.passive="offersPaused = false"
+          @touchcancel.passive="offersPaused = false"
+        >
           <div
-            v-for="offer in offers"
-            :key="offer.title"
+            class="fl-offers-track"
+            :style="{ '--marquee-duration': `${Math.max(18, visibleOffers.length * 5)}s` }"
+          >
+            <div
+              v-for="(offer, oIdx) in marqueeOffers"
+              :key="(offer.id || offer.title) + '-m-' + oIdx"
+              class="fl-offer-card is-marquee-card"
+              :style="{ background: offer.bg }"
+            >
+              <div class="fl-offer-copy">
+                <span v-if="offer.badge" class="fl-offer-badge">
+                  <i class="fa-solid" :class="offer.icon" :style="{ color: offer.iconColor }"></i>
+                  {{ offer.badge }}
+                </span>
+                <h3 class="fl-offer-title">{{ offer.title }}</h3>
+                <p v-if="offer.subtitle" class="fl-offer-sub">{{ offer.subtitle }}</p>
+                <Link :href="offer.href" class="fl-offer-btn">
+                  {{ offer.buttonText }} <i class="fa-solid fa-arrow-right"></i>
+                </Link>
+              </div>
+              <div class="fl-offer-art">
+                <img :src="offer.image" :alt="offer.title" loading="lazy">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div
+          v-else
+          class="fl-offers-grid"
+          :class="`is-count-${visibleOffers.length}`"
+          :style="{ '--offers-cols': visibleOffers.length }"
+        >
+          <div
+            v-for="(offer, oIdx) in visibleOffers"
+            :key="(offer.id || offer.title) + oIdx"
             class="fl-offer-card"
             :style="{ background: offer.bg }"
           >
             <div class="fl-offer-copy">
               <span
+                v-if="offer.badge"
                 class="fl-offer-badge"
                 :style="{ background: offer.badgeBg, color: offer.badgeColor }"
               >
@@ -19,13 +61,13 @@
                 {{ offer.badge }}
               </span>
               <h3 class="fl-offer-title" :style="{ color: offer.titleColor }">{{ offer.title }}</h3>
-              <p class="fl-offer-sub" :style="{ color: offer.subColor }">{{ offer.subtitle }}</p>
+              <p v-if="offer.subtitle" class="fl-offer-sub" :style="{ color: offer.subColor }">{{ offer.subtitle }}</p>
               <Link
                 :href="offer.href"
                 class="fl-offer-btn"
                 :style="{ backgroundColor: offer.btnBg, color: offer.btnColor }"
               >
-                Shop Now <i class="fa-solid fa-arrow-right"></i>
+                {{ offer.buttonText }} <i class="fa-solid fa-arrow-right"></i>
               </Link>
             </div>
             <div class="fl-offer-art">
@@ -115,16 +157,31 @@
             <h2 class="fl-mandi-title">How to <span>Use</span></h2>
           </div>
 
-          <div class="fl-mandi-grid">
+          <div
+            class="fl-mandi-grid"
+            :style="{ '--reels-cols': Math.min(displayReels.length, 6) }"
+          >
             <div
-              v-for="(reel, idx) in mandiReels.slice(0, 4)"
+              v-for="(reel, idx) in displayReels"
               :key="reel.id"
               class="fl-mandi-card"
-              :class="{ 'is-playing': playingReelIdx === idx }"
+              :class="{ 'is-playing': playingReelIdx === idx || activeEmbedIdx === idx }"
               @mouseenter="playReel(idx)"
               @mouseleave="pauseReel(idx)"
+              @click="handleReelClick(idx, reel)"
             >
+              <template v-if="reel.sourceType === 'youtube'">
+                <iframe
+                  v-if="(playingReelIdx === idx || activeEmbedIdx === idx) && (reel.watchUrl || reel.embedUrl)"
+                  :src="activeEmbedIdx === idx ? reel.watchUrl : reel.embedUrl"
+                  class="fl-mandi-video fl-mandi-iframe is-chromeless"
+                  allow="autoplay; encrypted-media; picture-in-picture"
+                ></iframe>
+                <img v-else :src="reel.image" :alt="reel.title" class="fl-mandi-video" loading="lazy">
+              </template>
+
               <video
+                v-else
                 :ref="(el) => setReelVideoRef(idx, el)"
                 :src="reel.video || undefined"
                 :poster="reel.image"
@@ -134,6 +191,7 @@
                 preload="metadata"
                 class="fl-mandi-video"
               ></video>
+
               <div class="fl-mandi-caption">
                 <span>{{ reel.title }}</span>
               </div>
@@ -180,20 +238,23 @@
             </div>
           </div>
 
-          <!-- 3 Review Cards -->
+          <!-- Review Cards -->
           <article
             v-for="(rev, idx) in visibleReviews"
-            :key="rev.name"
+            :key="rev.id || (rev.name + idx)"
             class="fl-rev-card"
             :class="{ 'is-mint': idx === 1 }"
           >
             <div class="fl-rev-card-quote"><i class="fa-solid fa-quote-left"></i></div>
             <p class="fl-rev-text">{{ rev.text }}</p>
             <div class="fl-rev-stars">
-              <i v-for="n in 5" :key="n" class="fa-solid fa-star"></i>
+              <i v-for="n in (rev.rating || 5)" :key="n" class="fa-solid fa-star"></i>
             </div>
             <div class="fl-rev-author">
-              <img :src="rev.avatar" :alt="rev.name" loading="lazy">
+              <div v-if="rev.icon" class="fl-rev-avatar-icon">
+                <i class="fa-solid" :class="rev.icon"></i>
+              </div>
+              <img v-else :src="rev.avatar" :alt="rev.name" loading="lazy">
               <div>
                 <strong>{{ rev.name }}</strong>
                 <span>{{ rev.location }}</span>
@@ -255,11 +316,31 @@ import { ref, computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { useCart } from '@/composables/useCart';
 
+const props = defineProps({
+  offerConfig: {
+    type: Object,
+    default: () => null,
+  },
+  homeProductSections: {
+    type: Object,
+    default: () => ({}),
+  },
+  testimonials: {
+    type: Array,
+    default: () => [],
+  },
+  reels: {
+    type: Array,
+    default: () => [],
+  },
+});
+
 const { addItem } = useCart();
 const addedId = ref(null);
 const reviewOffset = ref(0);
 const openFaqIdx = ref(0);
 const playingReelIdx = ref(null);
+const activeEmbedIdx = ref(null);
 const reelVideoRefs = ref([]);
 
 function sectionId(section) {
@@ -289,6 +370,22 @@ function pauseReel(idx) {
   if (video) {
     video.pause();
     video.currentTime = 0;
+  }
+}
+
+function handleReelClick(idx, reel) {
+  if (reel.sourceType === 'youtube') {
+    activeEmbedIdx.value = activeEmbedIdx.value === idx ? null : idx;
+    return;
+  }
+  const video = reelVideoRefs.value[idx];
+  if (video && video.getAttribute('src')) {
+    if (video.paused) {
+      playingReelIdx.value = idx;
+      video.play().catch(() => {});
+    } else {
+      video.muted = !video.muted;
+    }
   }
 }
 
@@ -343,8 +440,56 @@ const offers = [
   },
 ];
 
-const productSections = [
+const offerPalettes = [
   {
+    bg: 'linear-gradient(135deg, #E8F5DF 0%, #D4ECC4 100%)',
+    icon: 'fa-leaf',
+    iconColor: '#3F9C1E',
+  },
+  {
+    bg: 'linear-gradient(135deg, #FDF4E1 0%, #F9E6BF 100%)',
+    icon: 'fa-tag',
+    iconColor: '#D97706',
+  },
+  {
+    bg: 'linear-gradient(135deg, #E4F0FB 0%, #CEE2F7 100%)',
+    icon: 'fa-gift',
+    iconColor: '#0D9488',
+  },
+];
+
+const offersPaused = ref(false);
+const offersEnabled = computed(() => props.offerConfig?.enabled !== false);
+
+const visibleOffers = computed(() => {
+  const list = Array.isArray(props.offerConfig?.cards) && props.offerConfig.cards.length
+    ? props.offerConfig.cards
+    : offers;
+  return list
+    .filter((item) => item?.enabled !== false)
+    .map((item, idx) => {
+      const palette = offerPalettes[idx % 3];
+      return {
+        ...item,
+        bg: palette.bg,
+        icon: item.icon || palette.icon,
+        iconColor: item.iconColor || palette.iconColor,
+        buttonText: String(item.buttonText || '').trim() || 'Shop Now',
+        href: String(item.href || '').trim() || '/products',
+      };
+    });
+});
+
+const isOfferMarquee = computed(() => visibleOffers.value.length > 3);
+const marqueeOffers = computed(() => (
+  isOfferMarquee.value
+    ? [...visibleOffers.value, ...visibleOffers.value]
+    : visibleOffers.value
+));
+
+const defaultProductSections = [
+  {
+    key: 'marination',
     titleLead: 'Marination',
     titleAccent: 'Masala',
     badge: 'Ready to Use',
@@ -360,6 +505,7 @@ const productSections = [
     ],
   },
   {
+    key: 'dehydrated',
     titleLead: 'Dehydrated',
     titleAccent: 'Masala Powder',
     stackTitle: true,
@@ -375,6 +521,7 @@ const productSections = [
     ],
   },
   {
+    key: 'best_spices',
     titleLead: 'Best Spices',
     titleAccent: 'Masala',
     stackTitle: true,
@@ -391,12 +538,25 @@ const productSections = [
   },
 ];
 
+const productSections = computed(() => defaultProductSections.map((section) => {
+  const dynamicItems = props.homeProductSections?.[section.key];
+  return {
+    ...section,
+    items: Array.isArray(dynamicItems) && dynamicItems.length ? dynamicItems : section.items,
+  };
+}));
+
 const mandiReels = [
-  { id: 1, title: 'Marination Prep', image: '/assets/mandi-1.jpg', video: '' },
-  { id: 2, title: 'Slow-Roasted Blend', image: '/assets/mandi-2.jpg', video: '' },
-  { id: 3, title: 'Smoky Grill Finish', image: '/assets/mandi-3.jpg', video: '' },
-  { id: 4, title: 'Serve & Enjoy', image: '/assets/mandi-4.jpg', video: '' },
+  { id: 1, title: 'Marination Prep', sourceType: 'upload', image: '/assets/mandi-1.jpg', video: '' },
+  { id: 2, title: 'Slow-Roasted Blend', sourceType: 'upload', image: '/assets/mandi-2.jpg', video: '' },
+  { id: 3, title: 'Smoky Grill Finish', sourceType: 'upload', image: '/assets/mandi-3.jpg', video: '' },
+  { id: 4, title: 'Serve & Enjoy', sourceType: 'upload', image: '/assets/mandi-4.jpg', video: '' },
 ];
+
+const displayReels = computed(() => {
+  const list = Array.isArray(props.reels) && props.reels.length ? props.reels : mandiReels;
+  return list.slice(0, 6);
+});
 
 const reviews = [
   {
@@ -419,12 +579,33 @@ const reviews = [
   },
 ];
 
-const visibleReviews = computed(() =>
-  reviews.map((_, i) => reviews[(i + reviewOffset.value) % reviews.length]),
-);
+const activeReviews = computed(() => {
+  if (Array.isArray(props.testimonials) && props.testimonials.length > 0) {
+    return props.testimonials.map((item, idx) => ({
+      id: item.id || `rev-${idx}`,
+      name: item.name,
+      location: item.role || item.tag || 'Verified Customer',
+      text: item.quote,
+      rating: item.rating || 5,
+      icon: item.icon || 'fa-user-tie',
+      avatar: `/assets/reviewer-${(idx % 3) + 1}.jpg`,
+    }));
+  }
+
+  return reviews;
+});
+
+const visibleReviews = computed(() => {
+  const list = activeReviews.value;
+  if (!list.length) return [];
+  const count = Math.min(3, list.length);
+  return Array.from({ length: count }, (_, i) => list[(i + reviewOffset.value) % list.length]);
+});
 
 function shiftReviews(dir) {
-  reviewOffset.value = (reviewOffset.value + dir + reviews.length) % reviews.length;
+  const len = activeReviews.value.length;
+  if (!len) return;
+  reviewOffset.value = (reviewOffset.value + dir + len) % len;
 }
 
 const faqs = [
@@ -496,8 +677,42 @@ function addToCart(product) {
 
 .fl-offers-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--offers-cols, 3), minmax(0, 1fr));
   gap: 20px;
+}
+
+.fl-offers-marquee {
+  overflow: hidden;
+  width: 100%;
+  border-radius: 16px;
+}
+
+.fl-offers-track {
+  display: flex;
+  width: max-content;
+  gap: 20px;
+  animation: flOffersMarquee var(--marquee-duration, 22s) linear infinite;
+  will-change: transform;
+}
+
+.fl-offers-marquee:hover .fl-offers-track,
+.fl-offers-marquee:active .fl-offers-track,
+.fl-offers-marquee.is-paused .fl-offers-track {
+  animation-play-state: paused;
+}
+
+@keyframes flOffersMarquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(calc(-50% - 10px));
+  }
+}
+
+.fl-offer-card.is-marquee-card {
+  flex: 0 0 380px;
+  width: 380px;
 }
 
 .fl-offer-card {
@@ -569,17 +784,22 @@ function addToCart(product) {
 }
 
 .fl-offer-art {
-  flex: 0 0 128px;
+  flex: 0 0 132px;
+  width: 132px;
   height: 132px;
+  aspect-ratio: 1 / 1;
+  border-radius: 14px;
+  overflow: hidden;
   display: flex;
-  align-items: flex-end;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: center;
 }
 
 .fl-offer-art img {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 /* Featured Products & Best Sellers Shared Showcase Design */
@@ -1245,15 +1465,16 @@ function addToCart(product) {
 
 .fl-mandi-grid {
   display: grid;
-  grid-template-columns: repeat(4, 210px);
+  grid-template-columns: repeat(var(--reels-cols, 4), minmax(165px, 210px));
   justify-content: space-evenly;
-  gap: 20px;
+  gap: 18px;
 }
 
 .fl-mandi-card {
   position: relative;
   display: block;
-  width: 210px;
+  width: 100%;
+  max-width: 210px;
   aspect-ratio: 9 / 16;
   border-radius: 12px;
   overflow: hidden;
@@ -1261,6 +1482,30 @@ function addToCart(product) {
   transition: transform 0.25s ease, box-shadow 0.25s ease;
   background: #1A0E07;
   cursor: pointer;
+}
+
+.fl-mandi-iframe {
+  border: 0;
+}
+
+.fl-mandi-iframe.is-chromeless {
+  pointer-events: none;
+}
+
+.fl-mandi-source-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  background: rgba(26, 14, 7, 0.72);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  backdrop-filter: blur(4px);
 }
 
 .fl-mandi-card:hover,
@@ -1465,12 +1710,22 @@ function addToCart(product) {
   gap: 12px;
 }
 
-.fl-rev-author img {
+.fl-rev-author img,
+.fl-rev-avatar-icon {
   width: 42px;
   height: 42px;
   border-radius: 50%;
   object-fit: cover;
   flex-shrink: 0;
+}
+
+.fl-rev-avatar-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20, 83, 45, 0.12);
+  color: #14532D;
+  font-size: 16px;
 }
 
 .fl-rev-author strong {
@@ -1998,12 +2253,22 @@ function addToCart(product) {
   gap: 12px;
 }
 
-.fl-rev-author img {
+.fl-rev-author img,
+.fl-rev-avatar-icon {
   width: 42px;
   height: 42px;
   border-radius: 50%;
   object-fit: cover;
   flex-shrink: 0;
+}
+
+.fl-rev-avatar-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20, 83, 45, 0.12);
+  color: #14532D;
+  font-size: 16px;
 }
 
 .fl-rev-author strong {
@@ -2452,6 +2717,9 @@ function addToCart(product) {
 
 @media (max-width: 900px) {
   .fl-offers-grid {
+    grid-template-columns: repeat(var(--offers-cols, 2), minmax(0, 1fr));
+  }
+  .fl-offers-grid.is-count-3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -2471,12 +2739,32 @@ function addToCart(product) {
   .fl-offers-grid::-webkit-scrollbar {
     display: none;
   }
+  .fl-offers-track {
+    gap: 12px;
+  }
+  @keyframes flOffersMarquee {
+    0% {
+      transform: translateX(0);
+    }
+    100% {
+      transform: translateX(calc(-50% - 6px));
+    }
+  }
   .fl-offer-card {
     flex: 0 0 88%;
     min-width: 295px;
     min-height: 132px;
     padding: 14px 12px 14px 16px;
     gap: 8px;
+  }
+  .fl-offers-grid.is-count-1 .fl-offer-card {
+    flex: 0 0 100%;
+    min-width: 100%;
+  }
+  .fl-offer-card.is-marquee-card {
+    flex: 0 0 300px;
+    width: 300px;
+    min-width: 300px;
   }
   .fl-offer-badge {
     white-space: nowrap;
@@ -2495,9 +2783,11 @@ function addToCart(product) {
     font-size: 12px;
   }
   .fl-offer-art {
+    flex: 0 0 96px;
     width: 96px;
     height: 96px;
-    flex-shrink: 0;
+    aspect-ratio: 1 / 1;
+    border-radius: 12px;
   }
   .fl-showcase-section {
     padding: 22px 0;

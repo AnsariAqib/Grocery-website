@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Filament\Pages\HomeOffersPage;
 use App\Models\Category;
 use App\Models\CategoryPanel;
 use App\Models\Certificate;
@@ -10,6 +11,7 @@ use App\Models\HeroSlide;
 use App\Models\Logo;
 use App\Models\Product;
 use App\Models\Promotion;
+use App\Models\Reel;
 use App\Models\Stat;
 use App\Models\Testimonial;
 use Illuminate\Support\Collection;
@@ -48,6 +50,12 @@ class HomeController extends Controller
                 'suffix' => $stat->suffix,
                 'icon' => $stat->icon,
             ])->values(),
+            'homeCategories' => HomeCategoryController::all(),
+            'homeOffers' => HomeOffersPage::getConfig(),
+            'homeProductSections' => $this->homeProductSections(),
+            'homeReels' => Reel::active()->ordered()->limit(6)->get()
+                ->map(fn (Reel $reel) => $reel->toHomeCardArray())
+                ->values(),
             'panels' => [
                 'store' => $this->panel(Category::TYPE_STORE),
                 'b2b' => $this->panel(Category::TYPE_B2B),
@@ -112,6 +120,78 @@ class HomeController extends Controller
                     'pdf' => $certificate->pdf_url,
                 ])->values(),
         ]);
+    }
+
+    private function homeProductSections(): array
+    {
+        $grouped = [];
+        foreach (array_keys(Product::HOME_SECTIONS) as $key) {
+            $grouped[$key] = [];
+        }
+
+        $products = Product::active()
+            ->ordered()
+            ->with('subcategory.category')
+            ->whereNotNull('home_sections')
+            ->get();
+
+        foreach ($products as $product) {
+            $sections = is_array($product->home_sections) ? $product->home_sections : [];
+            if ($sections === []) {
+                continue;
+            }
+
+            $priceNum = $this->parseNumericPrice($product->price);
+            $oldPriceNum = $this->parseNumericPrice($product->old_price);
+            $offLabel = '';
+            if ($priceNum > 0 && $oldPriceNum > $priceNum) {
+                $pct = (int) round((($oldPriceNum - $priceNum) / $oldPriceNum) * 100);
+                if ($pct > 0) {
+                    $offLabel = $pct.'% OFF';
+                }
+            } elseif (filled($product->badge)) {
+                $offLabel = (string) $product->badge;
+            }
+
+            $firstVariantSize = is_array($product->variants) && isset($product->variants[0]['size'])
+                ? (string) $product->variants[0]['size']
+                : '';
+
+            $card = [
+                'id' => $product->id,
+                'slug' => $product->slug,
+                'name' => $product->name,
+                'unit' => $product->pack_size ?: ($firstVariantSize ?: 'Standard'),
+                'rating' => '4.8',
+                'reviews' => '120',
+                'price' => $product->price_on_request ? 0 : $priceNum,
+                'oldPrice' => ($oldPriceNum > $priceNum) ? $oldPriceNum : null,
+                'off' => $offLabel,
+                'image' => $product->image_url ?: '/assets/vizora-garam-masala.jpg',
+                'contain' => true,
+                'category' => $product->subcategory?->category?->name,
+                'description' => $product->description,
+            ];
+
+            foreach ($sections as $sectionKey) {
+                if (array_key_exists($sectionKey, $grouped)) {
+                    $grouped[$sectionKey][] = $card;
+                }
+            }
+        }
+
+        return $grouped;
+    }
+
+    private function parseNumericPrice(?string $value): int
+    {
+        if (! is_string($value) || trim($value) === '') {
+            return 0;
+        }
+
+        $cleaned = preg_replace('/[^0-9.]/', '', $value);
+
+        return $cleaned !== '' ? (int) round((float) $cleaned) : 0;
     }
 
     private function logos(string $type): Collection

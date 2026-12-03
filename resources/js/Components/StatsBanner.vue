@@ -5,17 +5,24 @@
         <span>CATEGORIES</span>
         <Link href="/categories">See All <i class="fa-solid fa-chevron-right"></i></Link>
       </div>
-      <div class="fl-cat-strip-grid">
+      <div
+        class="fl-cat-strip-grid"
+        :class="{ 'is-few-mobile': displayCategories.length + 1 <= 4 }"
+        :style="{
+          '--cat-cols': Math.min(displayCategories.length + 1, 9),
+          '--cat-cols-tablet': Math.min(displayCategories.length + 1, 5),
+        }"
+      >
         <Link
-          v-for="item in stripCategories"
-          :key="item.label"
-          :href="item.href"
+          v-for="item in displayCategories"
+          :key="item.id || item.name"
+          :href="item.href || `/products?category=${encodeURIComponent(item.name)}`"
           class="fl-cat-tile"
         >
           <div class="fl-cat-thumb">
-            <img :src="item.image" :alt="item.label" loading="lazy">
+            <img :src="item.image" :alt="item.name" loading="lazy">
           </div>
-          <span class="fl-cat-label" v-html="item.label"></span>
+          <span class="fl-cat-label">{{ item.name }}</span>
         </Link>
 
         <Link href="/categories" class="fl-cat-tile fl-cat-view-all">
@@ -50,25 +57,34 @@
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
 
-defineProps({
+const props = defineProps({
   stats: {
+    type: Array,
+    default: () => []
+  },
+  categories: {
     type: Array,
     default: () => []
   }
 });
 
-const stripCategories = [
-  { label: 'Dal &<br>Pulses', image: '/assets/cat-1.jpg', href: '/products?category=Dal' },
-  { label: 'Masala &<br>Spices', image: '/assets/cat-2.jpg', href: '/products?category=Spices' },
-  { label: 'Oils &<br>Ghee', image: '/assets/cat-3.jpg', href: '/products?category=Oils' },
-  { label: 'Dry<br>Fruits', image: '/assets/cat-4.jpg', href: '/products?category=Dry+Fruits' },
-  { label: 'Tea &<br>Coffee', image: '/assets/cat-5.jpg', href: '/products?category=Beverages' },
-  { label: 'Sauces &<br>Spreads', image: '/assets/cat-6.jpg', href: '/products?category=Sauces' },
-  { label: 'Snacks', image: '/assets/cat-7.jpg', href: '/products?category=Snacks' },
-  { label: 'Pickles', image: '/assets/cat-8.jpg', href: '/products?category=Pickles' },
+const defaultCategories = [
+  { id: 'cat-1', name: 'Dal & Pulses', image: '/assets/cat-1.jpg', href: '/products?category=Dal' },
+  { id: 'cat-2', name: 'Masala & Spices', image: '/assets/cat-2.jpg', href: '/products?category=Spices' },
+  { id: 'cat-3', name: 'Oils & Ghee', image: '/assets/cat-3.jpg', href: '/products?category=Oils' },
+  { id: 'cat-4', name: 'Dry Fruits', image: '/assets/cat-4.jpg', href: '/products?category=Dry+Fruits' },
+  { id: 'cat-5', name: 'Tea & Coffee', image: '/assets/cat-5.jpg', href: '/products?category=Beverages' },
+  { id: 'cat-6', name: 'Sauces & Spreads', image: '/assets/cat-6.jpg', href: '/products?category=Sauces' },
+  { id: 'cat-7', name: 'Snacks', image: '/assets/cat-7.jpg', href: '/products?category=Snacks' },
+  { id: 'cat-8', name: 'Pickles', image: '/assets/cat-8.jpg', href: '/products?category=Pickles' },
 ];
+
+const displayCategories = computed(() =>
+  Array.isArray(props.categories) && props.categories.length ? props.categories : defaultCategories,
+);
 </script>
 
 <style scoped>
@@ -79,7 +95,7 @@ const stripCategories = [
 
 .fl-cat-strip-grid {
   display: grid;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--cat-cols, 9), minmax(0, 1fr));
   gap: 14px;
 }
 
@@ -129,7 +145,7 @@ const stripCategories = [
 
 .fl-cat-label {
   font-family: 'Plus Jakarta Sans', var(--font-main), sans-serif;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1.28;
   color: #111827;
@@ -193,7 +209,7 @@ const stripCategories = [
 
 @media (max-width: 1024px) {
   .fl-cat-strip-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--cat-cols-tablet, 5), minmax(0, 1fr));
     gap: 12px;
   }
   .fl-cat-thumb,
@@ -241,6 +257,13 @@ const stripCategories = [
   }
   .fl-cat-strip-grid::-webkit-scrollbar {
     display: none;
+  }
+  .fl-cat-strip-grid.is-few-mobile {
+    overflow-x: visible;
+    justify-content: space-around;
+  }
+  .fl-cat-strip-grid.is-few-mobile .fl-cat-tile {
+    flex: 1 1 0;
   }
   .fl-cat-tile {
     flex: 0 0 74px;

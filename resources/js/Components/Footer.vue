@@ -16,19 +16,46 @@
             Fresh groceries, daily essentials and farm-fresh produce, straight from trusted sources to your home.
           </p>
 
-          <div class="fl-social-row">
-            <a :href="site.social?.instagram || '#'" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+          <div
+            v-if="site.social?.instagram || site.social?.youtube || site.social?.facebook || whatsapp?.url"
+            class="fl-social-row"
+          >
+            <a
+              v-if="site.social?.instagram"
+              :href="site.social.instagram"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Instagram"
+            >
               <i class="fa-brands fa-instagram"></i>
             </a>
-            <a :href="site.social?.youtube || '/about'" aria-label="YouTube">
+            <a
+              v-if="site.social?.youtube"
+              :href="site.social.youtube"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="YouTube"
+            >
               <i class="fa-brands fa-youtube"></i>
             </a>
-            <a :href="site.social?.facebook || '#'" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
+            <a
+              v-if="site.social?.facebook"
+              :href="site.social.facebook"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Facebook"
+            >
               <i class="fa-brands fa-facebook-f"></i>
             </a>
-            <Link href="/contact" aria-label="WhatsApp">
+            <a
+              v-if="whatsapp?.url"
+              :href="whatsapp.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="WhatsApp"
+            >
               <i class="fa-brands fa-whatsapp"></i>
-            </Link>
+            </a>
           </div>
         </div>
 
@@ -86,7 +113,7 @@ import { Link } from '@inertiajs/vue3';
 import { useSite } from '@/composables/useSite';
 import MobileBottomNav from '@/Components/MobileBottomNav.vue';
 
-const { site } = useSite();
+const { site, whatsapp } = useSite();
 const year = new Date().getFullYear();
 </script>
 

@@ -11,10 +11,16 @@ class Reel extends Model
 {
     use CompressesUploadedImages, HasMediaUrl, Publishable;
 
+    public const SOURCES = [
+        'upload' => 'Upload Video (MP4 / WebM)',
+        'youtube' => 'YouTube (Shorts / Video)',
+    ];
+
     protected array $compressibleImages = ['cover_image'];
 
     protected $fillable = [
-        'title', 'youtube_url', 'cover_image', 'caption', 'sort_order', 'is_active',
+        'title', 'source_type', 'youtube_url', 'instagram_url', 'video_file',
+        'cover_image', 'caption', 'sort_order', 'is_active',
     ];
 
     protected $casts = [
@@ -56,7 +62,7 @@ class Reel extends Model
         $id = $this->youtube_id;
 
         return $id
-            ? "https://www.youtube-nocookie.com/embed/{$id}?autoplay=1&rel=0&modestbranding=1&playsinline=1"
+            ? "https://www.youtube-nocookie.com/embed/{$id}?autoplay=1&loop=1&playlist={$id}&controls=0&disablekb=1&fs=0&iv_load_policy=3&rel=0&modestbranding=1&playsinline=1"
             : null;
     }
 
@@ -70,7 +76,7 @@ class Reel extends Model
         $id = $this->youtube_id;
 
         return $id
-            ? "https://www.youtube-nocookie.com/embed/{$id}?autoplay=1&mute=1&loop=1&playlist={$id}&controls=0&disablekb=1&rel=0&modestbranding=1&playsinline=1"
+            ? "https://www.youtube-nocookie.com/embed/{$id}?autoplay=1&mute=1&loop=1&playlist={$id}&controls=0&disablekb=1&fs=0&iv_load_policy=3&rel=0&modestbranding=1&playsinline=1"
             : null;
     }
 
@@ -102,5 +108,25 @@ class Reel extends Model
         $id = $this->youtube_id;
 
         return $id ? "https://i.ytimg.com/vi/{$id}/hqdefault.jpg" : null;
+    }
+
+    public function getVideoUrlAttribute(): ?string
+    {
+        return filled($this->video_file) ? $this->mediaUrl($this->video_file) : null;
+    }
+
+    public function toHomeCardArray(): array
+    {
+        $source = $this->source_type === 'upload' || filled($this->video_file) ? 'upload' : 'youtube';
+
+        return [
+            'id' => $this->id,
+            'title' => $this->title ?: 'How to Use',
+            'sourceType' => $source,
+            'video' => $source === 'upload' ? $this->video_url : '',
+            'embedUrl' => $source === 'youtube' ? $this->preview_url : '',
+            'watchUrl' => $source === 'youtube' ? $this->embed_url : '',
+            'image' => $this->cover_url ?: $this->cover_fallback_url ?: '/assets/mandi-1.jpg',
+        ];
     }
 }

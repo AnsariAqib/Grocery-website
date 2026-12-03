@@ -801,6 +801,14 @@ img {
   line-height: 1.05;
 }
 
+.fl-logo-uploaded {
+  height: 38px;
+  width: auto;
+  max-width: 170px;
+  object-fit: contain;
+  display: block;
+}
+
 .fl-logo-wordmark {
   font-size: 26px;
   font-weight: 800;

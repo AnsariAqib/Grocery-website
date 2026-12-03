@@ -20,10 +20,17 @@ class Product extends Model
     /** The card's slider holds three photos; anything past that is ignored. */
     public const MAX_IMAGES = 3;
 
+    /** Home page product showcase sections assignable per product. */
+    public const HOME_SECTIONS = [
+        'marination' => 'Marination Masala',
+        'dehydrated' => 'Dehydrated Masala Powder',
+        'best_spices' => 'Best Spices Masala',
+    ];
+
     protected $fillable = [
         'subcategory_id', 'name', 'slug', 'sku', 'brand', 'description', 'search_keywords',
-        'image', 'images', 'price', 'price_on_request', 'pack_size', 'variants',
-        'badge', 'badge_bg', 'sort_order', 'is_active', 'is_featured',
+        'image', 'images', 'price', 'old_price', 'price_on_request', 'pack_size', 'variants',
+        'badge', 'badge_bg', 'sort_order', 'is_active', 'is_featured', 'home_sections',
     ];
 
     protected $casts = [
@@ -32,6 +39,7 @@ class Product extends Model
         'price_on_request' => 'boolean',
         'images' => 'array',
         'variants' => 'array',
+        'home_sections' => 'array',
     ];
 
     protected static function booted(): void

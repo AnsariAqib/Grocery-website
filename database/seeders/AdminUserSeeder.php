@@ -9,11 +9,23 @@ class AdminUserSeeder extends Seeder
 {
     public function run(): void
     {
+        $legacy = User::where('email', 'admin@jaytulsi.com')->first();
+        if ($legacy && ! User::where('email', 'admin@vizorafoods.com')->exists()) {
+            $legacy->update([
+                'name' => 'Vizora Foods',
+                'email' => 'admin@vizorafoods.com',
+                'password' => 'Vizora@2026',
+                'email_verified_at' => now(),
+            ]);
+
+            return;
+        }
+
         User::updateOrCreate(
-            ['email' => 'admin@jaytulsi.com'],
+            ['email' => 'admin@vizorafoods.com'],
             [
-                'name' => 'Jay Tulsi Admin',
-                'password' => 'JayTulsi@2026',
+                'name' => 'Vizora Foods',
+                'password' => 'Vizora@2026',
                 'email_verified_at' => now(),
             ]
         );

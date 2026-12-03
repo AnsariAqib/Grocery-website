@@ -1,17 +1,37 @@
 <template>
-  <div class="fl-top-bar">
+  <div
+    v-if="announcement.enabled"
+    class="fl-top-bar"
+    :style="{ backgroundColor: announcement.bgColor }"
+  >
     <div class="container fl-top-bar-inner">
       <i class="fa-solid fa-leaf fl-top-leaf"></i>
-      <span>Fresh from Local Farmers</span>
-      <span class="fl-top-sep">|</span>
-      <span>Naturally Grown</span>
-      <span class="fl-top-sep">|</span>
-      <span>Farm to Home</span>
+      <template v-for="(item, idx) in announcement.items" :key="idx">
+        <span v-if="idx > 0" class="fl-top-sep">|</span>
+        <span>{{ item }}</span>
+      </template>
     </div>
   </div>
 </template>
 
 <script setup>
+import { computed } from 'vue';
+import { useSite } from '@/composables/useSite';
+
+const { site } = useSite();
+
+const announcement = computed(() => {
+  const cfg = site.value?.announcement || {};
+  const items = Array.isArray(cfg.items) && cfg.items.length
+    ? cfg.items
+    : ['Fresh from Local Farmers', 'Naturally Grown', 'Farm to Home'];
+
+  return {
+    enabled: cfg.enabled !== false,
+    bgColor: cfg.bgColor || '#1A0E07',
+    items,
+  };
+});
 </script>
 
 <style scoped>

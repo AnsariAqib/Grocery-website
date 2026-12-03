@@ -27,6 +27,7 @@ export function useSite() {
     social: {
       facebook: null,
       instagram: null,
+      youtube: null,
       linkedin: null,
       ...(page.props.site?.social || {}),
     },

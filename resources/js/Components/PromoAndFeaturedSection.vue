@@ -372,7 +372,6 @@ const productSections = [
       { id: 'n3', name: 'Organic Brown Chana', unit: '1 kg', rating: '4.6', reviews: '245', price: 115, oldPrice: 140, off: '18% OFF', image: '/storage/products/6.jpg' },
       { id: 'n4', name: 'A2 Cow Ghee', unit: '500 ml', rating: '4.9', reviews: '519', price: 599, oldPrice: 720, off: '17% OFF', image: '/assets/cat-3.jpg' },
       { id: 'n5', name: 'Himalayan Pink Salt', unit: '1 kg', rating: '4.7', reviews: '384', price: 89, oldPrice: 115, off: '23% OFF', image: '/storage/products/8.jpg' },
-      { id: 'n6', name: 'Seasonal Fruit Box', unit: '3 kg', rating: '4.8', reviews: '276', price: 299, oldPrice: 375, off: '20% OFF', image: '/assets/fruits and veggies.png' },
     ],
   },
   {
@@ -388,7 +387,6 @@ const productSections = [
       { id: 'b3', name: 'Fresh Tomatoes', unit: '1 kg', rating: '4.7', reviews: '1,356', price: 39, oldPrice: 54, off: '28% OFF', image: '/assets/best-3.jpg' },
       { id: 'b4', name: 'Fresh Potatoes', unit: '2 kg', rating: '4.5', reviews: '983', price: 69, oldPrice: 99, off: '29% OFF', image: '/assets/best-4.jpg' },
       { id: 'b5', name: 'Onions', unit: '1 kg', rating: '4.6', reviews: '1,142', price: 45, oldPrice: 65, off: '30% OFF', image: '/assets/best-5.jpg' },
-      { id: 'b6', name: 'Fresh Carrots', unit: '1 kg', rating: '4.5', reviews: '768', price: 55, oldPrice: 74, off: '25% OFF', image: '/assets/best-6.jpg' },
     ],
   },
 ];

@@ -19,7 +19,7 @@
             }"
           >
 
-          <div v-if="activeIndex === 0" class="hero-content hero-masala-content">
+          <div class="hero-content hero-masala-content">
             <span class="hero-masala-eyebrow">
               {{ currentSlide.eyebrow }}
             </span>
@@ -100,16 +100,26 @@ const heroSlides = [
     cta: 'Explore Masalas',
   },
   {
-    image: '/assets/hero/vizora-spices-jars.png',
-    alt: 'VIZORA Green Chili Powder & Garam Masala Whole',
-    alignTop: true,
-    eyebrow: '100% Natural • Farm to Kitchen',
-    titleLine1: 'Whole Spices.',
-    titleLine2: 'Pure',
-    titleAccent: 'Aroma.',
-    subtextLine1: 'Sun-dried green chili powder & handpicked whole garam masala',
-    subtextLine2: 'sealed fresh for authentic Indian cooking.',
-    cta: 'Explore Spices',
+    image: '/assets/hero/section 2.png',
+    alt: 'VIZORA Chicken Masala',
+    eyebrow: 'Signature Chicken Masala • Bold Indian Flavour',
+    titleLine1: 'Rich Chicken Masala.',
+    titleLine2: 'Crafted for',
+    titleAccent: 'Perfection.',
+    subtextLine1: 'Aromatic roasted spices & slow-ground blends made',
+    subtextLine2: 'for juicy, smoky, restaurant-style chicken dishes.',
+    cta: 'Shop Chicken Masala',
+  },
+  {
+    image: '/assets/hero/section 3.png?v=2',
+    alt: 'VIZORA Whole Spices & Dehydrated Powders',
+    eyebrow: '100% Pure & Natural • Farm to Kitchen',
+    titleLine1: 'Pure Whole Spices.',
+    titleLine2: 'Sealed in',
+    titleAccent: 'Freshness.',
+    subtextLine1: 'Sun-dried dehydrated powders & handpicked whole masalas',
+    subtextLine2: 'for authentic aroma in every Indian kitchen.',
+    cta: 'Explore All Spices',
   },
 ];
 
@@ -131,7 +141,7 @@ function goToSlide(index) {
 
 function startAutoplay() {
   pauseAutoplay();
-  autoplayTimer = setInterval(nextSlide, 5000);
+  autoplayTimer = setInterval(nextSlide, 3000);
 }
 
 function pauseAutoplay() {

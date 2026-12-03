@@ -170,10 +170,10 @@ onMounted(() => {
 /* Top Header Banner */
 .fl-cats-hero {
   position: relative;
-  background: linear-gradient(120deg, #F4FAF0 0%, #EAF6E2 100%);
+  background: linear-gradient(120deg, #FDF9F2 0%, #FBF5EB 100%);
   overflow: hidden;
   padding: 28px 0 0;
-  border-bottom: 1px solid #E5EFE0;
+  border-bottom: 1px solid #EAE0D0;
 }
 
 .fl-cats-hero-wave {
@@ -182,7 +182,7 @@ onMounted(() => {
   bottom: 0;
   width: 46%;
   height: 82%;
-  background: #F5E9D6;
+  background: #FFF3D1;
   border-top-left-radius: 160px;
   pointer-events: none;
 }

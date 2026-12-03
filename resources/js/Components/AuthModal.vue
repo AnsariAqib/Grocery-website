@@ -96,7 +96,7 @@
               </div>
             </div>
 
-            <form class="fl-auth-body" @submit.prevent="handleSubmit">
+            <form class="fl-auth-body" autocomplete="off" @submit.prevent="handleSubmit">
               <div v-if="errorMessage" class="fl-auth-alert" role="alert">
                 <i class="fa-solid fa-circle-exclamation"></i>
                 <span>{{ errorMessage }}</span>
@@ -110,8 +110,9 @@
                     id="fl-auth-name"
                     v-model.trim="form.name"
                     type="text"
+                    name="vizora_full_name"
                     placeholder="Enter your full name"
-                    autocomplete="name"
+                    autocomplete="off"
                     required
                   >
                 </div>
@@ -125,8 +126,11 @@
                     id="fl-auth-email"
                     v-model.trim="form.email"
                     type="email"
+                    name="vizora_user_email"
                     placeholder="you@example.com"
-                    autocomplete="email"
+                    autocomplete="off"
+                    :readonly="!emailUnlocked"
+                    @focus="emailUnlocked = true"
                     required
                   >
                 </div>
@@ -140,8 +144,11 @@
                     id="fl-auth-password"
                     v-model="form.password"
                     :type="showPassword ? 'text' : 'password'"
+                    name="vizora_user_pass"
                     :placeholder="activeTab === 'register' ? 'Minimum 6 characters' : 'Enter your password'"
-                    :autocomplete="activeTab === 'register' ? 'new-password' : 'current-password'"
+                    autocomplete="new-password"
+                    :readonly="!passwordUnlocked"
+                    @focus="passwordUnlocked = true"
                     required
                   >
                   <button
@@ -207,6 +214,8 @@ const activeTab = ref('login');
 const showPassword = ref(false);
 const submitting = ref(false);
 const errorMessage = ref('');
+const emailUnlocked = ref(false);
+const passwordUnlocked = ref(false);
 
 const form = reactive({
   name: '',
@@ -214,6 +223,16 @@ const form = reactive({
   password: '',
   remember: true,
 });
+
+function resetFormFields() {
+  form.name = '';
+  form.email = '';
+  form.password = '';
+  errorMessage.value = '';
+  showPassword.value = false;
+  emailUnlocked.value = false;
+  passwordUnlocked.value = false;
+}
 
 const currentUser = computed(() => page.props.auth?.user || null);
 
@@ -228,19 +247,13 @@ const userInitials = computed(() => {
 watch(isAuthModalOpen, (open) => {
   if (open) {
     activeTab.value = initialTab.value;
-    errorMessage.value = '';
-    showPassword.value = false;
+    resetFormFields();
   }
 });
 
 function switchTab(tab) {
   activeTab.value = tab;
-  errorMessage.value = '';
-  if (tab === 'register') {
-    form.name = '';
-    form.email = '';
-    form.password = '';
-  }
+  resetFormFields();
 }
 
 async function handleSubmit() {

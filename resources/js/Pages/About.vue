@@ -5,9 +5,8 @@
 
     <main class="fl-about-main">
       <div class="container">
-        <!-- 1. Centered Photographic Banner with Dark Gradient Overlay -->
+        <!-- 1. Centered VIZORA Theme Banner -->
         <section class="fl-about-hero">
-          <div class="fl-about-hero-overlay"></div>
           <div class="fl-about-hero-copy">
             <h1 class="fl-about-hero-title">About Us</h1>
             <p class="fl-about-hero-sub">
@@ -33,7 +32,7 @@
         <!-- 3. Visual Feature 1 (Image Left + Story Right) -->
         <section class="fl-about-feature">
           <div class="fl-feature-img">
-            <img src="/assets/organic-banner-bg.jpg" alt="100% Organic Farm Harvest" loading="lazy">
+            <img src="/assets/vizora-faq-spices.png" alt="VIZORA Pure Spices &amp; Masalas" loading="lazy">
           </div>
           <div class="fl-feature-copy">
             <h3>Direct from Local Farms &amp; Morning Mandis</h3>
@@ -87,7 +86,7 @@ const isModalOpen = ref(false);
   padding: 20px 0 68px;
 }
 
-/* 1. Hero Banner matching Privacy Policy */
+/* 1. Hero Banner matching VIZORA Theme */
 .fl-about-hero {
   position: relative;
   height: 250px;
@@ -98,18 +97,9 @@ const isModalOpen = ref(false);
   justify-content: center;
   text-align: center;
   padding: 0 32px;
-  background-color: #1A0E07;
-  background-image: url('/assets/mega-sale-banner-bg.jpg');
-  background-size: cover;
-  background-position: center;
+  background: linear-gradient(135deg, #1A0E07 0%, #3A1E10 60%, #4E2714 100%);
+  border: 1px solid rgba(245, 166, 0, 0.25);
   box-shadow: 0 12px 28px rgba(26, 14, 7, 0.14);
-}
-
-.fl-about-hero-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(10, 24, 15, 0.68) 0%, rgba(10, 24, 15, 0.82) 100%);
-  pointer-events: none;
 }
 
 .fl-about-hero-copy {
@@ -179,13 +169,19 @@ const isModalOpen = ref(false);
   border-radius: 18px;
   overflow: hidden;
   height: 290px;
-  box-shadow: 0 10px 26px rgba(26, 14, 7, 0.12);
+  padding: 18px;
+  background: linear-gradient(135deg, #FDF9F2 0%, #F5E9D6 100%);
+  border: 1px solid #EAE0D0;
+  box-shadow: 0 10px 26px rgba(26, 14, 7, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .fl-feature-img img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
 }
 

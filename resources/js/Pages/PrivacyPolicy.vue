@@ -5,9 +5,8 @@
 
     <main class="fl-legal-main">
       <div class="container">
-        <!-- 1. Centered Photographic Banner with Dark Gradient Overlay -->
+        <!-- 1. Centered VIZORA Theme Banner -->
         <section class="fl-legal-hero">
-          <div class="fl-legal-hero-overlay"></div>
           <div class="fl-legal-hero-copy">
             <h1 class="fl-legal-hero-title">Privacy Policy</h1>
             <p class="fl-legal-hero-sub">
@@ -70,7 +69,7 @@ const isModalOpen = ref(false);
   padding: 20px 0 68px;
 }
 
-/* Top Photographic Banner with Dark Gradient Overlay */
+/* Top VIZORA Theme Banner */
 .fl-legal-hero {
   position: relative;
   height: 250px;
@@ -81,18 +80,9 @@ const isModalOpen = ref(false);
   justify-content: center;
   text-align: center;
   padding: 0 32px;
-  background-color: #1A0E07;
-  background-image: url('/assets/organic-banner-bg.jpg');
-  background-size: cover;
-  background-position: center;
+  background: linear-gradient(135deg, #1A0E07 0%, #3A1E10 60%, #4E2714 100%);
+  border: 1px solid rgba(245, 166, 0, 0.25);
   box-shadow: 0 12px 28px rgba(26, 14, 7, 0.14);
-}
-
-.fl-legal-hero-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(10, 24, 15, 0.68) 0%, rgba(10, 24, 15, 0.82) 100%);
-  pointer-events: none;
 }
 
 .fl-legal-hero-copy {

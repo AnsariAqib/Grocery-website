@@ -36,10 +36,8 @@
         <div class="fl-footer-col">
           <h4 class="fl-footer-heading">About Us</h4>
           <ul class="fl-footer-links">
-            <li><Link href="/about">About VIZORA FOODS</Link></li>
-            <li><Link href="/about">Our Farmers</Link></li>
+            <li><Link href="/about">VIZORA FOODS</Link></li>
             <li><Link href="/contact">Contact Us</Link></li>
-            <li><Link href="/contact">Careers</Link></li>
           </ul>
         </div>
 
@@ -49,8 +47,8 @@
           <ul class="fl-footer-links">
             <li><Link href="/categories">All Categories</Link></li>
             <li><Link href="/products">Shop Products</Link></li>
-            <li><Link href="/products">New Arrivals</Link></li>
-            <li><Link href="/products">Best Sellers</Link></li>
+            <li><a href="/#marination-masala">Marination Masala</a></li>
+            <li><a href="/#dehydrated-masala">Dehydrated Masala</a></li>
           </ul>
         </div>
 
@@ -58,10 +56,9 @@
         <div class="fl-footer-col">
           <h4 class="fl-footer-heading">Help</h4>
           <ul class="fl-footer-links">
-            <li><Link href="/contact">Track Your Order</Link></li>
-            <li><Link href="/contact">Returns &amp; Refunds</Link></li>
+            <li><Link href="/return-refund-policy">Returns &amp; Refunds</Link></li>
             <li><Link href="/stores">Cancellation Policy</Link></li>
-            <li><Link href="/about">FAQ</Link></li>
+            <li><a href="/#faq">FAQ</a></li>
           </ul>
         </div>
       </div>
@@ -72,11 +69,11 @@
         <div class="fl-footer-legal">
           <Link href="/privacy-policy">Privacy Policy</Link>
           <span>|</span>
-          <Link href="/about">Terms &amp; Conditions</Link>
+          <Link href="/terms-and-conditions">Terms &amp; Conditions</Link>
           <span>|</span>
           <Link href="/about">About Us</Link>
           <span>|</span>
-          <Link href="/contact">Return &amp; Refund Policy</Link>
+          <Link href="/return-refund-policy">Return &amp; Refund Policy</Link>
         </div>
       </div>
     </div>

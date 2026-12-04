@@ -189,6 +189,7 @@ onUnmounted(pauseAutoplay);
   position: relative;
   z-index: 2;
   max-width: 470px;
+  padding-left: 16px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -260,11 +261,11 @@ onUnmounted(pauseAutoplay);
   top: 50%;
   transform: translateY(-50%);
   z-index: 6;
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(26, 14, 7, 0.82);
+  border: 1.5px solid rgba(245, 166, 0, 0.45);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   color: #FFFFFF;
@@ -273,29 +274,30 @@ onUnmounted(pauseAutoplay);
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
   transition: background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
               border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
               box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.hero-edge-btn.prev { left: 18px; }
-.hero-edge-btn.next { right: 18px; }
+.hero-edge-btn.prev { left: 0; }
+.hero-edge-btn.next { right: 0; }
 
 .hero-edge-btn:hover {
-  background-color: #E4652E;
-  border-color: #E4652E;
-  box-shadow: 0 8px 22px rgba(228, 101, 46, 0.35);
+  background-color: #EB6B24;
+  border-color: #F5A600;
+  box-shadow: 0 8px 22px rgba(235, 107, 36, 0.4);
 }
 
 .hero-edge-btn:focus-visible {
-  outline: 2px solid #FFFFFF;
+  outline: 2px solid #F5A600;
   outline-offset: 2px;
 }
 
 /* Pagination at Bottom Center */
 .hero-pagination-bar {
   position: absolute;
-  bottom: 24px;
+  bottom: 18px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 10;
@@ -313,18 +315,18 @@ onUnmounted(pauseAutoplay);
   width: 24px;
   height: 4px;
   border-radius: 2px;
-  background-color: rgba(26, 14, 7, 0.22);
+  background-color: rgba(5, 0, 0, 0.35);
   cursor: pointer;
   transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .hero-dash-pill:hover {
-  background-color: rgba(26, 14, 7, 0.5);
+  background-color: rgba(5, 0, 0, 0.7);
 }
 
 .hero-dash-pill.active {
   width: 36px;
-  background: #1A0E07;
+  background: #050000;
   box-shadow: none;
 }
 
@@ -335,18 +337,23 @@ onUnmounted(pauseAutoplay);
     gap: 16px;
   }
 
-  /* Smaller and tighter to the edge — a phone banner has no room to spare */
+  /* Place prev/next cleanly in bottom-right corner on mobile so they never overlap left copy */
   .hero-edge-btn {
-    width: 38px;
-    height: 38px;
-    font-size: 12px;
+    width: 34px;
+    height: 34px;
+    font-size: 11px;
     top: auto;
-    bottom: 18px;
+    bottom: 12px;
     transform: none;
   }
 
-  .hero-edge-btn.prev { left: 12px; }
+  .hero-edge-btn.prev { left: auto; right: 52px; }
   .hero-edge-btn.next { right: 12px; }
+
+  .hero-masala-content {
+    max-width: 56%;
+    padding-left: 0;
+  }
 
   .hero-banner-card--image {
     height: 176px;

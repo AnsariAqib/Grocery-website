@@ -6,7 +6,12 @@
         <img
           :src="(site.showLogoImage && site.logoUrl) ? site.logoUrl : '/assets/vizora-logo.jpg'"
           :alt="site.brandName || 'VIZORA - Crafted for Flavour'"
-          class="fl-logo-img"
+          class="fl-logo-img fl-logo-desktop"
+        >
+        <img
+          src="/assets/vizora-logo-white.png"
+          :alt="site.brandName || 'VIZORA - Crafted for Flavour'"
+          class="fl-logo-img fl-logo-mobile"
         >
       </Link>
 
@@ -64,16 +69,8 @@
         </div>
       </div>
 
-      <!-- Right Actions: Deliver to + User + Cart -->
+      <!-- Right Actions: User + Cart -->
       <div class="fl-header-actions">
-        <button type="button" class="fl-location-btn" @click="isLocationModalOpen = true">
-          <i class="fa-solid fa-location-dot fl-loc-pin"></i>
-          <span class="fl-loc-copy">
-            <span class="fl-loc-label">Deliver to</span>
-            <span class="fl-loc-val">{{ locationLabel }} <i class="fa-solid fa-chevron-down"></i></span>
-          </span>
-        </button>
-
         <Link href="/products" class="fl-icon-btn fl-bell-btn" aria-label="Products">
           <i class="fa-regular fa-bell"></i>
         </Link>
@@ -93,19 +90,6 @@
           <i class="fa-solid fa-cart-shopping"></i>
           <span class="fl-cart-badge">{{ totalCount }}</span>
         </Link>
-      </div>
-    </div>
-
-    <!-- Mobile Location & Delivery ETA Strip -->
-    <div class="fl-mobile-loc-strip">
-      <div class="container fl-mobile-loc-inner">
-        <button type="button" class="fl-mobile-loc-btn" @click="isLocationModalOpen = true">
-          <i class="fa-solid fa-location-dot"></i>
-          <span>Deliver to: <strong>{{ locationLabel }}</strong> <i class="fa-solid fa-chevron-down"></i></span>
-        </button>
-        <span class="fl-mobile-eta-pill">
-          <i class="fa-solid fa-truck-fast"></i> Pan India Delivery
-        </span>
       </div>
     </div>
 
@@ -138,13 +122,6 @@
       </div>
     </transition>
 
-    <LocationModal
-      :isOpen="isLocationModalOpen"
-      :currentCity="savedLocation.city"
-      :currentPincode="savedLocation.pincode"
-      @close="isLocationModalOpen = false"
-      @save="saveLocation"
-    />
     <AuthModal />
   </header>
 </template>
@@ -156,7 +133,6 @@ import axios from 'axios';
 import { useSite } from '@/composables/useSite';
 import { useCart } from '@/composables/useCart';
 import { useAuthModal } from '@/composables/useAuthModal';
-import LocationModal from '@/Components/LocationModal.vue';
 import AuthModal from '@/Components/AuthModal.vue';
 
 const page = usePage();
@@ -169,41 +145,6 @@ const userInitials = computed(() => {
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 });
-
-const LOCATION_STORAGE_KEY = 'vizora_location_v1';
-
-function loadSavedLocation() {
-  if (typeof window === 'undefined') return { city: '', pincode: '' };
-  try {
-    const raw = window.localStorage.getItem(LOCATION_STORAGE_KEY);
-    if (!raw) return { city: '', pincode: '' };
-    const parsed = JSON.parse(raw);
-    return {
-      city: String(parsed?.city || ''),
-      pincode: String(parsed?.pincode || ''),
-    };
-  } catch {
-    return { city: '', pincode: '' };
-  }
-}
-
-const isLocationModalOpen = ref(false);
-const savedLocation = ref(loadSavedLocation());
-
-const locationLabel = computed(() => {
-  if (savedLocation.value.city && savedLocation.value.pincode) {
-    return `${savedLocation.value.city}, ${savedLocation.value.pincode}`;
-  }
-  if (savedLocation.value.city) return savedLocation.value.city;
-  return 'Select Location';
-});
-
-function saveLocation({ city, pincode }) {
-  savedLocation.value = { city, pincode };
-  if (typeof window !== 'undefined') {
-    window.localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify({ city, pincode }));
-  }
-}
 
 // The logo carries a version so a replaced file is not served from cache.
 const { site } = useSite();
@@ -669,6 +610,22 @@ onUnmounted(() => {
   display: block;
 }
 
+.fl-logo-mobile {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .fl-logo-desktop {
+    display: none;
+  }
+
+  .fl-logo-mobile {
+    display: block;
+    height: 32px;
+    width: auto;
+  }
+}
+
 @media (max-width: 768px) {
   .fl-nav-links {
   width: 100%;
@@ -676,7 +633,7 @@ onUnmounted(() => {
 }
 
 .fl-logo-img {
-    height: 38px;
-  }
+  height: 32px;
+}
 }
 </style>

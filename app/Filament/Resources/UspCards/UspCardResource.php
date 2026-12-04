@@ -23,6 +23,11 @@ class UspCardResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
+    public static function canAccess(): bool
+    {
+        return false;
+    }
+
     protected static ?string $navigationLabel = 'USP Cards';
 
     protected static ?int $navigationSort = 5;

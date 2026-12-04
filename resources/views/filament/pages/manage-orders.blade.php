@@ -111,6 +111,9 @@
                         <tr style="background: #F4EDE3; border-bottom: 1px solid #E8DFD3;">
                             <th style="padding: 0.85rem 0.9rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; color: #6E5A49; text-transform: uppercase; white-space: nowrap;">Order ID</th>
                             <th style="padding: 0.85rem 0.9rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; color: #6E5A49; text-transform: uppercase; white-space: nowrap;">Customer</th>
+                            <th style="padding: 0.85rem 0.9rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; color: #6E5A49; text-transform: uppercase; white-space: nowrap;">User ID / Email</th>
+                            <th style="padding: 0.85rem 0.9rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; color: #6E5A49; text-transform: uppercase; white-space: nowrap;">Landmark</th>
+                            <th style="padding: 0.85rem 0.9rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; color: #6E5A49; text-transform: uppercase; white-space: nowrap;">State</th>
                             <th style="padding: 0.85rem 0.9rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; color: #6E5A49; text-transform: uppercase; white-space: nowrap;">Items</th>
                             <th style="padding: 0.85rem 0.9rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; color: #6E5A49; text-transform: uppercase; white-space: nowrap;">Total</th>
                             <th style="padding: 0.85rem 0.9rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; color: #6E5A49; text-transform: uppercase; white-space: nowrap;">Payment</th>
@@ -149,6 +152,20 @@
                                 <td style="padding: 0.9rem 1rem;">
                                     <div style="font-weight: 700; color: #2B1810; font-size: 0.88rem;">{{ $order->customer_name }}</div>
                                     <div style="font-size: 0.78rem; color: #7C6A5B;">{{ $order->phone }} · {{ $order->city }}</div>
+                                </td>
+                                <td style="padding: 0.9rem 1rem; white-space: nowrap;">
+                                    @if($order->user)
+                                        <div style="font-weight: 700; color: #2B1810; font-size: 0.82rem;">#USR-{{ $order->user->id }}</div>
+                                        <div style="font-size: 0.76rem; color: #7C6A5B;">{{ $order->user->email }}</div>
+                                    @else
+                                        <span style="font-size: 0.78rem; color: #9C8A7A;">—</span>
+                                    @endif
+                                </td>
+                                <td style="padding: 0.9rem 1rem; max-width: 180px; font-size: 0.82rem; color: #4A372B;">
+                                    {{ $order->landmark ?: '—' }}
+                                </td>
+                                <td style="padding: 0.9rem 1rem; white-space: nowrap; font-size: 0.82rem; color: #4A372B;">
+                                    {{ $order->state ?: '—' }}
                                 </td>
                                 <td style="padding: 0.9rem 1rem; white-space: nowrap;">
                                     <span style="display: inline-flex; padding: 0.25rem 0.65rem; border-radius: 8px; background: #FAF5EE; border: 1px solid #E8DFD3; font-size: 0.78rem; font-weight: 700; color: #4A372B;">
@@ -219,7 +236,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="9" style="padding: 2.5rem 1rem; text-align: center; color: #7C6A5B; font-size: 0.9rem;">
+                                <td colspan="12" style="padding: 2.5rem 1rem; text-align: center; color: #7C6A5B; font-size: 0.9rem;">
                                     No orders found for this filter.
                                 </td>
                             </tr>

@@ -37,6 +37,11 @@ class ProductImportPage extends Page
 
     protected static bool $shouldRegisterNavigation = false;
 
+    public static function canAccess(): bool
+    {
+        return false;
+    }
+
     protected static ?string $navigationLabel = 'Bulk Product Import';
 
     protected static ?int $navigationSort = 21;

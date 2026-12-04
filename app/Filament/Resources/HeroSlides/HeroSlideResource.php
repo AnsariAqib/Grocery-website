@@ -27,6 +27,11 @@ class HeroSlideResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
+    public static function canAccess(): bool
+    {
+        return false;
+    }
+
     protected static ?string $modelLabel = 'Hero Slide';
 
     protected static ?string $pluralModelLabel = 'Hero Slides';

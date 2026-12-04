@@ -1036,20 +1036,21 @@ img {
     border-bottom: none;
   }
   .fl-header-top {
-    flex-wrap: wrap;
-    height: auto;
-    padding-top: 10px;
-    padding-bottom: 12px;
-    gap: 10px 10px;
+    flex-wrap: nowrap;
+    height: 58px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    gap: 8px;
   }
   .fl-mobile-toggle {
     display: none !important;
   }
   .fl-logo-block {
     order: 1;
+    flex-shrink: 0;
   }
   .fl-logo-wordmark {
-    font-size: 21px;
+    font-size: 18px;
     color: #FFFFFF;
   }
   .fl-logo-dot {
@@ -1058,41 +1059,64 @@ img {
   .fl-logo-tagline {
     display: none;
   }
-  .fl-header-actions {
-    order: 2;
-    gap: 14px;
-    margin-left: auto;
-  }
-  .fl-bell-btn {
-    display: inline-flex;
-  }
-  .fl-account-btn {
-    display: none;
-  }
-  .fl-icon-btn {
-    color: #FFFFFF;
-    font-size: 19px;
-  }
   .fl-search-wrap {
-    order: 3;
-    flex: 1 1 100%;
-    max-width: 100%;
+    order: 2;
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
     display: block;
   }
   .fl-search-form {
-    height: 40px;
-    padding: 3px 4px 3px 14px;
+    height: 36px;
+    padding: 2px 3px 2px 10px;
     border-color: transparent;
+  }
+  .fl-search-icon {
+    font-size: 12.5px;
+    margin-right: 6px;
+    flex-shrink: 0;
   }
   .fl-search-input {
     min-width: 0;
-    font-size: 12.5px;
+    width: 100%;
+    font-size: 12px;
+    text-overflow: ellipsis;
   }
   .fl-search-btn {
-    height: 32px;
-    padding: 0 14px;
-    font-size: 12px;
+    height: 28px;
+    padding: 0 10px;
+    font-size: 11px;
     background-color: #EB6B24;
+    flex-shrink: 0;
+  }
+  .fl-header-actions {
+    order: 3;
+    gap: 10px;
+    margin-left: 0;
+    flex-shrink: 0;
+  }
+  .fl-bell-btn {
+    display: none;
+  }
+  .fl-account-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    font-size: 13px !important;
+  }
+  .fl-account-btn.is-signed-in {
+    background: #EB6B24;
+    border-color: rgba(255, 255, 255, 0.35);
+    color: #FFFFFF;
+  }
+  .fl-icon-btn {
+    color: #FFFFFF;
+    font-size: 18px;
   }
   .fl-location-btn,
   .fl-nav-row {

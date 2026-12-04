@@ -1,11 +1,11 @@
 <?php
 
 use App\Http\Controllers\AboutController;
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CatalogueController;
 use App\Http\Controllers\CategoriesController;
 use App\Http\Controllers\ContactController;
-use App\Http\Controllers\HomeCategoryController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\ProductController;
@@ -36,23 +36,40 @@ Route::get('/b2b-categories', [CategoriesController::class, 'b2bIndex'])->name('
 Route::get('/contact', [ContactController::class, 'index'])->name('contact');
 Route::get('/cart', fn () => \Inertia\Inertia::render('Cart'))->name('cart');
 Route::get('/checkout', fn () => \Inertia\Inertia::render('Checkout'))->name('checkout');
-Route::post('/checkout/order', [\App\Http\Controllers\OrderController::class, 'store'])->name('checkout.store');
+Route::post('/checkout/order', [\App\Http\Controllers\OrderController::class, 'store'])
+    ->middleware(['auth', 'throttle:10,1'])
+    ->name('checkout.store');
 Route::get('/privacy-policy', fn () => \Inertia\Inertia::render('PrivacyPolicy'))->name('privacy-policy');
 Route::get('/terms-and-conditions', fn () => \Inertia\Inertia::render('TermsAndConditions'))->name('terms-and-conditions');
 Route::get('/return-refund-policy', fn () => \Inertia\Inertia::render('ReturnRefundPolicy'))->name('return-refund-policy');
 // Master catalogue PDFs (retail | b2b), uploaded from the admin panel.
 Route::get('/catalogue/{type}/download', [CatalogueController::class, 'download'])->name('catalogue.download');
-Route::post('/inquiry', [InquiryController::class, 'store'])->name('inquiry.store');
-// Dynamic Home Categories CRUD
-Route::post('/home-categories', [HomeCategoryController::class, 'store'])->name('home-categories.store');
-Route::post('/home-categories/{id}', [HomeCategoryController::class, 'update'])->name('home-categories.update');
-Route::delete('/home-categories/{id}', [HomeCategoryController::class, 'destroy'])->name('home-categories.destroy');
+Route::post('/inquiry', [InquiryController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('inquiry.store');
 // Storefront user authentication (used by the profile login popup card).
-Route::post('/auth/login', [AuthController::class, 'login'])->name('auth.login');
-Route::post('/auth/register', [AuthController::class, 'register'])->name('auth.register');
+Route::get('/login', fn () => redirect('/?login=1'))->name('login');
+Route::post('/auth/login', [AuthController::class, 'login'])
+    ->middleware('throttle:10,1')
+    ->name('auth.login');
+Route::post('/auth/register/send-otp', [AuthController::class, 'sendRegisterOtp'])
+    ->middleware('throttle:5,1')
+    ->name('auth.register.send-otp');
+Route::post('/auth/register', [AuthController::class, 'register'])
+    ->middleware('throttle:5,1')
+    ->name('auth.register');
 Route::post('/auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/account', [AccountController::class, 'index'])->name('account');
+    Route::patch('/account/profile', [AccountController::class, 'updateProfile'])->name('account.profile');
+    Route::patch('/account/password', [AccountController::class, 'updatePassword'])->name('account.password');
+    Route::post('/account/orders/{order}/cancel', [AccountController::class, 'cancelOrder'])->name('account.orders.cancel');
+});
 // Type-ahead for the header search box.
-Route::get('/search/suggest', [SearchController::class, 'suggest'])->name('search.suggest');
+Route::get('/search/suggest', [SearchController::class, 'suggest'])
+    ->middleware('throttle:60,1')
+    ->name('search.suggest');
 
 // Served by the app, not from public/, so both carry the live domain and the
 // sitemap follows the catalogue.

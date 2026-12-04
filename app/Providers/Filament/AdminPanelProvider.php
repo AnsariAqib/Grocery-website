@@ -41,7 +41,7 @@ class AdminPanelProvider extends PanelProvider
             // panel shell (isSimple: false) so the sidebar stays put.
             ->profile(isSimple: false)
             ->brandName('VIZORA FOODS')
-            ->favicon(asset('assets/farmlokal-favicon.svg'))
+            ->favicon(asset('assets/vizora-logo.jpg'))
             ->colors([
                 'primary' => Color::hex('#F5A60A'),
             ])

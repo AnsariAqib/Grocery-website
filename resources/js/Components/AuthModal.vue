@@ -44,6 +44,16 @@
 
               <button
                 type="button"
+                class="fl-auth-submit"
+                style="margin-bottom: 10px;"
+                @click="goToDashboard"
+              >
+                <i class="fa-solid fa-gauge-high"></i>
+                <span>My Dashboard &amp; Orders</span>
+              </button>
+
+              <button
+                type="button"
                 class="fl-auth-submit fl-auth-logout-btn"
                 :disabled="submitting"
                 @click="handleLogout"
@@ -102,81 +112,136 @@
                 <span>{{ errorMessage }}</span>
               </div>
 
-              <div v-if="activeTab === 'register'" class="fl-auth-field">
-                <label for="fl-auth-name">Full Name</label>
-                <div class="fl-auth-input-wrap">
-                  <i class="fa-regular fa-user"></i>
-                  <input
-                    id="fl-auth-name"
-                    v-model.trim="form.name"
-                    type="text"
-                    name="vizora_full_name"
-                    placeholder="Enter your full name"
-                    autocomplete="off"
-                    required
-                  >
-                </div>
+              <div v-if="infoMessage" class="fl-auth-info" role="status">
+                <i class="fa-solid fa-envelope-circle-check"></i>
+                <span>{{ infoMessage }}</span>
               </div>
 
-              <div class="fl-auth-field">
-                <label for="fl-auth-email">Email Address</label>
-                <div class="fl-auth-input-wrap">
-                  <i class="fa-regular fa-envelope"></i>
-                  <input
-                    id="fl-auth-email"
-                    v-model.trim="form.email"
-                    type="email"
-                    name="vizora_user_email"
-                    placeholder="you@example.com"
-                    autocomplete="off"
-                    :readonly="!emailUnlocked"
-                    @focus="emailUnlocked = true"
-                    required
-                  >
+              <template v-if="activeTab === 'register' && otpSent">
+                <div class="fl-auth-field">
+                  <label for="fl-auth-otp">6-Digit Email OTP</label>
+                  <div class="fl-auth-input-wrap">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <input
+                      id="fl-auth-otp"
+                      v-model.trim="form.otp"
+                      type="text"
+                      inputmode="numeric"
+                      pattern="[0-9]{6}"
+                      maxlength="6"
+                      placeholder="Enter 6-digit OTP"
+                      autocomplete="one-time-code"
+                      required
+                    >
+                  </div>
                 </div>
-              </div>
 
-              <div class="fl-auth-field">
-                <label for="fl-auth-password">Password</label>
-                <div class="fl-auth-input-wrap">
-                  <i class="fa-solid fa-lock"></i>
-                  <input
-                    id="fl-auth-password"
-                    v-model="form.password"
-                    :type="showPassword ? 'text' : 'password'"
-                    name="vizora_user_pass"
-                    :placeholder="activeTab === 'register' ? 'Minimum 6 characters' : 'Enter your password'"
-                    autocomplete="new-password"
-                    :readonly="!passwordUnlocked"
-                    @focus="passwordUnlocked = true"
-                    required
-                  >
+                <div class="fl-auth-otp-actions">
                   <button
                     type="button"
-                    class="fl-auth-eye"
-                    :aria-label="showPassword ? 'Hide password' : 'Show password'"
-                    @click="showPassword = !showPassword"
+                    class="fl-auth-link-btn"
+                    :disabled="resendCooldown > 0 || submitting"
+                    @click="sendOtp"
                   >
-                    <i :class="showPassword ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye'"></i>
+                    {{ resendCooldown > 0 ? `Resend OTP in ${resendCooldown}s` : 'Resend OTP' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="fl-auth-link-btn"
+                    :disabled="submitting"
+                    @click="resetOtpStep"
+                  >
+                    Change Details
                   </button>
                 </div>
-              </div>
+              </template>
 
-              <div v-if="activeTab === 'login'" class="fl-auth-meta">
-                <label class="fl-auth-remember">
-                  <input v-model="form.remember" type="checkbox">
-                  <span>Keep me signed in</span>
-                </label>
-              </div>
+              <template v-else>
+                <div v-if="activeTab === 'register'" class="fl-auth-field">
+                  <label for="fl-auth-name">Full Name</label>
+                  <div class="fl-auth-input-wrap">
+                    <i class="fa-regular fa-user"></i>
+                    <input
+                      id="fl-auth-name"
+                      v-model.trim="form.name"
+                      type="text"
+                      name="vizora_full_name"
+                      placeholder="Enter your full name"
+                      autocomplete="off"
+                      required
+                    >
+                  </div>
+                </div>
+
+                <div class="fl-auth-field">
+                  <label for="fl-auth-email">Email Address</label>
+                  <div class="fl-auth-input-wrap">
+                    <i class="fa-regular fa-envelope"></i>
+                    <input
+                      id="fl-auth-email"
+                      v-model.trim="form.email"
+                      type="email"
+                      name="vizora_user_email"
+                      placeholder="you@example.com"
+                      autocomplete="off"
+                      :readonly="!emailUnlocked"
+                      @focus="emailUnlocked = true"
+                      required
+                    >
+                  </div>
+                </div>
+
+                <div class="fl-auth-field">
+                  <label for="fl-auth-password">Password</label>
+                  <div class="fl-auth-input-wrap">
+                    <i class="fa-solid fa-lock"></i>
+                    <input
+                      id="fl-auth-password"
+                      v-model="form.password"
+                      :type="showPassword ? 'text' : 'password'"
+                      name="vizora_user_pass"
+                      :placeholder="activeTab === 'register' ? 'Minimum 6 characters' : 'Enter your password'"
+                      autocomplete="new-password"
+                      :readonly="!passwordUnlocked"
+                      @focus="passwordUnlocked = true"
+                      required
+                    >
+                    <button
+                      type="button"
+                      class="fl-auth-eye"
+                      :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                      @click="showPassword = !showPassword"
+                    >
+                      <i :class="showPassword ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye'"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div v-if="activeTab === 'login'" class="fl-auth-meta">
+                  <label class="fl-auth-remember">
+                    <input v-model="form.remember" type="checkbox">
+                    <span>Keep me signed in</span>
+                  </label>
+                </div>
+              </template>
 
               <button type="submit" class="fl-auth-submit" :disabled="submitting">
                 <i v-if="submitting" class="fa-solid fa-spinner fa-spin"></i>
-                <i v-else :class="activeTab === 'login' ? 'fa-solid fa-arrow-right-to-bracket' : 'fa-solid fa-user-plus'"></i>
+                <i
+                  v-else
+                  :class="activeTab === 'login'
+                    ? 'fa-solid fa-arrow-right-to-bracket'
+                    : (otpSent ? 'fa-solid fa-circle-check' : 'fa-solid fa-paper-plane')"
+                ></i>
                 <span>
                   {{
                     submitting
-                      ? (activeTab === 'login' ? 'Signing in...' : 'Creating account...')
-                      : (activeTab === 'login' ? 'Sign In' : 'Create Account')
+                      ? (activeTab === 'login'
+                        ? 'Signing in...'
+                        : (otpSent ? 'Verifying & creating...' : 'Sending OTP...'))
+                      : (activeTab === 'login'
+                        ? 'Sign In'
+                        : (otpSent ? 'Verify & Create Account' : 'Send Verification OTP'))
                   }}
                 </span>
               </button>
@@ -208,27 +273,61 @@ import { useSite } from '@/composables/useSite';
 
 const page = usePage();
 const { siteName } = useSite();
-const { isAuthModalOpen, initialTab, closeAuthModal } = useAuthModal();
+const { isAuthModalOpen, initialTab, openAuthModal, closeAuthModal } = useAuthModal();
 
 const activeTab = ref('login');
 const showPassword = ref(false);
 const submitting = ref(false);
 const errorMessage = ref('');
+const infoMessage = ref('');
 const emailUnlocked = ref(false);
 const passwordUnlocked = ref(false);
+const otpSent = ref(false);
+const resendCooldown = ref(0);
+let cooldownTimer = null;
 
 const form = reactive({
   name: '',
   email: '',
   password: '',
+  otp: '',
   remember: true,
 });
+
+function startCooldown() {
+  resendCooldown.value = 30;
+  if (cooldownTimer) clearInterval(cooldownTimer);
+  cooldownTimer = setInterval(() => {
+    if (resendCooldown.value <= 1) {
+      resendCooldown.value = 0;
+      clearInterval(cooldownTimer);
+      cooldownTimer = null;
+    } else {
+      resendCooldown.value -= 1;
+    }
+  }, 1000);
+}
+
+function resetOtpStep() {
+  otpSent.value = false;
+  form.otp = '';
+  errorMessage.value = '';
+  infoMessage.value = '';
+}
 
 function resetFormFields() {
   form.name = '';
   form.email = '';
   form.password = '';
+  form.otp = '';
   errorMessage.value = '';
+  infoMessage.value = '';
+  otpSent.value = false;
+  resendCooldown.value = 0;
+  if (cooldownTimer) {
+    clearInterval(cooldownTimer);
+    cooldownTimer = null;
+  }
   showPassword.value = false;
   emailUnlocked.value = false;
   passwordUnlocked.value = false;
@@ -256,8 +355,50 @@ function switchTab(tab) {
   resetFormFields();
 }
 
+function goToDashboard() {
+  closeAuthModal();
+  router.visit('/account');
+}
+
+function extractError(err, fallback) {
+  const errors = err?.response?.data?.errors;
+  if (errors) {
+    const firstKey = Object.keys(errors)[0];
+    if (errors[firstKey]?.[0]) return errors[firstKey][0];
+  }
+  return err?.response?.data?.message || fallback;
+}
+
+async function sendOtp() {
+  errorMessage.value = '';
+  infoMessage.value = '';
+  submitting.value = true;
+
+  try {
+    const { data } = await axios.post('/auth/register/send-otp', {
+      name: form.name,
+      email: form.email,
+      password: form.password,
+    });
+    otpSent.value = true;
+    form.otp = '';
+    infoMessage.value = data.message || `Verification OTP sent to ${form.email}`;
+    startCooldown();
+  } catch (err) {
+    errorMessage.value = extractError(err, 'Unable to send OTP right now. Please try again.');
+  } finally {
+    submitting.value = false;
+  }
+}
+
 async function handleSubmit() {
   errorMessage.value = '';
+
+  if (activeTab.value === 'register' && !otpSent.value) {
+    await sendOtp();
+    return;
+  }
+
   submitting.value = true;
 
   try {
@@ -272,20 +413,17 @@ async function handleSubmit() {
         name: form.name,
         email: form.email,
         password: form.password,
+        otp: form.otp,
       });
     }
 
     form.password = '';
+    form.otp = '';
+    otpSent.value = false;
     router.reload({ only: ['auth'] });
     closeAuthModal();
   } catch (err) {
-    const errors = err?.response?.data?.errors;
-    if (errors) {
-      const firstKey = Object.keys(errors)[0];
-      errorMessage.value = errors[firstKey]?.[0] || 'Please check your details and try again.';
-    } else {
-      errorMessage.value = err?.response?.data?.message || 'Unable to sign in right now. Please try again.';
-    }
+    errorMessage.value = extractError(err, 'Unable to sign in right now. Please try again.');
   } finally {
     submitting.value = false;
   }
@@ -308,7 +446,15 @@ function onKeyDown(e) {
   }
 }
 
-onMounted(() => window.addEventListener('keydown', onKeyDown));
+onMounted(() => {
+  window.addEventListener('keydown', onKeyDown);
+  if (!currentUser.value && typeof window !== 'undefined') {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('login') === '1') {
+      openAuthModal('login');
+    }
+  }
+});
 onUnmounted(() => window.removeEventListener('keydown', onKeyDown));
 </script>
 
@@ -652,5 +798,41 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown));
 .auth-modal-fade-leave-to .fl-auth-card {
   transform: scale(0.94) translateY(10px);
   opacity: 0;
+}
+
+.fl-auth-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #ECFDF3;
+  border: 1px solid #ABEFC6;
+  color: #067647;
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+
+.fl-auth-otp-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -4px 0 14px;
+}
+
+.fl-auth-link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #6B4423;
+  cursor: pointer;
+}
+
+.fl-auth-link-btn:disabled {
+  color: #9C8A7A;
+  cursor: not-allowed;
 }
 </style>

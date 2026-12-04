@@ -1,9 +1,11 @@
 <?php
 
+use App\Providers\AppServiceProvider;
 use App\Providers\Filament\AdminPanelProvider;
 use Barryvdh\DomPDF\ServiceProvider;
 
 return array_values(array_filter([
+    AppServiceProvider::class,
     AdminPanelProvider::class,
 
     // Named here rather than left to package discovery. This project's

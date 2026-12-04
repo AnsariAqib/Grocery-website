@@ -337,28 +337,16 @@ onUnmounted(pauseAutoplay);
     gap: 16px;
   }
 
-  /* Place prev/next cleanly in bottom-right corner on mobile so they never overlap left copy */
+  /* Hide carousel arrows on mobile so they never overlap the CTA button */
   .hero-edge-btn {
-    width: 34px;
-    height: 34px;
-    font-size: 11px;
-    top: auto;
-    bottom: 12px;
-    transform: none;
+    display: none;
   }
-
-  .hero-edge-btn.prev { left: auto; right: 52px; }
-  .hero-edge-btn.next { right: 12px; }
-
-  .hero-masala-content {
-    max-width: 56%;
-    padding-left: 0;
-  }
-
   .hero-banner-card--image {
-    height: 176px;
-    min-height: 176px;
-    padding: 12px 14px;
+    height: 168px;
+    min-height: 168px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
   }
 
   .hero-bg-img {
@@ -368,33 +356,28 @@ onUnmounted(pauseAutoplay);
   }
 
   .hero-masala-content {
-    max-width: 56%;
+    max-width: 58%;
   }
 
   .hero-masala-eyebrow {
-    font-size: 8px;
-    letter-spacing: 0.1em;
-    margin-bottom: 4px;
+    font-size: 8.5px;
+    letter-spacing: 0.08em;
+    margin-bottom: 5px;
   }
 
   .hero-masala-title {
     font-size: 18px;
-    line-height: 1.1;
-    margin-bottom: 4px;
+    line-height: 1.12;
+    margin-bottom: 12px;
   }
 
+  /* Keep mobile hero concise: eyebrow + headline + CTA only */
   .hero-masala-subtext {
-    font-size: 10.5px;
-    line-height: 1.35;
-    margin-bottom: 10px;
-  }
-
-  .hero-masala-subtext br {
     display: none;
   }
 
   .hero-masala-btn {
-    padding: 7px 13px;
+    padding: 7px 14px;
     font-size: 11px;
   }
 }

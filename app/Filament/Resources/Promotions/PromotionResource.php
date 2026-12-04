@@ -23,6 +23,11 @@ class PromotionResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
+    public static function canAccess(): bool
+    {
+        return false;
+    }
+
     protected static ?string $navigationLabel = 'Promotions';
 
     protected static ?int $navigationSort = 1;

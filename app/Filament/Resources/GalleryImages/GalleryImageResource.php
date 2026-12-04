@@ -25,6 +25,11 @@ class GalleryImageResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
+    public static function canAccess(): bool
+    {
+        return false;
+    }
+
     protected static ?int $navigationSort = 6;
 
     protected static ?string $modelLabel = 'Gallery item';

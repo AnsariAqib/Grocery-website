@@ -30,7 +30,7 @@
               {{ promo.ctaText }} <i class="fa-solid fa-arrow-right"></i>
             </button>
           </div>
-          <img :src="promo.image" :alt="promo.title" class="promo-graphic">
+          <img :src="promo.image" :alt="promo.title" class="promo-graphic" loading="lazy" decoding="async">
         </div>
       </div>
     </div>

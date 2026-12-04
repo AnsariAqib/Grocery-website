@@ -23,7 +23,7 @@
                 >
                   <div class="cert-corner corner-tl"></div><div class="cert-corner corner-tr"></div>
                   <div class="cert-corner corner-bl"></div><div class="cert-corner corner-br"></div>
-                  <div class="cert-logo"><img :src="cert.logo || cert.fullImage" :alt="cert.brand" class="cert-logo-img"></div>
+                  <div class="cert-logo"><img :src="cert.logo || cert.fullImage" :alt="cert.brand" class="cert-logo-img" loading="lazy" decoding="async"></div>
                   <div class="cert-title">{{ cert.title || 'AUTHORISED DISTRIBUTOR' }}</div>
                   <div class="cert-script">{{ cert.description || cert.brand }}</div>
                   <div class="cert-footer-row">

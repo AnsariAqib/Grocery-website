@@ -2,52 +2,14 @@ import { ref, computed, watch } from 'vue';
 
 const STORAGE_KEY = 'farmlokal_cart_v1';
 
-const defaultItems = [
-  {
-    id: 'cart-1',
-    name: 'Fresh Tomatoes',
-    subtitle: 'Farm Fresh • 1 kg',
-    unitLabel: 'kg',
-    price: 32,
-    oldPrice: 40,
-    off: '20% OFF',
-    qty: 1,
-    image: '/assets/fruits and veggies.png',
-  },
-  {
-    id: 'cart-2',
-    name: 'Potatoes',
-    subtitle: 'Farm Fresh • 1 kg',
-    unitLabel: 'kg',
-    price: 28,
-    oldPrice: 32,
-    off: '12% OFF',
-    qty: 2,
-    image: '/assets/grocery.PNG',
-  },
-  {
-    id: 'cart-3',
-    name: 'Onions',
-    subtitle: 'Farm Fresh • 1 kg',
-    unitLabel: 'kg',
-    price: 24,
-    oldPrice: 30,
-    off: '20% OFF',
-    qty: 1,
-    image: '/assets/store-categories-products.png',
-  },
-  {
-    id: 'cart-4',
-    name: 'Carrots',
-    subtitle: 'Farm Fresh • 1 kg',
-    unitLabel: 'kg',
-    price: 36,
-    oldPrice: 45,
-    off: '20% OFF',
-    qty: 1,
-    image: '/assets/kitcvhen.png',
-  },
-];
+const defaultItems = [];
+
+function resolveProductId(item) {
+  const pid = Number(item?.productId);
+  if (Number.isInteger(pid) && pid > 0) return pid;
+  const parsed = parseInt(String(item?.id ?? ''), 10);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+}
 
 function loadInitialCart() {
   if (typeof window === 'undefined') return defaultItems;
@@ -55,7 +17,13 @@ function loadInitialCart() {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultItems;
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : defaultItems;
+    if (!Array.isArray(parsed)) return defaultItems;
+    return parsed
+      .filter((item) => item && !String(item.id ?? '').startsWith('cart-'))
+      .map((item) => ({
+        ...item,
+        productId: resolveProductId(item),
+      }));
   } catch {
     return defaultItems;
   }
@@ -98,12 +66,13 @@ export function useCart() {
     }
     cartItems.value.push({
       id: product.id,
+      productId: resolveProductId(product),
       name: product.name,
       subtitle: product.subtitle || `Farm Fresh • ${product.unit || '1 pack'}`,
       unitLabel: product.unitLabel || '',
       price: Number(product.price) || 99,
-      oldPrice: Number(product.oldPrice) || Number(product.price) || 120,
-      off: product.off || '15% OFF',
+      oldPrice: Number(product.oldPrice) || Number(product.price) || 99,
+      off: product.off || '',
       qty: product.qty || 1,
       image: product.image || '/assets/fruits and veggies.png',
     });

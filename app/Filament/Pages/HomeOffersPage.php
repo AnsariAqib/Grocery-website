@@ -266,7 +266,7 @@ class HomeOffersPage extends Page
             'subtitle' => ['nullable', 'string', 'max:120'],
             'buttonText' => ['nullable', 'string', 'max:40'],
             'href' => ['nullable', 'string', 'max:255'],
-            'photo' => ['nullable', 'image', 'max:5120'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
         $image = $this->imageUrl ?: '/assets/fruits and veggies.png';

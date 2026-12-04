@@ -349,12 +349,13 @@ function buildCartPayload() {
   const pack = activePack.value || '1 pack';
   return {
     id: `${props.product.id || props.product.slug}-${pack}`,
+    productId: Number(props.product.id) || null,
     name: props.product.name,
     unit: pack,
     subtitle: `${props.product.brand || 'VIZORA FOODS'} • ${pack}`,
     price: numericPrice,
-    oldPrice: Math.round(numericPrice * 1.15),
-    off: props.product.badge || '15% OFF',
+    oldPrice: Number(props.product.mrp) || numericPrice,
+    off: props.product.badge || '',
     qty: qty.value || 1,
     image: displayedImage.value || props.product.image,
   };

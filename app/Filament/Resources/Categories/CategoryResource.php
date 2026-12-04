@@ -23,6 +23,11 @@ class CategoryResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
+    public static function canAccess(): bool
+    {
+        return false;
+    }
+
     protected static ?string $navigationLabel = 'Categories';
 
     protected static ?int $navigationSort = 1;

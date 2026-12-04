@@ -6,6 +6,7 @@ use App\Filament\Pages\HomeOffersPage;
 use App\Models\Category;
 use App\Models\CategoryPanel;
 use App\Models\Certificate;
+use App\Models\Faq;
 use App\Models\GalleryImage;
 use App\Models\HeroSlide;
 use App\Models\Logo;
@@ -105,6 +106,12 @@ class HomeController extends Controller
                 ->values(),
             'testimonials' => Testimonial::active()->ordered()->get()
                 ->map(fn (Testimonial $testimonial) => $testimonial->toCardArray())->values(),
+            'faqs' => Faq::active()->ordered()->get()
+                ->map(fn (Faq $faq) => [
+                    'id' => $faq->id,
+                    'q' => $faq->question,
+                    'a' => $faq->answer,
+                ])->values(),
             'clientLogos' => $this->logos(Logo::TYPE_CLIENT),
             'brandLogos' => $this->logos(Logo::TYPE_BRAND),
             'certificates' => Certificate::active()->ordered()->get()

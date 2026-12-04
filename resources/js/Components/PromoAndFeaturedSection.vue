@@ -90,7 +90,7 @@
             <div>
               <div class="fl-showcase-title-row">
                 <h2 class="fl-showcase-title">
-                  {{ section.titleLead }}<br v-if="section.stackTitle"><span v-if="!section.stackTitle && section.titleLead"> </span><span>{{ section.titleAccent }}</span>
+                  {{ section.titleLead }}<template v-if="section.stackTitle"><br></template><template v-else-if="section.titleLead">&nbsp;</template><span>{{ section.titleAccent }}</span>
                 </h2>
                 <span v-if="section.badge" class="fl-showcase-badge">
                   <i class="fa-solid fa-bolt"></i> {{ section.badge }}
@@ -239,34 +239,36 @@
           </div>
 
           <!-- Review Cards -->
-          <article
-            v-for="(rev, idx) in visibleReviews"
-            :key="rev.id || (rev.name + idx)"
-            class="fl-rev-card"
-            :class="{ 'is-mint': idx === 1 }"
-          >
-            <div class="fl-rev-card-quote"><i class="fa-solid fa-quote-left"></i></div>
-            <p class="fl-rev-text">{{ rev.text }}</p>
-            <div class="fl-rev-stars">
-              <i v-for="n in (rev.rating || 5)" :key="n" class="fa-solid fa-star"></i>
-            </div>
-            <div class="fl-rev-author">
-              <div v-if="rev.icon" class="fl-rev-avatar-icon">
-                <i class="fa-solid" :class="rev.icon"></i>
+          <div class="fl-rev-cards-track">
+            <article
+              v-for="(rev, idx) in visibleReviews"
+              :key="rev.id || (rev.name + idx)"
+              class="fl-rev-card"
+              :class="{ 'is-mint': idx === 1 }"
+            >
+              <div class="fl-rev-card-quote"><i class="fa-solid fa-quote-left"></i></div>
+              <p class="fl-rev-text">{{ rev.text }}</p>
+              <div class="fl-rev-stars">
+                <i v-for="n in (rev.rating || 5)" :key="n" class="fa-solid fa-star"></i>
               </div>
-              <img v-else :src="rev.avatar" :alt="rev.name" loading="lazy">
-              <div>
-                <strong>{{ rev.name }}</strong>
-                <span>{{ rev.location }}</span>
+              <div class="fl-rev-author">
+                <div v-if="rev.icon" class="fl-rev-avatar-icon">
+                  <i class="fa-solid" :class="rev.icon"></i>
+                </div>
+                <img v-else :src="rev.avatar" :alt="rev.name" loading="lazy">
+                <div>
+                  <strong>{{ rev.name }}</strong>
+                  <span>{{ rev.location }}</span>
+                </div>
               </div>
-            </div>
-          </article>
+            </article>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- 6. FAQ Section -->
-    <section id="faq" class="fl-faq-section">
+    <section v-if="faqsList.length" id="faq" class="fl-faq-section">
       <div class="container">
         <div class="fl-faq-grid">
           <!-- Left Intro + Basket PNG -->
@@ -286,8 +288,8 @@
           <!-- Right Accordion List -->
           <div class="fl-faq-list">
             <div
-              v-for="(item, idx) in faqs"
-              :key="item.q"
+              v-for="(item, idx) in faqsList"
+              :key="item.id || item.q"
               class="fl-faq-item"
               :class="{ open: openFaqIdx === idx }"
             >
@@ -330,6 +332,10 @@ const props = defineProps({
     default: () => [],
   },
   reels: {
+    type: Array,
+    default: () => [],
+  },
+  faqs: {
     type: Array,
     default: () => [],
   },
@@ -540,9 +546,10 @@ const defaultProductSections = [
 
 const productSections = computed(() => defaultProductSections.map((section) => {
   const dynamicItems = props.homeProductSections?.[section.key];
+  const list = Array.isArray(dynamicItems) && dynamicItems.length ? dynamicItems : section.items;
   return {
     ...section,
-    items: Array.isArray(dynamicItems) && dynamicItems.length ? dynamicItems : section.items,
+    items: list.slice(0, 5),
   };
 }));
 
@@ -608,32 +615,7 @@ function shiftReviews(dir) {
   reviewOffset.value = (reviewOffset.value + dir + len) % len;
 }
 
-const faqs = [
-  {
-    q: 'How does VIZORA work?',
-    a: 'VIZORA FOODS connects you directly with local farmers. You can browse fresh fruits, vegetables and daily essentials, place an order and get it delivered to your doorstep.',
-  },
-  {
-    q: 'Do you deliver in my area?',
-    a: 'Yes, we deliver across major residential areas and townships daily between 7:00 AM and 10:00 PM. Select your location in the header to check available delivery slots.',
-  },
-  {
-    q: 'How can I place an order?',
-    a: 'Simply browse our categories or search for your daily essentials, add items to your cart, and complete checkout in a few clicks.',
-  },
-  {
-    q: 'What payment methods are available?',
-    a: 'We accept Cash on Delivery (COD), UPI (Google Pay, PhonePe, Paytm), and all major Credit and Debit cards.',
-  },
-  {
-    q: 'Can I change or cancel my order?',
-    a: 'Yes, you can modify or cancel your order anytime before it is dispatched by reaching out to our customer support team.',
-  },
-  {
-    q: 'Are the products really fresh and farm-sourced?',
-    a: 'Absolutely! Every fruit, vegetable, and pantry staple is sourced directly from trusted local farmers and quality-checked before packing.',
-  },
-];
+const faqsList = computed(() => (Array.isArray(props.faqs) ? props.faqs : []));
 
 function slugify(name) {
   return String(name || '')
@@ -1884,6 +1866,10 @@ function addToCart(product) {
   }
 }
 
+.fl-rev-cards-track {
+  display: contents;
+}
+
 @media (max-width: 1024px) {
   .fl-reviews-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1893,12 +1879,32 @@ function addToCart(product) {
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .fl-reviews-grid {
     grid-template-columns: 1fr;
+    gap: 16px;
   }
   .fl-reviews-heading {
     font-size: 28px;
+  }
+  .fl-rev-arrows {
+    display: none;
+  }
+  .fl-rev-cards-track {
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 6px;
+    scrollbar-width: none;
+  }
+  .fl-rev-cards-track::-webkit-scrollbar {
+    display: none;
+  }
+  .fl-rev-cards-track .fl-rev-card {
+    flex: 0 0 84%;
+    scroll-snap-align: start;
   }
 }
 
@@ -2427,6 +2433,10 @@ function addToCart(product) {
   }
 }
 
+.fl-rev-cards-track {
+  display: contents;
+}
+
 @media (max-width: 1024px) {
   .fl-reviews-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2436,12 +2446,32 @@ function addToCart(product) {
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .fl-reviews-grid {
     grid-template-columns: 1fr;
+    gap: 16px;
   }
   .fl-reviews-heading {
     font-size: 28px;
+  }
+  .fl-rev-arrows {
+    display: none;
+  }
+  .fl-rev-cards-track {
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 6px;
+    scrollbar-width: none;
+  }
+  .fl-rev-cards-track::-webkit-scrollbar {
+    display: none;
+  }
+  .fl-rev-cards-track .fl-rev-card {
+    flex: 0 0 84%;
+    scroll-snap-align: start;
   }
 }
 
@@ -2802,6 +2832,9 @@ function addToCart(product) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
+  }
+  .fl-showcase-grid .fl-showcase-card:nth-child(n + 5) {
+    display: none;
   }
   .fl-showcase-card {
     padding: 8px;

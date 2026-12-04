@@ -14,6 +14,7 @@
         :homeProductSections="homeProductSections"
         :testimonials="testimonials"
         :reels="homeReels"
+        :faqs="faqs"
       />
     </main>
 
@@ -85,6 +86,10 @@ defineProps({
     default: () => []
   },
   testimonials: {
+    type: Array,
+    default: () => []
+  },
+  faqs: {
     type: Array,
     default: () => []
   },

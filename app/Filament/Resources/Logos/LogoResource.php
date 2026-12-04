@@ -23,6 +23,11 @@ class LogoResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
+    public static function canAccess(): bool
+    {
+        return false;
+    }
+
     protected static ?string $navigationLabel = 'Client & Brand Logos';
 
     protected static ?int $navigationSort = 2;

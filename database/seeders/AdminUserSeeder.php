@@ -11,17 +11,18 @@ class AdminUserSeeder extends Seeder
     {
         $legacy = User::where('email', 'admin@jaytulsi.com')->first();
         if ($legacy && ! User::where('email', 'admin@vizorafoods.com')->exists()) {
-            $legacy->update([
+            $legacy->forceFill([
                 'name' => 'Vizora Foods',
                 'email' => 'admin@vizorafoods.com',
                 'password' => 'Vizora@2026',
                 'email_verified_at' => now(),
-            ]);
+                'is_admin' => true,
+            ])->save();
 
             return;
         }
 
-        User::updateOrCreate(
+        $admin = User::updateOrCreate(
             ['email' => 'admin@vizorafoods.com'],
             [
                 'name' => 'Vizora Foods',
@@ -29,5 +30,6 @@ class AdminUserSeeder extends Seeder
                 'email_verified_at' => now(),
             ]
         );
+        $admin->forceFill(['is_admin' => true])->save();
     }
 }

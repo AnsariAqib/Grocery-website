@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Order extends Model
@@ -27,16 +28,18 @@ class Order extends Model
 
     public const PAYMENT_METHODS = [
         'cod' => 'Cash on Delivery',
-        'upi' => 'UPI Payment',
         'card' => 'Credit / Debit Card',
     ];
 
     protected $fillable = [
         'order_number',
+        'user_id',
         'customer_name',
         'phone',
         'address',
+        'landmark',
         'city',
+        'state',
         'pincode',
         'payment_method',
         'items',
@@ -62,6 +65,11 @@ class Order extends Model
         'confirmed_at' => 'datetime',
         'cancelled_at' => 'datetime',
     ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     public static function generateOrderNumber(): string
     {

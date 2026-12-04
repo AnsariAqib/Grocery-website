@@ -3,63 +3,150 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
+    private const DELIVERY_FEE = 20;
+
     public function store(Request $request): JsonResponse
     {
+        $user = $request->user();
+        if (! $user) {
+            return response()->json([
+                'message' => 'Please login to place your order.',
+            ], 401);
+        }
+
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
-            'phone' => ['required', 'string', 'max:30'],
-            'address' => ['required', 'string', 'max:500'],
+            'name' => ['required', 'string', 'min:2', 'max:120'],
+            'phone' => ['required', 'string', 'regex:/^[0-9+\s\-()]{7,20}$/'],
+            'address' => ['required', 'string', 'min:5', 'max:500'],
+            'landmark' => ['required', 'string', 'min:2', 'max:255'],
             'city' => ['required', 'string', 'max:100'],
-            'pincode' => ['required', 'string', 'max:20'],
-            'payment' => ['required', 'string', 'in:cod,upi,card'],
-            'items' => ['required', 'array', 'min:1'],
-            'items.*.name' => ['required', 'string', 'max:255'],
-            'items.*.qty' => ['required', 'integer', 'min:1'],
-            'items.*.price' => ['required', 'numeric', 'min:0'],
-            'mrp_total' => ['nullable', 'numeric', 'min:0'],
-            'subtotal' => ['required', 'numeric', 'min:0'],
-            'discount_total' => ['nullable', 'numeric', 'min:0'],
-            'delivery_fee' => ['nullable', 'numeric', 'min:0'],
-            'total_amount' => ['required', 'numeric', 'min:0'],
+            'state' => ['required', 'string', 'min:2', 'max:100'],
+            'pincode' => ['required', 'string', 'regex:/^[0-9]{4,10}$/'],
+            'payment' => ['required', 'string', 'in:cod,card'],
+            'items' => ['required', 'array', 'min:1', 'max:50'],
+            'items.*.id' => ['required', 'integer', 'exists:products,id'],
+            'items.*.qty' => ['required', 'integer', 'min:1', 'max:99'],
+            'items.*.unit' => ['nullable', 'string', 'max:80'],
         ]);
 
-        $items = collect($validated['items'])->map(function (array $item) {
-            return [
-                'id' => $item['id'] ?? null,
-                'name' => (string) $item['name'],
-                'unit' => (string) ($item['unit'] ?? ''),
-                'qty' => (int) $item['qty'],
-                'price' => (int) round((float) $item['price']),
-                'image' => (string) ($item['image'] ?? ''),
+        $productIds = collect($validated['items'])->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+        $products = Product::active()
+            ->with('subcategory.category')
+            ->whereIn('id', $productIds)
+            ->get()
+            ->keyBy('id');
+
+        $resolvedItems = [];
+        $mrpTotal = 0;
+        $subtotal = 0;
+
+        foreach ($validated['items'] as $entry) {
+            $productId = (int) $entry['id'];
+            $product = $products->get($productId);
+
+            if (! $product || ! $product->subcategory?->is_active || ! $product->subcategory->category?->is_active) {
+                throw ValidationException::withMessages([
+                    'items' => ['One or more selected products are no longer available.'],
+                ]);
+            }
+
+            if ($product->price_on_request) {
+                throw ValidationException::withMessages([
+                    'items' => ["{$product->name} is priced on request and cannot be ordered online."],
+                ]);
+            }
+
+            $qty = (int) $entry['qty'];
+            $requestedUnit = trim((string) ($entry['unit'] ?? ''));
+
+            [$unitPrice, $unitLabel] = $this->resolvePriceAndUnit($product, $requestedUnit);
+            $oldUnitPrice = $this->parsePrice($product->old_price);
+            $effectiveMrp = $oldUnitPrice > $unitPrice ? $oldUnitPrice : $unitPrice;
+
+            $mrpTotal += $effectiveMrp * $qty;
+            $subtotal += $unitPrice * $qty;
+
+            $resolvedItems[] = [
+                'id' => $product->id,
+                'name' => $product->name,
+                'unit' => $unitLabel,
+                'qty' => $qty,
+                'price' => $unitPrice,
+                'image' => $product->image_url ?: '',
             ];
-        })->values()->all();
+        }
+
+        $discountTotal = max(0, $mrpTotal - $subtotal);
+        $deliveryFee = $subtotal === 0 ? 0 : self::DELIVERY_FEE;
+        $totalAmount = $subtotal + $deliveryFee;
 
         $order = Order::create([
             'order_number' => Order::generateOrderNumber(),
+            'user_id' => $user->id,
             'customer_name' => trim($validated['name']),
             'phone' => trim($validated['phone']),
             'address' => trim($validated['address']),
+            'landmark' => trim($validated['landmark']),
             'city' => trim($validated['city']),
+            'state' => trim($validated['state']),
             'pincode' => trim($validated['pincode']),
             'payment_method' => $validated['payment'],
-            'items' => $items,
-            'mrp_total' => (int) round((float) ($validated['mrp_total'] ?? $validated['subtotal'])),
-            'subtotal' => (int) round((float) $validated['subtotal']),
-            'discount_total' => (int) round((float) ($validated['discount_total'] ?? 0)),
-            'delivery_fee' => (int) round((float) ($validated['delivery_fee'] ?? 0)),
-            'total_amount' => (int) round((float) $validated['total_amount']),
+            'items' => $resolvedItems,
+            'mrp_total' => $mrpTotal,
+            'subtotal' => $subtotal,
+            'discount_total' => $discountTotal,
+            'delivery_fee' => $deliveryFee,
+            'total_amount' => $totalAmount,
             'status' => Order::STATUS_PENDING,
         ]);
 
         return response()->json([
             'ok' => true,
             'order_number' => $order->order_number,
+            'total_amount' => $order->total_amount,
         ], 201);
     }
-}
 
+    /**
+     * @return array{0: int, 1: string}
+     */
+    private function resolvePriceAndUnit(Product $product, string $requestedUnit): array
+    {
+        $variants = is_array($product->variants) ? $product->variants : [];
+
+        if ($requestedUnit !== '' && $variants !== []) {
+            foreach ($variants as $variant) {
+                if (($variant['is_active'] ?? true) && strcasecmp(trim((string) ($variant['size'] ?? '')), $requestedUnit) === 0) {
+                    $variantPrice = $this->parsePrice($variant['price'] ?? null);
+                    if ($variantPrice > 0) {
+                        return [$variantPrice, (string) $variant['size']];
+                    }
+                }
+            }
+        }
+
+        $basePrice = $this->parsePrice($product->price);
+        $unit = $product->pack_size ?: ($variants[0]['size'] ?? 'Standard');
+
+        return [$basePrice, (string) $unit];
+    }
+
+    private function parsePrice(?string $value): int
+    {
+        if (! is_string($value) || trim($value) === '') {
+            return 0;
+        }
+
+        $cleaned = preg_replace('/[^0-9.]/', '', $value);
+
+        return $cleaned !== '' ? (int) round((float) $cleaned) : 0;
+    }
+}

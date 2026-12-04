@@ -258,7 +258,7 @@ const year = new Date().getFullYear();
 
 @media (max-width: 960px) {
   .fl-footer {
-    padding-bottom: 92px;
+    padding-bottom: calc(128px + env(safe-area-inset-bottom, 0px));
   }
   .fl-footer-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

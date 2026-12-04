@@ -20,8 +20,8 @@
         <meta name="google-site-verification" content="{{ $seo['verification'] }}">
     @endif
 
-    <link rel="icon" href="{{ asset('assets/farmlokal-favicon.svg') }}" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="{{ asset('assets/farmlokal-favicon.svg') }}">
+    <link rel="icon" href="{{ asset('assets/vizora-logo.jpg') }}" type="image/jpeg">
+    <link rel="apple-touch-icon" href="{{ asset('assets/vizora-logo.jpg') }}">
 
     {{-- Link previews: WhatsApp, Facebook and LinkedIn read these, X reads the
          twitter: pair below. --}}

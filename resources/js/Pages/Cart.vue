@@ -38,7 +38,7 @@
               class="fl-cart-row"
             >
               <div class="fl-cart-thumb">
-                <img :src="item.image" :alt="item.name">
+                <img :src="item.image" :alt="item.name" loading="lazy" decoding="async">
               </div>
 
               <div class="fl-cart-item-info">
@@ -49,7 +49,7 @@
               <div class="fl-cart-price-col">
                 <div class="fl-cart-price-line">
                   <strong class="fl-cart-price">₹{{ item.price * item.qty }}</strong>
-                  <span class="fl-cart-old">₹{{ item.oldPrice * item.qty }}</span>
+                  <span v-if="item.oldPrice > item.price" class="fl-cart-old">₹{{ item.oldPrice * item.qty }}</span>
                 </div>
               </div>
 
@@ -100,31 +100,12 @@
                 <span>Delivery Fee <i class="fa-solid fa-circle-info fl-info-icon" title="Standard doorstep delivery charge"></i></span>
                 <strong>₹{{ deliveryFee }}</strong>
               </div>
-              <div v-if="couponDiscount > 0" class="fl-summary-line">
-                <span>Coupon Applied</span>
-                <strong class="fl-discount-text">− ₹{{ couponDiscount }}</strong>
-              </div>
             </div>
 
             <div class="fl-total-payable-bar">
               <span>Total Payable</span>
               <strong>₹{{ finalPayable }}</strong>
             </div>
-
-            <form class="fl-coupon-form" @submit.prevent="applyCoupon">
-              <div class="fl-coupon-input-wrap">
-                <i class="fa-solid fa-ticket"></i>
-                <input
-                  v-model="couponCode"
-                  type="text"
-                  placeholder="Enter coupon code"
-                  aria-label="Coupon code"
-                >
-              </div>
-              <button type="submit" class="fl-coupon-apply-btn">
-                {{ couponDiscount > 0 ? 'Applied' : 'Apply' }}
-              </button>
-            </form>
 
             <Link href="/checkout" class="fl-checkout-btn" style="text-decoration:none;">
               <i class="fa-solid fa-lock"></i>
@@ -161,11 +142,9 @@ const {
 } = useCart();
 
 const isModalOpen = ref(false);
-const couponCode = ref('');
-const couponDiscount = ref(0);
 
 const finalPayable = computed(() =>
-  Math.max(0, subtotal.value + deliveryFee.value - couponDiscount.value),
+  Math.max(0, subtotal.value + deliveryFee.value),
 );
 
 const checkoutPrefill = computed(() => {
@@ -178,11 +157,6 @@ const checkoutPrefill = computed(() => {
     message: `Order Summary:\n${lines.join('\n')}\n\nTotal Payable: ₹${finalPayable.value}`,
   };
 });
-
-function applyCoupon() {
-  if (!couponCode.value.trim()) return;
-  couponDiscount.value = 20;
-}
 
 function proceedCheckout() {
   isModalOpen.value = true;

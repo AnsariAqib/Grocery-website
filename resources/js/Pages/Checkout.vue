@@ -29,13 +29,61 @@
             <strong>{{ form.slot }}</strong>.
           </p>
           <div class="fl-success-actions">
-            <Link href="/" class="fl-place-btn" style="width:auto; padding:0 28px; text-decoration:none;">
-              Back to Home <i class="fa-solid fa-arrow-right"></i>
+            <Link href="/account" class="fl-place-btn" style="width:auto; padding:0 28px; text-decoration:none;">
+              View My Orders <i class="fa-solid fa-arrow-right"></i>
             </Link>
             <Link href="/products" class="fl-outline-btn">
               Continue Shopping
             </Link>
           </div>
+        </div>
+
+        <!-- Login Required Gate (No Guest Checkout) -->
+        <div v-else-if="!currentUser" class="fl-co-grid">
+          <div class="fl-co-card fl-co-auth-gate">
+            <div class="fl-co-auth-icon">
+              <i class="fa-solid fa-user-lock"></i>
+            </div>
+            <h2>Login Required to Place Order</h2>
+            <p>
+              Please sign in or create an account with your email ID to complete your order and track its live status in your dashboard.
+            </p>
+            <div class="fl-co-auth-actions">
+              <button type="button" class="fl-place-btn" style="width:auto; padding:0 26px;" @click="openAuthModal('login')">
+                <i class="fa-solid fa-right-to-bracket"></i> Sign In with Email
+              </button>
+              <button type="button" class="fl-outline-btn" @click="openAuthModal('register')">
+                Create Account
+              </button>
+            </div>
+          </div>
+
+          <aside class="fl-co-summary-card">
+            <h2 class="fl-summary-title">Order Summary</h2>
+            <div class="fl-summary-rows">
+              <div class="fl-summary-line">
+                <span>Items ({{ totalCount }})</span>
+                <strong>₹{{ mrpTotal }}</strong>
+              </div>
+              <div class="fl-summary-line">
+                <span>Item Discount</span>
+                <strong class="fl-discount-text">− ₹{{ discountTotal }}</strong>
+              </div>
+              <div class="fl-summary-divider"></div>
+              <div class="fl-summary-line is-bold">
+                <span>Subtotal</span>
+                <strong>₹{{ subtotal }}</strong>
+              </div>
+              <div class="fl-summary-line">
+                <span>Delivery Fee</span>
+                <strong>₹{{ deliveryFee }}</strong>
+              </div>
+            </div>
+            <div class="fl-total-payable-bar">
+              <span>Total Payable</span>
+              <strong>₹{{ subtotal + deliveryFee }}</strong>
+            </div>
+          </aside>
         </div>
 
         <!-- 2-Column Checkout Form + Order Summary -->
@@ -66,8 +114,18 @@
                 </label>
 
                 <label class="fl-field">
+                  <span>Landmark *</span>
+                  <input v-model="form.landmark" type="text" required placeholder="Near school, temple, main road...">
+                </label>
+
+                <label class="fl-field">
                   <span>City *</span>
                   <input v-model="form.city" type="text" required placeholder="e.g. Surat">
+                </label>
+
+                <label class="fl-field">
+                  <span>State *</span>
+                  <input v-model="form.state" type="text" required placeholder="e.g. Gujarat">
                 </label>
 
                 <label class="fl-field">
@@ -176,14 +234,15 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue';
-import { Link } from '@inertiajs/vue3';
+import { ref, reactive, computed, watch } from 'vue';
+import { Link, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import TopBar from '@/Components/TopBar.vue';
 import Navbar from '@/Components/Navbar.vue';
 import Footer from '@/Components/Footer.vue';
 import WhatsAppFloat from '@/Components/WhatsAppFloat.vue';
 import { useCart } from '@/composables/useCart';
+import { useAuthModal } from '@/composables/useAuthModal';
 
 const {
   cartItems,
@@ -195,6 +254,10 @@ const {
   clearCart,
 } = useCart();
 
+const page = usePage();
+const { openAuthModal } = useAuthModal();
+const currentUser = computed(() => page.props.auth?.user || null);
+
 const isModalOpen = ref(false);
 const submitting = ref(false);
 const orderPlaced = ref(false);
@@ -202,17 +265,24 @@ const orderId = ref('');
 const orderError = ref('');
 
 const form = reactive({
-  name: '',
+  name: currentUser.value?.name || '',
   phone: '',
   address: '',
+  landmark: '',
   city: 'Surat',
+  state: '',
   pincode: '',
   payment: 'cod',
 });
 
+watch(currentUser, (u) => {
+  if (u && !form.name) {
+    form.name = u.name || '';
+  }
+});
+
 const paymentMethods = [
-  { id: 'cod', title: 'Cash on Delivery', sub: 'Pay with cash or UPI at your doorstep', icon: 'fa-money-bill-wave' },
-  { id: 'upi', title: 'UPI Payment', sub: 'Google Pay, PhonePe, Paytm, BHIM', icon: 'fa-mobile-screen-button' },
+  { id: 'cod', title: 'Cash on Delivery', sub: 'Pay with cash at your doorstep', icon: 'fa-money-bill-wave' },
   { id: 'card', title: 'Credit / Debit Card', sub: 'Visa, Mastercard, RuPay', icon: 'fa-credit-card' },
 ];
 
@@ -226,11 +296,13 @@ async function placeOrder() {
       name: form.name,
       phone: form.phone,
       address: form.address,
+      landmark: form.landmark,
       city: form.city,
+      state: form.state,
       pincode: form.pincode,
       payment: form.payment,
       items: cartItems.value.map((item) => ({
-        id: item.id,
+        id: Number(item.productId) || parseInt(String(item.id), 10),
         name: item.name,
         unit: item.unit || '',
         qty: item.qty || 1,
@@ -248,6 +320,11 @@ async function placeOrder() {
     orderPlaced.value = true;
     clearCart();
   } catch (err) {
+    if (err?.response?.status === 401) {
+      orderError.value = 'Please login to place your order.';
+      openAuthModal('login');
+      return;
+    }
     orderError.value = err?.response?.data?.message || 'Unable to place order right now. Please check your details and try again.';
   } finally {
     submitting.value = false;
@@ -738,6 +815,47 @@ async function placeOrder() {
   .fl-trust-item {
     font-size: 11.5px;
   }
+}
+
+.fl-co-auth-gate {
+  text-align: center;
+  padding: 40px 28px;
+}
+
+.fl-co-auth-icon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: #FAF5EE;
+  border: 1px solid #E5D7C6;
+  color: #6B4423;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+}
+
+.fl-co-auth-gate h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  font-weight: 800;
+  color: #2B1810;
+}
+
+.fl-co-auth-gate p {
+  margin: 0 auto 22px;
+  max-width: 440px;
+  font-size: 14px;
+  color: #6E5A49;
+  line-height: 1.55;
+}
+
+.fl-co-auth-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 </style>
 

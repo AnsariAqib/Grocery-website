@@ -28,6 +28,13 @@ class OrderForm
                                     ->label('Order ID')
                                     ->disabled(),
 
+                                TextInput::make('user_id')
+                                    ->label('User ID / Email')
+                                    ->formatStateUsing(fn ($state, ?\App\Models\Order $record) => $record?->user
+                                        ? "#USR-{$record->user->id} ({$record->user->email})"
+                                        : ($state ? "#USR-{$state}" : '—'))
+                                    ->disabled(),
+
                                 TextInput::make('payment_method')
                                     ->label('Payment Method')
                                     ->formatStateUsing(fn (?string $state) => Order::PAYMENT_METHODS[$state] ?? strtoupper((string) $state))
@@ -49,8 +56,18 @@ class OrderForm
                                     ->required()
                                     ->columnSpanFull(),
 
+                                TextInput::make('landmark')
+                                    ->label('Landmark')
+                                    ->required()
+                                    ->maxLength(255),
+
                                 TextInput::make('city')
                                     ->label('City')
+                                    ->maxLength(100),
+
+                                TextInput::make('state')
+                                    ->label('State')
+                                    ->required()
                                     ->maxLength(100),
 
                                 TextInput::make('pincode')

@@ -17,6 +17,11 @@ class StorageDiagnosticsPage extends Page
 
     protected static bool $shouldRegisterNavigation = false;
 
+    public static function canAccess(): bool
+    {
+        return false;
+    }
+
     protected static ?string $navigationLabel = 'Storage Diagnostics';
 
     protected static ?int $navigationSort = 3;

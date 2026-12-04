@@ -23,6 +23,11 @@ class CategoryPanelResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
+    public static function canAccess(): bool
+    {
+        return false;
+    }
+
     protected static ?string $navigationLabel = 'Category Panels';
 
     protected static ?int $navigationSort = 3;

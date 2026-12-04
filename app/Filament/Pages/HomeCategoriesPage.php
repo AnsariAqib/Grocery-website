@@ -245,7 +245,7 @@ class HomeCategoriesPage extends Page
     {
         $this->validate([
             'name' => ['required', 'string', 'max:80'],
-            'photo' => ['nullable', 'image', 'max:5120'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
         // Capture any un-added text sitting in the subcategory input box.

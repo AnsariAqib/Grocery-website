@@ -24,7 +24,7 @@ class SearchController extends Controller
      */
     public function suggest(Request $request): JsonResponse
     {
-        $term = trim((string) $request->query('q', ''));
+        $term = mb_substr(trim((string) $request->query('q', '')), 0, 100);
 
         if (mb_strlen($term) < 2) {
             return response()->json(['products' => [], 'categories' => []]);

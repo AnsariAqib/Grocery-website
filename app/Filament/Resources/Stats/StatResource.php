@@ -25,6 +25,11 @@ class StatResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
+    public static function canAccess(): bool
+    {
+        return false;
+    }
+
     protected static ?int $navigationSort = 2;
 
     protected static ?string $modelLabel = 'Stat Counter';

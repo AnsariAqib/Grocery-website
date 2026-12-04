@@ -17,7 +17,7 @@
                 <!-- Rendered 4 times: Ensures the marquee track never leaves blank space on any resolution -->
                 <template v-for="pass in 4" :key="pass">
                   <div v-for="logo in clientLogos" :key="`${pass}-${logo.id}`" class="logo-box">
-                    <img :src="logo.image" :alt="logo.name" class="client-logo-img">
+                    <img :src="logo.image" :alt="logo.name" class="client-logo-img" loading="lazy" decoding="async">
                   </div>
                 </template>
               </div>
@@ -76,7 +76,7 @@
             <div class="marquee-track track-right">
               <template v-for="pass in 4" :key="pass">
                 <div v-for="logo in brandLogos" :key="`${pass}-${logo.id}`" class="logo-box">
-                  <img :src="logo.image" :alt="logo.name" class="client-logo-img">
+                  <img :src="logo.image" :alt="logo.name" class="client-logo-img" loading="lazy" decoding="async">
                 </div>
               </template>
             </div>

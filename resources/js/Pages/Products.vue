@@ -95,6 +95,9 @@
               </button>
               <div v-show="openSections.price" class="fl-group-body">
                 <div class="fl-range-sliders">
+                  <div class="fl-range-track">
+                    <div class="fl-range-fill" :style="priceFillStyle"></div>
+                  </div>
                   <input
                     type="range"
                     :min="priceBounds.min"
@@ -1097,12 +1100,13 @@ function handleCardCart(item) {
   const numericPrice = Number(String(rawPrice ?? '').replace(/[^0-9.]/g, '')) || 99;
   addItem({
     id: `${item.id}-${packSize}`,
+    productId: Number(item.id),
     name: item.name,
     unit: packSize,
     subtitle: `${item.brand || 'VIZORA FOODS'} • ${packSize}`,
     price: numericPrice,
-    oldPrice: Math.round(numericPrice * 1.15),
-    off: item.badge || '15% OFF',
+    oldPrice: Number(item.mrp) || numericPrice,
+    off: item.badge || '',
     qty: 1,
     image: item.image,
   });
@@ -1146,8 +1150,8 @@ function openInquiryModal(item) {
 
 const openSections = reactive({
   categories: true,
-  price: true,
-  pack: true,
+  price: false,
+  pack: false,
   brand: false,
   sub: false,
 });
@@ -1335,14 +1339,63 @@ onMounted(() => {
 }
 
 .fl-range-sliders {
+  position: relative;
+  height: 26px;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  align-items: center;
+}
+
+.fl-range-track {
+  position: relative;
+  width: 100%;
+  height: 5px;
+  border-radius: 9999px;
+  background: #E5DDD2;
+  overflow: hidden;
+}
+
+.fl-range-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #1A0E07;
+  border-radius: 9999px;
 }
 
 .fl-range-input {
+  position: absolute;
+  left: 0;
+  top: 0;
   width: 100%;
-  accent-color: #1A0E07;
+  height: 26px;
+  margin: 0;
+  background: transparent;
+  pointer-events: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.fl-range-input::-webkit-slider-thumb {
+  pointer-events: auto;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #1A0E07;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+}
+
+.fl-range-input::-moz-range-thumb {
+  pointer-events: auto;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #1A0E07;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
   cursor: pointer;
 }
 

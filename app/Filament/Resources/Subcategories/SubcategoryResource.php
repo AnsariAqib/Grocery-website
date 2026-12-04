@@ -23,6 +23,11 @@ class SubcategoryResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
+    public static function canAccess(): bool
+    {
+        return false;
+    }
+
     protected static ?string $navigationLabel = 'Subcategories';
 
     protected static ?int $navigationSort = 2;

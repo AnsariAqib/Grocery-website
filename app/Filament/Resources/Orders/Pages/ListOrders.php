@@ -202,15 +202,19 @@ class ListOrders extends Page
 
         return response()->streamDownload(function () use ($orders): void {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['Order ID', 'Customer', 'Phone', 'City', 'Items', 'Total', 'Payment', 'Status', 'Reason', 'Placed At']);
+            fputcsv($out, ['Order ID', 'User ID', 'User Email', 'Customer', 'Phone', 'Landmark', 'City', 'State', 'Items', 'Total', 'Payment', 'Status', 'Reason', 'Placed At']);
 
             foreach ($orders as $order) {
                 $itemCount = is_array($order->items) ? count($order->items) : 0;
                 fputcsv($out, [
                     $order->order_number,
+                    $order->user_id ? '#USR-'.$order->user_id : '—',
+                    $order->user?->email ?? '—',
                     $order->customer_name,
                     $order->phone,
+                    $order->landmark,
                     $order->city,
+                    $order->state,
                     $itemCount,
                     $order->total_amount,
                     strtoupper((string) $order->payment_method),
@@ -267,7 +271,8 @@ class ListOrders extends Page
                 $q->where('order_number', 'like', $term)
                     ->orWhere('customer_name', 'like', $term)
                     ->orWhere('phone', 'like', $term)
-                    ->orWhere('items', 'like', $term);
+                    ->orWhere('items', 'like', $term)
+                    ->orWhereHas('user', fn (Builder $uq) => $uq->where('email', 'like', $term));
             });
         }
 
@@ -279,6 +284,6 @@ class ListOrders extends Page
             $query->where('created_at', '>=', now()->subDays(30));
         }
 
-        return $query->latest('created_at');
+        return $query->with('user')->latest('created_at');
     }
 }

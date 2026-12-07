@@ -8,6 +8,7 @@ use App\Traits\CompressesUploadedImages;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 
 class Product extends Model
 {
@@ -16,6 +17,8 @@ class Product extends Model
     // `variants` is listed so the photos nested inside it are compressed too;
     // its other values are not file paths and the compressor skips them.
     protected array $compressibleImages = ['image', 'images', 'variants'];
+
+    protected string $compressibleDisk = 'public_uploads';
 
     /** The card's slider holds three photos; anything past that is ignored. */
     public const MAX_IMAGES = 3;
@@ -44,6 +47,21 @@ class Product extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (self $product) {
+            if (blank($product->slug) && filled($product->name)) {
+                $base = Str::slug($product->name) ?: 'product';
+                $slug = $base;
+                $i = 2;
+
+                while (self::query()->where('slug', $slug)->exists()) {
+                    $slug = "{$base}-{$i}";
+                    $i++;
+                }
+
+                $product->slug = $slug;
+            }
+        });
+
         static::saving(function (self $product) {
             // Once the gallery is filled it is the source of truth, but the
             // single `image` column is kept in step: the home page rail and the

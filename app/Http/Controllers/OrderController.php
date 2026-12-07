@@ -8,6 +8,8 @@ use App\Services\RazorpayService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
@@ -99,26 +101,17 @@ class OrderController extends Controller
 
             try {
                 [$order, $payment, $keyId] = DB::transaction(function () use ($user, $validated, $resolvedItems, $mrpTotal, $subtotal, $discountTotal, $deliveryFee, $totalAmount, $razorpay): array {
-                    $order = Order::create([
-                        'order_number' => Order::generateOrderNumber(),
-                        'user_id' => $user->id,
-                        'customer_name' => trim($validated['name']),
-                        'phone' => trim($validated['phone']),
-                        'address' => trim($validated['address']),
-                        'landmark' => trim($validated['landmark']),
-                        'city' => trim($validated['city']),
-                        'state' => trim($validated['state']),
-                        'pincode' => trim($validated['pincode']),
-                        'payment_method' => 'razorpay',
-                        'payment_status' => Order::PAYMENT_STATUS_UNPAID,
-                        'items' => $resolvedItems,
-                        'mrp_total' => $mrpTotal,
-                        'subtotal' => $subtotal,
-                        'discount_total' => $discountTotal,
-                        'delivery_fee' => $deliveryFee,
-                        'total_amount' => $totalAmount,
-                        'status' => Order::STATUS_PENDING,
-                    ]);
+                    $order = Order::create($this->buildOrderPayload(
+                        $user->id,
+                        $validated,
+                        $resolvedItems,
+                        $mrpTotal,
+                        $subtotal,
+                        $discountTotal,
+                        $deliveryFee,
+                        $totalAmount,
+                        'razorpay'
+                    ));
 
                     $payment = $razorpay->createOrder($order);
                     [$keyId] = $razorpay->resolveActiveCredentials();
@@ -126,8 +119,19 @@ class OrderController extends Controller
                     return [$order, $payment, $keyId];
                 });
             } catch (\Throwable $e) {
+                Log::error('Online payment initiation failed', [
+                    'user_id' => $user->id,
+                    'error' => $e->getMessage(),
+                    'exception' => get_class($e),
+                ]);
+
+                $message = 'Unable to initiate online payment right now. Please try again or use Cash on Delivery.';
+                if (app()->isLocal()) {
+                    $message .= ' (' . $e->getMessage() . ')';
+                }
+
                 return response()->json([
-                    'message' => 'Unable to initiate online payment right now. Please try again or use Cash on Delivery.',
+                    'message' => $message,
                 ], 502);
             }
 
@@ -142,17 +146,52 @@ class OrderController extends Controller
             ], 201);
         }
 
-        $order = Order::create([
+        $order = Order::create($this->buildOrderPayload(
+            $user->id,
+            $validated,
+            $resolvedItems,
+            $mrpTotal,
+            $subtotal,
+            $discountTotal,
+            $deliveryFee,
+            $totalAmount,
+            $validated['payment']
+        ));
+
+        return response()->json([
+            'ok' => true,
+            'order_number' => $order->order_number,
+            'total_amount' => $order->total_amount,
+        ], 201);
+    }
+
+    /**
+     * Build the Order::create payload, populating legacy customer_phone if the column exists.
+     */
+    private function buildOrderPayload(
+        int $userId,
+        array $validated,
+        array $resolvedItems,
+        int $mrpTotal,
+        int $subtotal,
+        int $discountTotal,
+        int $deliveryFee,
+        int $totalAmount,
+        string $paymentMethod
+    ): array {
+        $phone = trim($validated['phone']);
+
+        $payload = [
             'order_number' => Order::generateOrderNumber(),
-            'user_id' => $user->id,
+            'user_id' => $userId,
             'customer_name' => trim($validated['name']),
-            'phone' => trim($validated['phone']),
+            'phone' => $phone,
             'address' => trim($validated['address']),
             'landmark' => trim($validated['landmark']),
             'city' => trim($validated['city']),
             'state' => trim($validated['state']),
             'pincode' => trim($validated['pincode']),
-            'payment_method' => $validated['payment'],
+            'payment_method' => $paymentMethod,
             'payment_status' => Order::PAYMENT_STATUS_UNPAID,
             'items' => $resolvedItems,
             'mrp_total' => $mrpTotal,
@@ -161,13 +200,13 @@ class OrderController extends Controller
             'delivery_fee' => $deliveryFee,
             'total_amount' => $totalAmount,
             'status' => Order::STATUS_PENDING,
-        ]);
+        ];
 
-        return response()->json([
-            'ok' => true,
-            'order_number' => $order->order_number,
-            'total_amount' => $order->total_amount,
-        ], 201);
+        if (Schema::hasColumn('orders', 'customer_phone')) {
+            $payload['customer_phone'] = $phone;
+        }
+
+        return $payload;
     }
 
     /**

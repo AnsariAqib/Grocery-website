@@ -458,10 +458,17 @@ class RazorpayService
 
     private function client(string $keyId, string $secret): PendingRequest
     {
-        return Http::baseUrl(self::BASE_URL)
+        $request = Http::baseUrl(self::BASE_URL)
             ->withBasicAuth($keyId, $secret)
             ->acceptJson()
             ->asJson()
             ->timeout(15);
+
+        // Local Windows/WAMP setups often lack curl.cainfo or intercept HTTPS via antivirus/proxy.
+        if (app()->isLocal()) {
+            $request->withoutVerifying();
+        }
+
+        return $request;
     }
 }

@@ -40,6 +40,10 @@ trait HasMediaUrl
             return '/assets/'.$trimmed;
         }
 
+        if (is_file(public_path('uploads/'.$trimmed))) {
+            return Storage::disk('public_uploads')->url($trimmed);
+        }
+
         return Storage::disk('public')->url($path);
     }
 }

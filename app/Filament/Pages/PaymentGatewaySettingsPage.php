@@ -171,7 +171,17 @@ class PaymentGatewaySettingsPage extends Page
 
         $secretUpdated = false;
         if ($newSecret !== '') {
-            $payload['key_secret_encrypted'] = $encryption->encrypt($newSecret);
+            try {
+                $payload['key_secret_encrypted'] = $encryption->encrypt($newSecret);
+            } catch (\RuntimeException $e) {
+                Notification::make()
+                    ->danger()
+                    ->title('Encryption Key Missing')
+                    ->body($e->getMessage() . ' Please add PAYMENT_ENCRYPTION_KEY to your server .env file and run php artisan config:clear.')
+                    ->send();
+
+                return;
+            }
             $payload['key_secret_last4'] = substr($newSecret, -4);
             $secretUpdated = true;
         }

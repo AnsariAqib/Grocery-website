@@ -44,6 +44,7 @@ class Order extends Model
         'order_number',
         'user_id',
         'customer_name',
+        'customer_phone',
         'phone',
         'address',
         'landmark',

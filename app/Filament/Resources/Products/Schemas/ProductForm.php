@@ -72,8 +72,7 @@ class ProductForm
                                     ->columnSpanFull(),
 
                                 Hidden::make('slug')
-                                    ->dehydrated()
-                                    ->required(),
+                                    ->dehydrated(),
 
                                 TextInput::make('sku')
                                     ->label('SKU')
@@ -127,8 +126,9 @@ class ProductForm
                                     ->panelLayout('grid')
                                     ->imagePreviewHeight('180')
                                     ->maxFiles(Product::MAX_IMAGES)
-                                    ->disk('public')
+                                    ->disk('public_uploads')
                                     ->directory('products')
+                                    ->visibility('public')
                                     ->maxSize(25600)
                                     ->imageEditor()
                                     ->helperText('Drag & drop product images or browse.')
@@ -173,7 +173,7 @@ class ProductForm
                                             ->panelLayout('grid')
                                             ->imagePreviewHeight('120')
                                             ->maxFiles(Product::MAX_IMAGES)
-                                            ->disk('public')
+                                            ->disk('public_uploads')
                                             ->directory('products')
                                             ->maxSize(25600)
                                             ->helperText('Leave empty to use the product photos above.')

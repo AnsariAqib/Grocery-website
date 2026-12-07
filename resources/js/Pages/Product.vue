@@ -21,7 +21,7 @@
           <!-- LEFT: Vertical Different Images Column + Main Image + Description -->
           <div class="fl-pd-left-col">
             <div class="fl-pd-gallery">
-              <div class="fl-pd-thumbs-left">
+              <div v-if="galleryThumbs.length > 1" class="fl-pd-thumbs-left">
                 <button
                   v-for="(thumb, i) in galleryThumbs"
                   :key="i"
@@ -42,7 +42,7 @@
                   :aria-label="`Open ${product.name} full size`"
                   @click="lightboxIdx = photoIndex"
                 >
-                  <img :src="displayedImage" :alt="product.name">
+                  <img v-if="displayedImage" :src="displayedImage" :alt="product.name">
                 </button>
 
                 <template v-if="galleryThumbs.length > 1">
@@ -273,30 +273,12 @@ const lightboxPhotos = computed(() => photos.value.map((image, i) => ({
 
 const activeThumbIdx = ref(0);
 
-const galleryThumbs = computed(() => {
-  if (photos.value.length > 1) {
-    return photos.value.map((src, idx) => ({
-      src,
-      label: `${props.product.name} view ${idx + 1}`,
-    }));
-  }
-
-  const primary = photos.value[0];
-  const extras = [
-    ...(props.related || []).map(item => item.image),
-    '/assets/grocery.PNG',
-    '/assets/store-categories-products.png',
-    '/assets/kitcvhen.png',
-    '/assets/fruits and veggies.png',
-  ].filter((src) => src && src !== primary);
-
-  const unique = [...new Set([primary, ...extras])].slice(0, 4);
-
-  return unique.map((src, idx) => ({
+const galleryThumbs = computed(() =>
+  photos.value.map((src, idx) => ({
     src,
     label: idx === 0 ? props.product.name : `${props.product.name} view ${idx + 1}`,
-  }));
-});
+  }))
+);
 
 const displayedImage = computed(() => galleryThumbs.value[activeThumbIdx.value]?.src || photos.value[photoIndex.value]);
 
@@ -323,6 +305,7 @@ function stepPhoto(direction) {
 function pickVariant(index) {
   variantIdx.value = index;
   // A size with photos of its own starts from its first one.
+  activeThumbIdx.value = 0;
   photoIndex.value = 0;
 }
 

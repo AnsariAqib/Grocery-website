@@ -4,15 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\Product;
+use App\Services\RazorpayService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
     private const DELIVERY_FEE = 20;
 
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, RazorpayService $razorpay): JsonResponse
     {
         $user = $request->user();
         if (! $user) {
@@ -29,7 +31,7 @@ class OrderController extends Controller
             'city' => ['required', 'string', 'max:100'],
             'state' => ['required', 'string', 'min:2', 'max:100'],
             'pincode' => ['required', 'string', 'regex:/^[0-9]{4,10}$/'],
-            'payment' => ['required', 'string', 'in:cod,card'],
+            'payment' => ['required', 'string', 'in:cod,razorpay'],
             'items' => ['required', 'array', 'min:1', 'max:50'],
             'items.*.id' => ['required', 'integer', 'exists:products,id'],
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:99'],
@@ -88,6 +90,58 @@ class OrderController extends Controller
         $deliveryFee = $subtotal === 0 ? 0 : self::DELIVERY_FEE;
         $totalAmount = $subtotal + $deliveryFee;
 
+        if ($validated['payment'] === 'razorpay') {
+            if (! $razorpay->isEnabled()) {
+                return response()->json([
+                    'message' => 'Online payment is currently unavailable. Please choose Cash on Delivery.',
+                ], 422);
+            }
+
+            try {
+                [$order, $payment, $keyId] = DB::transaction(function () use ($user, $validated, $resolvedItems, $mrpTotal, $subtotal, $discountTotal, $deliveryFee, $totalAmount, $razorpay): array {
+                    $order = Order::create([
+                        'order_number' => Order::generateOrderNumber(),
+                        'user_id' => $user->id,
+                        'customer_name' => trim($validated['name']),
+                        'phone' => trim($validated['phone']),
+                        'address' => trim($validated['address']),
+                        'landmark' => trim($validated['landmark']),
+                        'city' => trim($validated['city']),
+                        'state' => trim($validated['state']),
+                        'pincode' => trim($validated['pincode']),
+                        'payment_method' => 'razorpay',
+                        'payment_status' => Order::PAYMENT_STATUS_UNPAID,
+                        'items' => $resolvedItems,
+                        'mrp_total' => $mrpTotal,
+                        'subtotal' => $subtotal,
+                        'discount_total' => $discountTotal,
+                        'delivery_fee' => $deliveryFee,
+                        'total_amount' => $totalAmount,
+                        'status' => Order::STATUS_PENDING,
+                    ]);
+
+                    $payment = $razorpay->createOrder($order);
+                    [$keyId] = $razorpay->resolveActiveCredentials();
+
+                    return [$order, $payment, $keyId];
+                });
+            } catch (\Throwable $e) {
+                return response()->json([
+                    'message' => 'Unable to initiate online payment right now. Please try again or use Cash on Delivery.',
+                ], 502);
+            }
+
+            return response()->json([
+                'ok' => true,
+                'payment_required' => true,
+                'order_number' => $order->order_number,
+                'razorpay_order_id' => $payment->razorpay_order_id,
+                'amount' => $payment->amount,
+                'currency' => $payment->currency,
+                'key_id' => $keyId,
+            ], 201);
+        }
+
         $order = Order::create([
             'order_number' => Order::generateOrderNumber(),
             'user_id' => $user->id,
@@ -99,6 +153,7 @@ class OrderController extends Controller
             'state' => trim($validated['state']),
             'pincode' => trim($validated['pincode']),
             'payment_method' => $validated['payment'],
+            'payment_status' => Order::PAYMENT_STATUS_UNPAID,
             'items' => $resolvedItems,
             'mrp_total' => $mrpTotal,
             'subtotal' => $subtotal,

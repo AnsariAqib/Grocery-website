@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Order extends Model
@@ -26,8 +28,15 @@ class Order extends Model
         self::STATUS_CANCELLED => 'Cancelled / Rejected',
     ];
 
+    public const PAYMENT_STATUS_UNPAID = 'unpaid';
+    public const PAYMENT_STATUS_PAID = 'paid';
+    public const PAYMENT_STATUS_FAILED = 'failed';
+    public const PAYMENT_STATUS_REFUNDED = 'refunded';
+    public const PAYMENT_STATUS_EXPIRED = 'expired';
+
     public const PAYMENT_METHODS = [
         'cod' => 'Cash on Delivery',
+        'razorpay' => 'Online Payment (Razorpay)',
         'card' => 'Credit / Debit Card',
     ];
 
@@ -42,6 +51,7 @@ class Order extends Model
         'state',
         'pincode',
         'payment_method',
+        'payment_status',
         'items',
         'mrp_total',
         'subtotal',
@@ -69,6 +79,16 @@ class Order extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    public function latestPayment(): HasOne
+    {
+        return $this->hasOne(Payment::class)->latestOfMany();
     }
 
     public static function generateOrderNumber(): string

@@ -199,13 +199,31 @@
               <strong>₹{{ subtotal + deliveryFee }}</strong>
             </div>
 
-            <p v-if="orderError" style="color: #DC2626; font-size: 13px; font-weight: 600; margin: 10px 0 0;">
+            <p v-if="orderError" style="color: #DC2626; font-size: 13px; font-weight: 600; margin: 10px 0 0; line-height: 1.45;">
               {{ orderError }}
             </p>
 
+            <button
+              v-if="pendingRazorpayOrder && form.payment === 'razorpay'"
+              type="button"
+              class="fl-place-btn"
+              style="margin-top: 10px; background: #0B3D2E;"
+              :disabled="submitting"
+              @click="retryRazorpayPayment"
+            >
+              <i class="fa-solid fa-rotate-right"></i>
+              <span>{{ submitting ? 'Opening Razorpay...' : 'Retry Payment' }}</span>
+            </button>
+
             <button type="submit" class="fl-place-btn" :disabled="submitting">
               <i class="fa-solid fa-circle-check"></i>
-              <span>{{ submitting ? 'Placing Order...' : 'Place Order' }}</span>
+              <span>
+                {{
+                  form.payment === 'razorpay'
+                    ? (submitting ? 'Processing...' : 'Pay Now')
+                    : (submitting ? 'Placing Order...' : 'Place Order')
+                }}
+              </span>
               <i class="fa-solid fa-arrow-right"></i>
             </button>
           </aside>
@@ -254,6 +272,13 @@ const {
   clearCart,
 } = useCart();
 
+const props = defineProps({
+  razorpayEnabled: {
+    type: Boolean,
+    default: false,
+  },
+});
+
 const page = usePage();
 const { openAuthModal } = useAuthModal();
 const currentUser = computed(() => page.props.auth?.user || null);
@@ -263,6 +288,8 @@ const submitting = ref(false);
 const orderPlaced = ref(false);
 const orderId = ref('');
 const orderError = ref('');
+const pendingRazorpayOrder = ref(null);
+let razorpayScriptPromise = null;
 
 const form = reactive({
   name: currentUser.value?.name || '',
@@ -281,10 +308,173 @@ watch(currentUser, (u) => {
   }
 });
 
-const paymentMethods = [
-  { id: 'cod', title: 'Cash on Delivery', sub: 'Pay with cash at your doorstep', icon: 'fa-money-bill-wave' },
-  { id: 'card', title: 'Credit / Debit Card', sub: 'Visa, Mastercard, RuPay', icon: 'fa-credit-card' },
-];
+const paymentMethods = computed(() => {
+  const methods = [
+    { id: 'cod', title: 'Cash on Delivery', sub: 'Pay with cash at your doorstep', icon: 'fa-money-bill-wave' },
+  ];
+
+  if (props.razorpayEnabled) {
+    methods.push({
+      id: 'razorpay',
+      title: 'Online Payment (Razorpay)',
+      sub: 'UPI, Cards, NetBanking & Wallets',
+      icon: 'fa-credit-card',
+    });
+  }
+
+  return methods;
+});
+
+const cartSignature = computed(() =>
+  JSON.stringify(
+    cartItems.value.map((item) => ({
+      id: item.id,
+      qty: item.qty,
+      unit: item.unit || '',
+    }))
+  )
+);
+
+watch(cartSignature, () => {
+  // Cart changed: clear pending Razorpay order so a fresh order is created next time
+  pendingRazorpayOrder.value = null;
+});
+
+watch(
+  () => form.payment,
+  (method) => {
+    if (method === 'razorpay') {
+      loadRazorpayScript().catch(() => {});
+    }
+  }
+);
+
+function loadRazorpayScript() {
+  if (typeof window !== 'undefined' && window.Razorpay) {
+    return Promise.resolve();
+  }
+
+  if (razorpayScriptPromise) {
+    return razorpayScriptPromise;
+  }
+
+  razorpayScriptPromise = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      razorpayScriptPromise = null;
+      reject(new Error('Unable to load Razorpay Checkout. Please check your internet connection and try again.'));
+    };
+    document.head.appendChild(script);
+  });
+
+  return razorpayScriptPromise;
+}
+
+async function recordPaymentFailure(razorpayOrderId, reason) {
+  try {
+    await axios.post('/checkout/payment/failed', {
+      razorpay_order_id: razorpayOrderId,
+      reason: reason || null,
+    });
+  } catch {
+    // Best-effort logging only
+  }
+}
+
+async function openRazorpayCheckout(paymentPayload) {
+  await loadRazorpayScript();
+
+  if (typeof window.Razorpay !== 'function') {
+    throw new Error('Razorpay Checkout failed to initialize. Please refresh and try again.');
+  }
+
+  return new Promise((resolve) => {
+    let settled = false;
+
+    const rzp = new window.Razorpay({
+      key: paymentPayload.key_id,
+      amount: paymentPayload.amount,
+      currency: paymentPayload.currency || 'INR',
+      name: 'Jay Tulsi Agency & Vinayak Stores',
+      description: `Order ${paymentPayload.order_number}`,
+      order_id: paymentPayload.razorpay_order_id,
+      prefill: {
+        name: form.name,
+        contact: form.phone,
+        email: currentUser.value?.email || '',
+      },
+      theme: {
+        color: '#0B3D2E',
+      },
+      handler: async (response) => {
+        settled = true;
+        submitting.value = true;
+        orderError.value = '';
+
+        try {
+          const { data: verifyData } = await axios.post('/checkout/payment/verify', {
+            razorpay_order_id: response.razorpay_order_id,
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_signature: response.razorpay_signature,
+          });
+
+          pendingRazorpayOrder.value = null;
+          orderId.value = verifyData.order_number || paymentPayload.order_number;
+          orderPlaced.value = true;
+          clearCart();
+        } catch (err) {
+          const ordNum = paymentPayload.order_number;
+          if (err?.response?.status === 422) {
+            orderError.value = `Agar paisa kat gaya ho to support se contact karo, order number ye hai: ${ordNum}`;
+          } else {
+            orderError.value = `${err?.response?.data?.message || 'Payment verification failed.'} Order number: ${ordNum}`;
+          }
+        } finally {
+          submitting.value = false;
+          resolve();
+        }
+      },
+      modal: {
+        ondismiss: async () => {
+          if (settled) return;
+          settled = true;
+          await recordPaymentFailure(paymentPayload.razorpay_order_id, 'Checkout modal dismissed by user');
+          orderError.value = 'Payment nahi hui, dobara try karo.';
+          submitting.value = false;
+          resolve();
+        },
+      },
+    });
+
+    rzp.on('payment.failed', async (response) => {
+      if (settled) return;
+      settled = true;
+      const reason = response?.error?.description || response?.error?.reason || 'Payment failed';
+      await recordPaymentFailure(paymentPayload.razorpay_order_id, reason);
+      orderError.value = 'Payment nahi hui, dobara try karo.';
+      submitting.value = false;
+      resolve();
+    });
+
+    rzp.open();
+  });
+}
+
+async function retryRazorpayPayment() {
+  if (submitting.value || !pendingRazorpayOrder.value) return;
+  submitting.value = true;
+  orderError.value = '';
+
+  try {
+    await openRazorpayCheckout(pendingRazorpayOrder.value);
+  } catch (err) {
+    orderError.value = err?.message || 'Unable to open Razorpay Checkout. Please try again.';
+    submitting.value = false;
+  }
+}
 
 async function placeOrder() {
   if (submitting.value) return;
@@ -292,6 +482,16 @@ async function placeOrder() {
   orderError.value = '';
 
   try {
+    // Reuse existing Razorpay order if cart has not changed
+    if (
+      form.payment === 'razorpay' &&
+      pendingRazorpayOrder.value &&
+      pendingRazorpayOrder.value.cartSignature === cartSignature.value
+    ) {
+      await openRazorpayCheckout(pendingRazorpayOrder.value);
+      return;
+    }
+
     const { data } = await axios.post('/checkout/order', {
       name: form.name,
       phone: form.phone,
@@ -316,6 +516,16 @@ async function placeOrder() {
       total_amount: subtotal.value + deliveryFee.value,
     });
 
+    if (data.payment_required) {
+      pendingRazorpayOrder.value = {
+        ...data,
+        cartSignature: cartSignature.value,
+      };
+      await openRazorpayCheckout(pendingRazorpayOrder.value);
+      return;
+    }
+
+    // COD flow (untouched)
     orderId.value = data.order_number;
     orderPlaced.value = true;
     clearCart();
@@ -325,7 +535,7 @@ async function placeOrder() {
       openAuthModal('login');
       return;
     }
-    orderError.value = err?.response?.data?.message || 'Unable to place order right now. Please check your details and try again.';
+    orderError.value = err?.response?.data?.message || err?.message || 'Unable to place order right now. Please check your details and try again.';
   } finally {
     submitting.value = false;
   }

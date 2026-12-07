@@ -3,96 +3,54 @@
     <TopBar />
     <Navbar activePage="contact" />
 
-    <main>
-      <!-- 1. Hero Banner -->
-      <section class="vc-hero">
-        <div class="container vc-hero-inner">
-          <div class="vc-hero-copy">
-            <span class="vc-hero-eyebrow">
-              <span class="vc-eyebrow-line"></span> CONTACT US
-            </span>
-            <h1 class="vc-hero-title">
-              Contact <span>Us</span>
-            </h1>
-            <p class="vc-hero-sub">
-              We'd love to hear from you. Reach out for questions, feedback or business inquiries.
-            </p>
+    <main class="vc-page-main">
+      <section class="vc-centered-section">
+        <div class="container vc-centered-wrap">
+          <!-- Decorative Leaf Divider -->
+          <div class="vc-leaf-divider" aria-hidden="true">
+            <span class="vc-div-line"></span>
+            <i class="fa-solid fa-seedling vc-div-leaf"></i>
+            <span class="vc-div-line"></span>
           </div>
-        </div>
-      </section>
 
-      <!-- 2. Let's Talk with Us + Contact Form -->
-      <section class="vc-main-section">
-        <div class="container">
-          <div class="vc-grid">
-            <!-- Left Info Column -->
-            <div class="vc-info-col">
-              <h2 class="vc-heading">
-                Let's Talk <span>with Us</span>
-              </h2>
-              <p class="vc-lead">
-                Questions, comments or suggestions?<br>
-                Simply fill in the form and we'll be in touch shortly.
-              </p>
+          <!-- Centered Headings -->
+          <h1 class="vc-main-title">
+            Contact <span>Us</span>
+          </h1>
+          <h2 class="vc-sub-heading">
+            Let’s Talk <span>with Us</span>
+          </h2>
+          <p class="vc-lead-text">
+            Questions, comments or suggestions?<br>
+            Simply fill in the form and we'll be in touch shortly.
+          </p>
 
-              <div class="vc-info-list">
-                <div class="vc-info-item">
-                  <div class="vc-info-icon">
-                    <i class="fa-solid fa-location-dot"></i>
-                  </div>
-                  <div class="vc-info-text">
-                    <strong>Our Address</strong>
-                    <span>{{ site.addressShort || business.address || site.address || 'Mumbai, Maharashtra, India' }}</span>
-                  </div>
+          <!-- Centered Form Card -->
+          <div class="vc-form-card">
+            <form @submit.prevent="handleSubmit" novalidate>
+              <div class="vc-form-row-2">
+                <div class="vc-input-group" :class="{ 'is-invalid': errors.name }">
+                  <i class="fa-regular fa-user vc-input-icon"></i>
+                  <input
+                    v-model="form.name"
+                    type="text"
+                    placeholder="Your Name *"
+                    aria-label="Your Name"
+                  >
                 </div>
 
-                <a :href="`tel:${primaryPhoneLink}`" class="vc-info-item vc-info-link">
-                  <div class="vc-info-icon">
-                    <i class="fa-solid fa-phone"></i>
-                  </div>
-                  <div class="vc-info-text">
-                    <strong>Call Us</strong>
-                    <span>{{ site.phoneDisplay || '+91 98765 43210' }}</span>
-                  </div>
-                </a>
-
-                <a :href="`mailto:${site.emailPrimary || 'support@vizora.in'}`" class="vc-info-item vc-info-link">
-                  <div class="vc-info-icon">
-                    <i class="fa-solid fa-envelope"></i>
-                  </div>
-                  <div class="vc-info-text">
-                    <strong>Email Us</strong>
-                    <span>{{ site.emailPrimary || 'support@vizora.in' }}</span>
-                  </div>
-                </a>
+                <div class="vc-input-group">
+                  <i class="fa-regular fa-envelope vc-input-icon"></i>
+                  <input
+                    v-model="form.email"
+                    type="email"
+                    placeholder="Your Email *"
+                    aria-label="Your Email"
+                  >
+                </div>
               </div>
-            </div>
 
-            <!-- Right Form Card -->
-            <div class="vc-form-card">
-              <form @submit.prevent="handleSubmit" novalidate>
-                <div class="vc-form-row-2">
-                  <div class="vc-input-group" :class="{ 'is-invalid': errors.name }">
-                    <i class="fa-regular fa-user vc-input-icon"></i>
-                    <input
-                      v-model="form.name"
-                      type="text"
-                      placeholder="Your Name *"
-                      aria-label="Your Name"
-                    >
-                  </div>
-
-                  <div class="vc-input-group">
-                    <i class="fa-regular fa-envelope vc-input-icon"></i>
-                    <input
-                      v-model="form.email"
-                      type="email"
-                      placeholder="Your Email *"
-                      aria-label="Your Email"
-                    >
-                  </div>
-                </div>
-
+              <div class="vc-form-row-2">
                 <div class="vc-input-group" :class="{ 'is-invalid': errors.phone }">
                   <i class="fa-solid fa-phone vc-input-icon"></i>
                   <input
@@ -114,29 +72,68 @@
                     <option value="dealership">Brand / Dealership Inquiry</option>
                   </select>
                 </div>
+              </div>
 
-                <div class="vc-input-group vc-textarea-group">
-                  <i class="fa-regular fa-comment-dots vc-input-icon"></i>
-                  <textarea
-                    v-model="form.message"
-                    rows="4"
-                    placeholder="Your Message *"
-                    aria-label="Your Message"
-                  ></textarea>
-                </div>
+              <div class="vc-input-group vc-textarea-group">
+                <i class="fa-regular fa-comment-dots vc-input-icon"></i>
+                <textarea
+                  v-model="form.message"
+                  rows="4"
+                  placeholder="Your Message *"
+                  aria-label="Your Message"
+                ></textarea>
+              </div>
 
-                <button type="submit" class="vc-submit-btn" :disabled="sending">
-                  <span>{{ sending ? 'Sending...' : 'Send Message' }}</span>
-                  <i class="fa-solid fa-arrow-right"></i>
-                </button>
+              <button type="submit" class="vc-submit-btn" :disabled="sending">
+                <span>{{ sending ? 'Sending...' : 'Send Message' }}</span>
+                <i class="fa-solid fa-paper-plane"></i>
+              </button>
 
-                <p v-if="sent" class="vc-sent-note">
-                  <i class="fa-solid fa-circle-check"></i> Thank you — your inquiry has reached our team.
-                </p>
-              </form>
+              <p v-if="sent" class="vc-sent-note">
+                <i class="fa-solid fa-circle-check"></i> Thank you — your inquiry has reached our team.
+              </p>
+            </form>
+          </div>
+
+          <!-- Bottom 3-Column Contact Info Strip -->
+          <div class="vc-bottom-info">
+            <div class="vc-info-item">
+              <div class="vc-info-icon">
+                <i class="fa-solid fa-location-dot"></i>
+              </div>
+              <div class="vc-info-text">
+                <strong>Our Address</strong>
+                <span>{{ site.addressShort || business.address || site.address || 'Surat, Gujarat, India' }}</span>
+              </div>
             </div>
+
+            <a :href="`tel:${primaryPhoneLink}`" class="vc-info-item vc-info-link">
+              <div class="vc-info-icon">
+                <i class="fa-solid fa-phone"></i>
+              </div>
+              <div class="vc-info-text">
+                <strong>Call Us</strong>
+                <span>{{ site.phoneDisplay || '+91 9879197739 / 9090081417' }}</span>
+              </div>
+            </a>
+
+            <a :href="`mailto:${site.emailPrimary || 'jaytulsi.info@gmail.com'}`" class="vc-info-item vc-info-link">
+              <div class="vc-info-icon">
+                <i class="fa-solid fa-envelope"></i>
+              </div>
+              <div class="vc-info-text">
+                <strong>Email Us</strong>
+                <span>{{ site.emailPrimary || 'jaytulsi.info@gmail.com' }}</span>
+              </div>
+            </a>
           </div>
         </div>
+
+        <!-- Subtle Bottom Wave Accent -->
+        <svg class="vc-bottom-wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,44 C360,88 1080,0 1440,36 L1440,80 L0,80 Z" fill="#C97E2A" opacity="0.88" />
+          <path d="M0,56 C420,92 1060,16 1440,52 L1440,80 L0,80 Z" fill="#5A2306" />
+        </svg>
       </section>
     </main>
 
@@ -235,164 +232,97 @@ function handleSubmit() {
 
 <style scoped>
 .vizora-contact-page {
-  background-color: #FBF5EB;
+  background: linear-gradient(180deg, #FBF6EE 0%, #F5EBDD 100%);
   min-height: 100vh;
   font-family: 'Plus Jakarta Sans', var(--font-main), sans-serif;
 }
 
-/* 1. Hero Banner */
-.vc-hero {
+.vc-centered-section {
   position: relative;
-  min-height: 240px;
-  background: linear-gradient(135deg, #1A0E07 0%, #3A1E10 60%, #4E2714 100%);
-  border-bottom: 1px solid rgba(245, 166, 0, 0.25);
+  padding: 46px 0 96px;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(217, 119, 6, 0.08) 0%, transparent 40%),
+    radial-gradient(circle at 88% 22%, rgba(90, 35, 6, 0.07) 0%, transparent 42%),
+    linear-gradient(180deg, #FBF6EE 0%, #F5EBDD 100%);
   overflow: hidden;
-  display: flex;
-  align-items: center;
 }
 
-.vc-hero-inner {
+.vc-centered-wrap {
   position: relative;
   z-index: 2;
-  display: flex;
-  justify-content: flex-start;
-  padding-top: 44px;
-  padding-bottom: 44px;
+  max-width: 820px;
+  margin: 0 auto;
+  text-align: center;
 }
 
-.vc-hero-copy {
-  max-width: 470px;
-  width: 100%;
-}
-
-.vc-hero-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: #F5E9D6;
-  margin-bottom: 10px;
-}
-
-.vc-eyebrow-line {
-  width: 24px;
-  height: 1.5px;
-  background: rgba(245, 233, 214, 0.7);
-  display: inline-block;
-}
-
-.vc-hero-title {
-  font-family: 'Playfair Display', Georgia, serif;
-  font-size: clamp(36px, 4.2vw, 52px);
-  font-weight: 700;
-  color: #FFFFFF;
-  margin: 0 0 10px 0;
-  line-height: 1.08;
-}
-
-.vc-hero-title span {
-  color: #F5A600;
-}
-
-.vc-hero-sub {
-  font-size: 15px;
-  line-height: 1.55;
-  color: rgba(245, 233, 214, 0.88);
-  margin: 0;
-}
-
-/* 2. Main Split Section */
-.vc-main-section {
-  padding: 58px 0 72px;
-  background: #FBF5EB;
-}
-
-.vc-grid {
-  display: grid;
-  grid-template-columns: 0.95fr 1.15fr;
-  gap: 48px;
-  align-items: start;
-}
-
-.vc-heading {
-  font-family: 'Playfair Display', Georgia, serif;
-  font-size: clamp(30px, 3.2vw, 40px);
-  font-weight: 700;
-  color: #1A0E07;
-  margin: 0 0 12px 0;
-  line-height: 1.15;
-}
-
-.vc-heading span {
-  color: #D97706;
-}
-
-.vc-lead {
-  font-size: 15px;
-  line-height: 1.65;
-  color: #5C3B28;
-  margin: 0 0 28px 0;
-}
-
-.vc-info-list {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.vc-info-item {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  text-decoration: none;
-  color: inherit;
-}
-
-.vc-info-link:hover .vc-info-text strong {
-  color: #EB6B24;
-}
-
-.vc-info-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: #F5E2C8;
-  color: #6B3410;
+/* Leaf Divider */
+.vc-leaf-divider {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 17px;
-  flex-shrink: 0;
+  gap: 14px;
+  margin-bottom: 10px;
 }
 
-.vc-info-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.vc-div-line {
+  width: 72px;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, #8C5E3C);
 }
 
-.vc-info-text strong {
-  font-size: 15px;
+.vc-leaf-divider .vc-div-line:last-child {
+  background: linear-gradient(90deg, #8C5E3C, transparent);
+}
+
+.vc-div-leaf {
+  font-size: 16px;
+  color: #6B4423;
+}
+
+/* Headings */
+.vc-main-title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(30px, 3.4vw, 40px);
   font-weight: 700;
-  color: #1A0E07;
-  transition: color 0.2s ease;
+  color: #3A1808;
+  margin: 0 0 6px 0;
+  line-height: 1.1;
 }
 
-.vc-info-text span {
-  font-size: 14px;
+.vc-main-title span {
+  color: #D4822A;
+}
+
+.vc-sub-heading {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(20px, 2.2vw, 26px);
+  font-weight: 700;
+  color: #3A1808;
+  margin: 0 0 8px 0;
+  line-height: 1.2;
+}
+
+.vc-sub-heading span {
+  color: #D4822A;
+}
+
+.vc-lead-text {
+  font-size: 13.5px;
+  line-height: 1.55;
   color: #5C3B28;
+  margin: 0 auto 24px;
+  max-width: 480px;
 }
 
-/* Right Form Card */
+/* Centered Form Card */
 .vc-form-card {
   background: #FFFFFF;
-  border-radius: 20px;
-  padding: 28px;
+  border-radius: 22px;
+  padding: 28px 30px;
   border: 1px solid #EAE0D0;
-  box-shadow: 0 16px 38px rgba(26, 14, 7, 0.08);
+  box-shadow: 0 20px 50px rgba(48, 20, 2, 0.09);
+  text-align: left;
+  margin-bottom: 36px;
 }
 
 .vc-form-card form {
@@ -418,8 +348,8 @@ function handleSubmit() {
 }
 
 .vc-input-group:focus-within {
-  border-color: #EB6B24;
-  box-shadow: 0 0 0 3px rgba(235, 107, 36, 0.14);
+  border-color: #D97706;
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.14);
 }
 
 .vc-input-group.is-invalid {
@@ -444,8 +374,8 @@ function handleSubmit() {
   width: 100%;
   border: none;
   background: transparent;
-  padding: 12px 14px 12px 40px;
-  font-size: 14px;
+  padding: 11px 14px 11px 38px;
+  font-size: 13px;
   font-family: inherit;
   color: #1A0E07;
   outline: none;
@@ -460,10 +390,10 @@ function handleSubmit() {
   width: 100%;
   border: none;
   border-radius: 10px;
-  padding: 14px 20px;
-  background: linear-gradient(135deg, #4A1E07 0%, #6B2D0C 100%);
+  padding: 13px 20px;
+  background: linear-gradient(135deg, #5A2306 0%, #8B3F0E 55%, #5A2306 100%);
   color: #FFFFFF;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
   display: inline-flex;
@@ -476,7 +406,7 @@ function handleSubmit() {
 
 .vc-submit-btn:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 12px 24px rgba(74, 30, 7, 0.32);
+  box-shadow: 0 12px 24px rgba(74, 30, 7, 0.34);
 }
 
 .vc-submit-btn:disabled {
@@ -485,7 +415,7 @@ function handleSubmit() {
 }
 
 .vc-sent-note {
-  margin: 12px 0 0;
+  margin: 6px 0 0;
   padding: 12px 16px;
   border-radius: 12px;
   background: #FFF8EB;
@@ -504,28 +434,86 @@ function handleSubmit() {
   flex-shrink: 0;
 }
 
-@media (max-width: 900px) {
-  .vc-grid {
-    grid-template-columns: 1fr;
-    gap: 32px;
-  }
-  .vc-hero-inner {
-    justify-content: flex-start;
-  }
-  .vc-hero-overlay {
-    background: rgba(26, 14, 7, 0.78);
-  }
+/* Bottom 3-Column Contact Info Strip */
+.vc-bottom-info {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 28px 44px;
+  text-align: left;
 }
 
-@media (max-width: 600px) {
+.vc-info-item {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.vc-info-link:hover .vc-info-text strong {
+  color: #D4822A;
+}
+
+.vc-info-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #F5E2C8;
+  color: #8B4513;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  flex-shrink: 0;
+}
+
+.vc-info-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.vc-info-text strong {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #1A0E07;
+  transition: color 0.2s ease;
+}
+
+.vc-info-text span {
+  font-size: 12.5px;
+  color: #5C3B28;
+}
+
+.vc-bottom-wave {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 44px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+@media (max-width: 700px) {
+  .vc-centered-section {
+    padding: 32px 0 72px;
+  }
   .vc-form-row-2 {
     grid-template-columns: 1fr;
   }
   .vc-form-card {
     padding: 20px;
   }
-  .vc-main-section {
-    padding: 36px 0 48px;
+  .vc-bottom-info {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+    max-width: 340px;
+    margin: 0 auto;
   }
 }
 </style>

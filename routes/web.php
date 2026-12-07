@@ -35,10 +35,18 @@ Route::get('/products/{slug}', [ProductController::class, 'show'])->name('produc
 Route::get('/b2b-categories', [CategoriesController::class, 'b2bIndex'])->name('b2b-categories');
 Route::get('/contact', [ContactController::class, 'index'])->name('contact');
 Route::get('/cart', fn () => \Inertia\Inertia::render('Cart'))->name('cart');
-Route::get('/checkout', fn () => \Inertia\Inertia::render('Checkout'))->name('checkout');
+Route::get('/checkout', fn (\App\Services\RazorpayService $razorpay) => \Inertia\Inertia::render('Checkout', [
+    'razorpayEnabled' => $razorpay->isEnabled(),
+]))->name('checkout');
 Route::post('/checkout/order', [\App\Http\Controllers\OrderController::class, 'store'])
     ->middleware(['auth', 'throttle:10,1'])
     ->name('checkout.store');
+Route::post('/checkout/payment/verify', [\App\Http\Controllers\PaymentController::class, 'verify'])
+    ->middleware(['auth', 'throttle:10,1'])
+    ->name('checkout.payment.verify');
+Route::post('/checkout/payment/failed', [\App\Http\Controllers\PaymentController::class, 'recordFailure'])
+    ->middleware(['auth', 'throttle:10,1'])
+    ->name('checkout.payment.failed');
 Route::get('/privacy-policy', fn () => \Inertia\Inertia::render('PrivacyPolicy'))->name('privacy-policy');
 Route::get('/terms-and-conditions', fn () => \Inertia\Inertia::render('TermsAndConditions'))->name('terms-and-conditions');
 Route::get('/return-refund-policy', fn () => \Inertia\Inertia::render('ReturnRefundPolicy'))->name('return-refund-policy');

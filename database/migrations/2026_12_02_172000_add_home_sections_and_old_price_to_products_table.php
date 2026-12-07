@@ -9,8 +9,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('products', function (Blueprint $table) {
-            $table->string('old_price')->nullable()->after('price');
-            $table->json('home_sections')->nullable()->after('is_featured');
+            if (! Schema::hasColumn('products', 'old_price')) {
+                $table->string('old_price')->nullable()->after('price');
+            }
+            if (! Schema::hasColumn('products', 'home_sections')) {
+                $table->json('home_sections')->nullable()->after('is_featured');
+            }
         });
     }
 

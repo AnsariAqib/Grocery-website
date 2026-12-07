@@ -60,7 +60,7 @@ class SmtpSettingsPage extends Page
             'smtp_from_name' => (string) (Setting::val('smtp_from_name') ?? config('mail.from.name', 'VIZORA FOODS')),
         ]);
 
-        $this->testEmail = (string) (auth()->user()?->email ?? '');
+        $this->testEmail = (string) (auth('admin')->user()?->email ?? '');
     }
 
     public function form(Schema $schema): Schema

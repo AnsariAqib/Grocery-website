@@ -58,6 +58,12 @@ Route::post('/auth/register/send-otp', [AuthController::class, 'sendRegisterOtp'
 Route::post('/auth/register', [AuthController::class, 'register'])
     ->middleware('throttle:5,1')
     ->name('auth.register');
+Route::post('/auth/forgot-password/send-otp', [AuthController::class, 'sendForgotPasswordOtp'])
+    ->middleware('throttle:5,1')
+    ->name('auth.forgot.send-otp');
+Route::post('/auth/forgot-password/reset', [AuthController::class, 'resetPasswordWithOtp'])
+    ->middleware('throttle:10,1')
+    ->name('auth.forgot.reset');
 Route::post('/auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
 
 Route::middleware('auth')->group(function () {

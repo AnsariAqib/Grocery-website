@@ -34,6 +34,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
+            ->authGuard('admin')
             ->spa()
             ->login(Login::class)
             // "My Account" in the user menu: name, email and a password change

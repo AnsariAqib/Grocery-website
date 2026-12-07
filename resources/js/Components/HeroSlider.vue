@@ -21,11 +21,23 @@
 
           <div class="hero-content hero-masala-content">
             <span class="hero-masala-eyebrow">
-              {{ currentSlide.eyebrow }}
+              <span class="hero-eyebrow-part">{{ eyebrowParts[0] }}</span>
+              <span v-if="eyebrowParts[1]" class="hero-eyebrow-sep"> &bull; </span>
+              <span v-if="eyebrowParts[1]" class="hero-eyebrow-part">{{ eyebrowParts[1] }}</span>
             </span>
             <h1 class="hero-masala-title">
-              {{ currentSlide.titleLine1 }}<br>
-              {{ currentSlide.titleLine2 }} <span class="hero-masala-accent">{{ currentSlide.titleAccent }}</span>
+              <span class="hero-title-desktop">
+                {{ currentSlide.titleLine1 }}<br>
+                {{ currentSlide.titleLine2 }} <span class="hero-masala-accent">{{ currentSlide.titleAccent }}</span>
+              </span>
+              <span class="hero-title-mobile">
+                <span
+                  v-for="(word, wIdx) in currentSlide.mobileWords"
+                  :key="wIdx"
+                  class="hero-word-row"
+                  :class="{ 'hero-masala-accent': wIdx === currentSlide.mobileWords.length - 1 }"
+                >{{ word }}</span>
+              </span>
             </h1>
             <p class="hero-masala-subtext">
               {{ currentSlide.subtextLine1 }}<br>
@@ -95,6 +107,7 @@ const heroSlides = [
     titleLine1: 'Authentic Spices.',
     titleLine2: 'Unforgettable',
     titleAccent: 'Taste.',
+    mobileWords: ['Authentic', 'Spices.', 'Unforgettable', 'Taste.'],
     subtextLine1: 'Slow-roasted, aromatic masalas & signature spice blends',
     subtextLine2: 'crafted to elevate every meal.',
     cta: 'Explore Masalas',
@@ -106,6 +119,7 @@ const heroSlides = [
     titleLine1: 'Rich Chicken Masala.',
     titleLine2: 'Crafted for',
     titleAccent: 'Perfection.',
+    mobileWords: ['Rich &', 'Bold Chicken', 'Crafted Masala.', 'Perfection.'],
     subtextLine1: 'Aromatic roasted spices & slow-ground blends made',
     subtextLine2: 'for juicy, smoky, restaurant-style chicken dishes.',
     cta: 'Shop Chicken Masala',
@@ -117,6 +131,7 @@ const heroSlides = [
     titleLine1: 'Pure Whole Spices.',
     titleLine2: 'Sealed in',
     titleAccent: 'Freshness.',
+    mobileWords: ['Pure', 'Whole Spices.', 'Sealed in', 'Freshness.'],
     subtextLine1: 'Sun-dried dehydrated powders & handpicked whole masalas',
     subtextLine2: 'for authentic aroma in every Indian kitchen.',
     cta: 'Explore All Spices',
@@ -125,6 +140,12 @@ const heroSlides = [
 
 const activeIndex = ref(0);
 const currentSlide = computed(() => heroSlides[activeIndex.value]);
+const eyebrowParts = computed(() =>
+  String(currentSlide.value?.eyebrow || '')
+    .split('•')
+    .map((s) => s.trim())
+    .filter(Boolean)
+);
 let autoplayTimer = null;
 
 function nextSlide() {
@@ -330,6 +351,10 @@ onUnmounted(pauseAutoplay);
   box-shadow: none;
 }
 
+.hero-title-mobile {
+  display: none;
+}
+
 @media (max-width: 768px) {
   .hero-action-row {
     flex-direction: column;
@@ -337,48 +362,96 @@ onUnmounted(pauseAutoplay);
     gap: 16px;
   }
 
-  /* Hide carousel arrows on mobile so they never overlap the CTA button */
-  .hero-edge-btn {
+  /* Hide carousel arrows & pagination bars on mobile so they never overlap the CTA button */
+  .hero-edge-btn,
+  .hero-pagination-bar {
     display: none;
   }
+
   .hero-banner-card--image {
-    height: 168px;
-    min-height: 168px;
-    padding: 14px 16px;
+    height: 164px;
+    min-height: 164px;
+    padding: 12px 14px;
     display: flex;
+    flex-direction: row;
     align-items: center;
+    justify-content: flex-start;
   }
 
   .hero-bg-img {
     -webkit-mask-image: none;
     mask-image: none;
-    object-position: center;
+    object-fit: cover;
+    object-position: 76% center;
   }
 
   .hero-masala-content {
-    max-width: 58%;
+    flex: 0 0 48%;
+    max-width: 48%;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    text-align: left;
+    gap: 5px;
   }
 
   .hero-masala-eyebrow {
-    font-size: 8.5px;
-    letter-spacing: 0.08em;
-    margin-bottom: 5px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    font-size: 7px;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+    margin: 0;
+    text-align: left;
+  }
+
+  .hero-eyebrow-sep {
+    display: none;
   }
 
   .hero-masala-title {
-    font-size: 18px;
-    line-height: 1.12;
-    margin-bottom: 12px;
+    font-size: 14.5px;
+    line-height: 1.08;
+    margin: 0;
+    text-align: left;
   }
 
-  /* Keep mobile hero concise: eyebrow + headline + CTA only */
+  .hero-title-desktop {
+    display: none;
+  }
+
+  .hero-title-mobile {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .hero-word-row {
+    display: block;
+  }
+
+  /* Keep mobile hero concise: eyebrow + 4-row headline + CTA only */
   .hero-masala-subtext {
     display: none;
   }
 
+  .hero-cta-group {
+    margin: 2px 0 0;
+    justify-content: flex-start;
+    width: auto;
+  }
+
   .hero-masala-btn {
-    padding: 7px 14px;
-    font-size: 11px;
+    padding: 6px 12px;
+    font-size: 10px;
+    min-height: 26px;
+    line-height: 1;
+    white-space: nowrap;
   }
 }
 </style>

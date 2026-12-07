@@ -81,3 +81,23 @@ Route::get('/search/suggest', [SearchController::class, 'suggest'])
 // sitemap follows the catalogue.
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
+
+// Fallback for hosts where the `public/storage` symlink is missing or disabled
+// (e.g. shared hosting without shell access). When the symlink exists, the web
+// server serves files directly before reaching Laravel.
+Route::get('/storage/{path}', function (string $path) {
+    if (str_contains($path, '..')) {
+        abort(404);
+    }
+
+    $base = realpath(storage_path('app/public'));
+    $full = $base !== false ? realpath($base.DIRECTORY_SEPARATOR.$path) : false;
+
+    if ($base === false || $full === false || ! str_starts_with($full, $base.DIRECTORY_SEPARATOR) || ! is_file($full)) {
+        abort(404);
+    }
+
+    return response()->file($full, [
+        'Cache-Control' => 'public, max-age=604800',
+    ]);
+})->where('path', '.*')->name('storage.fallback');

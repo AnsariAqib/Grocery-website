@@ -398,7 +398,7 @@ async function openRazorpayCheckout(paymentPayload) {
       key: paymentPayload.key_id,
       amount: paymentPayload.amount,
       currency: paymentPayload.currency || 'INR',
-      name: 'Jay Tulsi Agency & Vinayak Stores',
+      name: 'Vizora',
       description: `Order ${paymentPayload.order_number}`,
       order_id: paymentPayload.razorpay_order_id,
       prefill: {

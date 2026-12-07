@@ -56,7 +56,7 @@ class PromoPopupForm
                     FileUpload::make('image')
                         ->label('Image')
                         ->image()
-                        ->disk('public')
+                        ->disk('public_uploads')
                         ->directory('popups')
                         ->maxSize(25600)
                         ->imageEditor()

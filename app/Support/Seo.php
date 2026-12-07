@@ -4,7 +4,6 @@ namespace App\Support;
 
 use App\Models\Setting;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * The head every crawler reads.
@@ -131,25 +130,27 @@ class Seo
 
         if (str_starts_with($path, '/storage/')) {
             $rel = substr($path, strlen('/storage/'));
-            if (is_file(public_path('assets/'.$rel))) {
-                return url('/assets/'.$rel);
-            }
+
+            return is_file(public_path('assets/'.$rel))
+                ? asset('assets/'.$rel)
+                : asset('uploads/'.$rel);
         }
 
         if (str_starts_with($path, '/')) {
-            return url($path);
-        }
-
-        if (str_starts_with($path, 'assets/')) {
-            return asset($path);
+            return asset(ltrim($path, '/'));
         }
 
         $trimmed = ltrim($path, '/');
+
+        if (str_starts_with($trimmed, 'assets/') || str_starts_with($trimmed, 'uploads/')) {
+            return asset($trimmed);
+        }
+
         if (is_file(public_path('assets/'.$trimmed))) {
             return asset('assets/'.$trimmed);
         }
 
-        return Storage::disk('public')->url($path);
+        return asset('uploads/'.$trimmed);
     }
 
     /**

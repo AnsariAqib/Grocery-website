@@ -53,7 +53,7 @@ class GalleryImageForm
                     FileUpload::make('image')
                         ->label(fn (Get $get) => $get('media_type') === GalleryImage::TYPE_VIDEO ? 'Cover image (optional)' : 'Photo')
                         ->image()
-                        ->disk('public')
+                        ->disk('public_uploads')
                         ->directory('gallery')
                         ->maxSize(25600)
                         ->imageEditor()

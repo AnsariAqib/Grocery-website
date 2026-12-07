@@ -7,7 +7,6 @@ use App\Models\Subcategory;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Livewire\WithFileUploads;
 
@@ -59,7 +58,7 @@ class HomeCategoriesPage extends Page
                 'id' => $cat->id,
                 'name' => $cat->name,
                 'slug' => $cat->slug,
-                'image' => $cat->image_url ?: '/assets/cat-1.jpg',
+                'image' => $cat->image_url ?: asset('assets/cat-1.jpg'),
                 'is_featured' => (bool) $cat->is_featured,
                 'is_active' => (bool) $cat->is_active,
                 'subcategories' => $cat->subcategories->pluck('name')->values()->all(),
@@ -89,7 +88,7 @@ class HomeCategoriesPage extends Page
             ->map(fn (Category $cat) => [
                 'id' => $cat->id,
                 'name' => $cat->name,
-                'image' => $cat->image_url ?: '/assets/cat-1.jpg',
+                'image' => $cat->image_url ?: asset('assets/cat-1.jpg'),
                 'subcategories' => $cat->subcategories->pluck('name')->values()->all(),
             ])
             ->all();
@@ -107,7 +106,7 @@ class HomeCategoriesPage extends Page
         $this->subcategoryList = $cat->subcategories->pluck('name')->values()->all();
         $this->isFeatured = (bool) $cat->is_featured;
         $this->isActive = (bool) $cat->is_active;
-        $this->imageUrl = $cat->image_url ?: '/assets/cat-1.jpg';
+        $this->imageUrl = $cat->image_url ?: asset('assets/cat-1.jpg');
         $this->photo = null;
     }
 
@@ -218,7 +217,7 @@ class HomeCategoriesPage extends Page
         $this->subcategoryList = [];
         $this->isFeatured = true;
         $this->isActive = true;
-        $this->imageUrl = '/assets/cat-1.jpg';
+        $this->imageUrl = asset('assets/cat-1.jpg');
         $this->photo = null;
         $this->modalOpen = true;
     }
@@ -236,7 +235,7 @@ class HomeCategoriesPage extends Page
         $this->subcategoryList = $cat->subcategories->pluck('name')->values()->all();
         $this->isFeatured = (bool) $cat->is_featured;
         $this->isActive = (bool) $cat->is_active;
-        $this->imageUrl = $cat->image_url ?: '/assets/cat-1.jpg';
+        $this->imageUrl = $cat->image_url ?: asset('assets/cat-1.jpg');
         $this->photo = null;
         $this->modalOpen = true;
     }
@@ -255,16 +254,9 @@ class HomeCategoriesPage extends Page
 
         $imagePath = null;
         if ($this->photo) {
-            $dir = public_path('assets/categories');
-            File::ensureDirectoryExists($dir);
             $ext = strtolower($this->photo->getClientOriginalExtension() ?: 'jpg');
             $filename = 'home-cat-'.Str::random(10).'.'.$ext;
-            $stored = $this->photo->storeAs('categories', $filename, 'public');
-            $src = storage_path('app/public/'.$stored);
-            if (is_file($src)) {
-                File::copy($src, $dir.'/'.$filename);
-            }
-            $imagePath = '/assets/categories/'.$filename;
+            $imagePath = $this->photo->storeAs('categories', $filename, 'public_uploads');
         }
 
         $cleanName = trim($this->name);
@@ -305,7 +297,7 @@ class HomeCategoriesPage extends Page
                 'icon' => 'fa-basket-shopping',
                 'icon_color' => '#3F9C1E',
                 'home_label' => $cleanName,
-                'image' => $imagePath ?: '/assets/cat-1.jpg',
+                'image' => $imagePath ?: asset('assets/cat-1.jpg'),
                 'sort_order' => $maxOrder + 1,
                 'is_active' => $this->isActive,
                 'is_featured' => $this->isFeatured,

@@ -6,7 +6,6 @@ use App\Models\Setting;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Livewire\WithFileUploads;
 
@@ -154,7 +153,7 @@ class HomeOffersPage extends Page
                 'subtitle' => (string) ($card['subtitle'] ?? ''),
                 'buttonText' => trim((string) ($card['buttonText'] ?? '')) ?: 'Shop Now',
                 'href' => trim((string) ($card['href'] ?? '')) ?: '/products',
-                'image' => (string) ($card['image'] ?? '/assets/fruits and veggies.png'),
+                'image' => self::resolveOfferImage($card['image'] ?? null),
                 'bg' => $palette['bg'],
             ];
         }
@@ -234,7 +233,7 @@ class HomeOffersPage extends Page
         $this->subtitle = '';
         $this->buttonText = 'Shop Now';
         $this->href = '/products';
-        $this->imageUrl = '/assets/fruits and veggies.png';
+        $this->imageUrl = asset('assets/fruits and veggies.png');
         $this->photo = null;
         $this->modalOpen = true;
     }
@@ -253,7 +252,7 @@ class HomeOffersPage extends Page
         $this->subtitle = (string) ($found['subtitle'] ?? '');
         $this->buttonText = trim((string) ($found['buttonText'] ?? '')) ?: 'Shop Now';
         $this->href = (string) ($found['href'] ?? '/products');
-        $this->imageUrl = (string) ($found['image'] ?? '/assets/fruits and veggies.png');
+        $this->imageUrl = self::resolveOfferImage($found['image'] ?? null);
         $this->photo = null;
         $this->modalOpen = true;
     }
@@ -269,18 +268,12 @@ class HomeOffersPage extends Page
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
-        $image = $this->imageUrl ?: '/assets/fruits and veggies.png';
+        $image = $this->imageUrl ?: asset('assets/fruits and veggies.png');
         if ($this->photo) {
-            $dir = public_path('assets/offers');
-            File::ensureDirectoryExists($dir);
             $ext = strtolower($this->photo->getClientOriginalExtension() ?: 'jpg');
             $filename = 'offer-'.Str::random(10).'.'.$ext;
-            $stored = $this->photo->storeAs('offers', $filename, 'public');
-            $src = storage_path('app/public/'.$stored);
-            if (is_file($src)) {
-                File::copy($src, $dir.'/'.$filename);
-            }
-            $image = '/assets/offers/'.$filename;
+            $stored = $this->photo->storeAs('offers', $filename, 'public_uploads');
+            $image = 'uploads/'.$stored;
         }
 
         $cleanButtonText = trim($this->buttonText) !== '' ? trim($this->buttonText) : 'Shop Now';
@@ -387,5 +380,38 @@ class HomeOffersPage extends Page
                 'sort_order' => 2,
             ],
         );
+    }
+
+    private static function resolveOfferImage(?string $path): string
+    {
+        $path = trim((string) $path);
+
+        if ($path === '') {
+            return asset('assets/fruits and veggies.png');
+        }
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $path;
+        }
+
+        if (str_starts_with($path, '/storage/')) {
+            $rel = substr($path, strlen('/storage/'));
+
+            return is_file(public_path('assets/'.$rel))
+                ? asset('assets/'.$rel)
+                : asset('uploads/'.$rel);
+        }
+
+        $trimmed = ltrim($path, '/');
+
+        if (str_starts_with($trimmed, 'assets/') || str_starts_with($trimmed, 'uploads/')) {
+            return asset($trimmed);
+        }
+
+        if (is_file(public_path('assets/'.$trimmed))) {
+            return asset('assets/'.$trimmed);
+        }
+
+        return asset('uploads/'.$trimmed);
     }
 }

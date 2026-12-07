@@ -71,7 +71,7 @@ class ProductImageUploadPage extends Page
                     ->image()
                     ->multiple()
                     ->panelLayout('grid')
-                    ->disk('public')
+                    ->disk('public_uploads')
                     ->directory(ProductImageLibrary::DIRECTORY)
                     ->maxSize(25600)
                     // Photos are matched to the sheet by name, so the name the
@@ -107,7 +107,7 @@ class ProductImageUploadPage extends Page
         $saved = 0;
 
         foreach ($paths as $path) {
-            $saved += $compressor->compressFile($path);
+            $saved += $compressor->compressFile($path, 'public_uploads');
         }
 
         $this->lastBatch = count($paths);

@@ -12,7 +12,6 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
-use Illuminate\Support\Facades\File;
 
 /**
  * Admin page under "Home Page" to manage the storefront Brand Logo
@@ -78,7 +77,7 @@ class LogoAnnouncementPage extends Page
                         FileUpload::make('brand_logo')
                             ->label('Logo Image (Optional)')
                             ->image()
-                            ->disk('public')
+                            ->disk('public_uploads')
                             ->directory('branding')
                             ->helperText('Recommended: transparent PNG or JPG.'),
 
@@ -120,15 +119,6 @@ class LogoAnnouncementPage extends Page
         $state = $this->form->getState();
 
         $logoPath = $state['brand_logo'] ?? null;
-        if (is_string($logoPath) && $logoPath !== '') {
-            $source = storage_path('app/public/'.ltrim($logoPath, '/'));
-            $destDir = public_path('assets/branding');
-            $dest = public_path('assets/'.ltrim($logoPath, '/'));
-            if (is_file($source)) {
-                File::ensureDirectoryExists($destDir);
-                File::copy($source, $dest);
-            }
-        }
 
         $entries = [
             'brand_name' => [(string) ($state['brand_name'] ?? 'VIZORA'), 'text', 'Brand Name', 1],

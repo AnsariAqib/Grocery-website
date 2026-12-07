@@ -229,12 +229,23 @@ class HandleInertiaRequests extends Middleware
         if ($path === '') {
             return null;
         }
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $path;
+        }
         $rel = ltrim($path, '/');
+        if (str_starts_with($rel, 'storage/')) {
+            $rel = substr($rel, strlen('storage/'));
+        }
         if (is_file(public_path('assets/'.$rel))) {
-            return '/assets/'.$rel.'?v='.filemtime(public_path('assets/'.$rel));
+            return asset('assets/'.$rel).'?v='.filemtime(public_path('assets/'.$rel));
         }
 
-        return '/storage/'.$rel;
+        $uploadRel = str_starts_with($rel, 'uploads/') ? substr($rel, strlen('uploads/')) : $rel;
+        if (is_file(public_path('uploads/'.$uploadRel))) {
+            return asset('uploads/'.$uploadRel).'?v='.filemtime(public_path('uploads/'.$uploadRel));
+        }
+
+        return asset('uploads/'.$uploadRel);
     }
 
     private function whatsappUrl(array $settings): ?string

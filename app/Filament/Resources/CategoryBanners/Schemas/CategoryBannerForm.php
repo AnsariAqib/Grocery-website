@@ -20,7 +20,7 @@ class CategoryBannerForm
                     FileUpload::make('background_image')
                         ->label('Banner Background Image')
                         ->image()
-                        ->disk('public')
+                        ->disk('public_uploads')
                         ->directory('category-banners')
                         ->maxSize(25600)
                         ->imageEditor()

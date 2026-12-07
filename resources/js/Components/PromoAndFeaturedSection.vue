@@ -521,9 +521,9 @@ const defaultProductSections = [
     items: [
       { id: 'n1', name: 'Cold-Pressed Mustard Oil', unit: '1 L', rating: '4.8', reviews: '312', price: 215, oldPrice: 260, off: '17% OFF', image: '/assets/new-1.jpg' },
       { id: 'n2', name: 'Raw Forest Honey', unit: '500 g', rating: '4.9', reviews: '428', price: 349, oldPrice: 420, off: '17% OFF', image: '/assets/new-2.jpg' },
-      { id: 'n3', name: 'Organic Brown Chana', unit: '1 kg', rating: '4.6', reviews: '245', price: 115, oldPrice: 140, off: '18% OFF', image: '/storage/products/6.jpg' },
+      { id: 'n3', name: 'Organic Brown Chana', unit: '1 kg', rating: '4.6', reviews: '245', price: 115, oldPrice: 140, off: '18% OFF', image: '/uploads/products/6.jpg' },
       { id: 'n4', name: 'A2 Cow Ghee', unit: '500 ml', rating: '4.9', reviews: '519', price: 599, oldPrice: 720, off: '17% OFF', image: '/assets/cat-3.jpg' },
-      { id: 'n5', name: 'Himalayan Pink Salt', unit: '1 kg', rating: '4.7', reviews: '384', price: 89, oldPrice: 115, off: '23% OFF', image: '/storage/products/8.jpg' },
+      { id: 'n5', name: 'Himalayan Pink Salt', unit: '1 kg', rating: '4.7', reviews: '384', price: 89, oldPrice: 115, off: '23% OFF', image: '/uploads/products/8.jpg' },
     ],
   },
   {

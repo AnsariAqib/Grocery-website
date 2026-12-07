@@ -58,7 +58,7 @@ class UploadDebug
      * Everything needed to tell "the file was never written" apart from "the
      * file is on disk but /storage does not point at it".
      */
-    public static function inspect(string $path, string $disk = 'public'): array
+    public static function inspect(string $path, string $disk = 'public_uploads'): array
     {
         $storage = Storage::disk($disk);
         $full = $storage->path($path);

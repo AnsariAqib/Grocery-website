@@ -29,8 +29,8 @@ return [
 
         'public' => [
             'driver' => 'local',
-            'root' => storage_path('app/public'),
-            'url' => rtrim((string) env('ASSET_URL'), '/').'/storage',
+            'root' => public_path('uploads'),
+            'url' => rtrim((string) env('ASSET_URL'), '/').'/uploads',
             'visibility' => 'public',
             'throw' => false,
             'report' => false,

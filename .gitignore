@@ -26,6 +26,7 @@
 # as long as the admin is on the page. Neither is content.
 /storage/app/imports
 /storage/app/public/livewire-tmp
+/public/uploads/livewire-tmp
 /storage/*.key
 /storage/pail
 /vendor

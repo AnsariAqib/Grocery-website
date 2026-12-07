@@ -23,12 +23,21 @@ class CatalogueController extends Controller
 
         abort_if($catalogue === null, 404);
 
-        // Static paths ("/assets/…") and remote URLs are served as-is.
-        if (str_starts_with($catalogue->file, '/') || str_starts_with($catalogue->file, 'http')) {
+        // Remote URLs are served as-is.
+        if (str_starts_with($catalogue->file, 'http://') || str_starts_with($catalogue->file, 'https://')) {
             return redirect()->away($catalogue->file_url);
         }
 
-        $disk = Storage::disk('public');
+        // Static paths ("/assets/…", "/uploads/…") live directly under public/.
+        if (str_starts_with($catalogue->file, '/')) {
+            $fullPath = public_path(ltrim($catalogue->file, '/'));
+
+            abort_unless(is_file($fullPath), 404);
+
+            return response()->download($fullPath, $catalogue->download_name);
+        }
+
+        $disk = Storage::disk('public_uploads');
 
         abort_unless($disk->exists($catalogue->file), 404);
 

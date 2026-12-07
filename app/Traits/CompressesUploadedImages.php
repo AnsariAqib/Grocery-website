@@ -26,7 +26,7 @@ trait CompressesUploadedImages
     {
         static::saved(function ($model) {
             $columns = $model->compressibleImages ?? ['image'];
-            $disk = $model->compressibleDisk ?? 'public';
+            $disk = $model->compressibleDisk ?? 'public_uploads';
 
             $compressor = app(ImageCompressor::class);
 

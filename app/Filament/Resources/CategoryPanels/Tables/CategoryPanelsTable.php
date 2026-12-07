@@ -15,7 +15,7 @@ class CategoryPanelsTable
         return $table
             ->columns([
                 ImageColumn::make('art_image')
-                    ->disk('public')
+                    ->disk('public_uploads')
                     ->label('')
                     ->size(52),
 

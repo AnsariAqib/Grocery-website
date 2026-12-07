@@ -45,7 +45,7 @@ class HeroSlideForm
                     FileUpload::make('image')
                         ->label('Background image')
                         ->image()
-                        ->disk('public')
+                        ->disk('public_uploads')
                         ->directory('hero')
                         ->maxSize(25600)
                         ->imageEditor()

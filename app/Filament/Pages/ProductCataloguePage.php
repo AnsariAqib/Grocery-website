@@ -299,7 +299,7 @@ class ProductCataloguePage extends Page
 
         $path = 'catalogues/'.$filename;
 
-        Storage::disk('public')->put($path, $contents);
+        Storage::disk('public_uploads')->put($path, $contents);
 
         $catalogue = Catalogue::where('type', $type)->orderBy('sort_order')->first() ?? new Catalogue(['type' => $type]);
 

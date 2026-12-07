@@ -50,7 +50,7 @@ class CategoryPanelForm
                     FileUpload::make('art_image')
                         ->label('Cut-out artwork')
                         ->image()
-                        ->disk('public')
+                        ->disk('public_uploads')
                         ->directory('panels')
                         ->acceptedFileTypes(['image/png'])
                         ->maxSize(25600)

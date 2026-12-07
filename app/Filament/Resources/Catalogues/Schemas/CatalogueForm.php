@@ -48,7 +48,7 @@ class CatalogueForm
                 ->schema([
                     FileUpload::make('file')
                         ->label('Catalogue PDF')
-                        ->disk('public')
+                        ->disk('public_uploads')
                         ->directory('catalogues')
                         ->acceptedFileTypes(['application/pdf'])
                         ->maxSize(51200)

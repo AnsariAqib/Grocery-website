@@ -19,7 +19,7 @@ class StoresTable
         return $table
             ->columns([
                 ImageColumn::make('image')
-                    ->disk('public')
+                    ->disk('public_uploads')
                     ->label('')
                     ->size(48),
 

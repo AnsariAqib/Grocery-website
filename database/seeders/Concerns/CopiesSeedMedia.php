@@ -28,7 +28,7 @@ trait CopiesSeedMedia
 
         $target = $directory.'/'.$this->normaliseFilename($source);
 
-        if (Storage::disk('public')->exists($target)) {
+        if (Storage::disk('public_uploads')->exists($target)) {
             return $target;
         }
 
@@ -43,7 +43,7 @@ trait CopiesSeedMedia
             return $source;
         }
 
-        Storage::disk('public')->put($target, $contents);
+        Storage::disk('public_uploads')->put($target, $contents);
 
         return $target;
     }

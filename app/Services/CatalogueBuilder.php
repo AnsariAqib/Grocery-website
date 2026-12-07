@@ -229,9 +229,15 @@ class CatalogueBuilder
             return null;
         }
 
-        $file = str_starts_with($path, '/')
-            ? public_path(ltrim($path, '/'))
-            : Storage::disk('public')->path($path);
+        $trimmed = ltrim($path, '/');
+
+        if (str_starts_with($path, '/') || str_starts_with($trimmed, 'assets/') || str_starts_with($trimmed, 'uploads/')) {
+            $file = public_path($trimmed);
+        } elseif (is_file(public_path('assets/'.$trimmed))) {
+            $file = public_path('assets/'.$trimmed);
+        } else {
+            $file = Storage::disk('public_uploads')->path($trimmed);
+        }
 
         if (! is_file($file)) {
             return null;

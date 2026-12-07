@@ -15,7 +15,7 @@ use Intervention\Image\ImageManager;
 class ImageCompressor
 {
     /**
-     * Directories inside storage/app/public that hold uploaded images.
+     * Directories inside public/uploads that hold uploaded images.
      */
     private const UPLOAD_DIRS = [
         'hero',
@@ -30,6 +30,9 @@ class ImageCompressor
         'leaders',
         'category-banners',
         'popups',
+        'gallery',
+        'branding',
+        'offers',
     ];
 
     /**
@@ -47,7 +50,7 @@ class ImageCompressor
      *
      * @return int Bytes saved (0 if skipped / not compressible).
      */
-    public function compressFile(string $path, string $disk = 'public'): int
+    public function compressFile(string $path, string $disk = 'public_uploads'): int
     {
         if (! $this->isEnabled()) {
             return 0;
@@ -148,7 +151,7 @@ class ImageCompressor
             return $stats;
         }
 
-        $storage = Storage::disk('public');
+        $storage = Storage::disk('public_uploads');
 
         foreach (self::UPLOAD_DIRS as $dir) {
             if (! $storage->exists($dir)) {
@@ -158,7 +161,7 @@ class ImageCompressor
             $files = $storage->files($dir);
 
             foreach ($files as $file) {
-                $saved = $this->compressFile($file);
+                $saved = $this->compressFile($file, 'public_uploads');
 
                 if ($saved > 0) {
                     $stats['compressed']++;

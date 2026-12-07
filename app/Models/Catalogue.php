@@ -82,7 +82,7 @@ class Catalogue extends Model
             return null;
         }
 
-        $disk = Storage::disk('public');
+        $disk = Storage::disk('public_uploads');
 
         return $disk->exists($this->file) ? $disk->size($this->file) : null;
     }

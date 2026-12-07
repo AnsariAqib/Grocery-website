@@ -26,7 +26,7 @@ class ProductsTable
         return $table
             ->columns([
                 ImageColumn::make('image')
-                    ->disk('public')
+                    ->disk('public_uploads')
                     ->label('')
                     ->size(44),
 

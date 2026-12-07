@@ -9,7 +9,6 @@ use App\Models\PaymentSetting;
 use App\Models\Product;
 use App\Models\Subcategory;
 use App\Models\User;
-use App\Services\PaymentEncryptionService;
 use App\Services\RazorpayService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -51,12 +50,10 @@ class RazorpayPaymentTest extends TestCase
 
     private function seedRazorpaySettings(bool $active = true): PaymentSetting
     {
-        $encryption = app(PaymentEncryptionService::class);
-
         return PaymentSetting::create([
             'provider' => PaymentSetting::PROVIDER_RAZORPAY,
             'key_id' => self::TEST_KEY_ID,
-            'key_secret_encrypted' => $encryption->encrypt(self::TEST_SECRET),
+            'key_secret_encrypted' => self::TEST_SECRET,
             'key_secret_last4' => substr(self::TEST_SECRET, -4),
             'mode' => PaymentSetting::MODE_TEST,
             'is_active' => $active,

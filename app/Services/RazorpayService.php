@@ -16,10 +16,6 @@ class RazorpayService
 {
     private const BASE_URL = 'https://api.razorpay.com/v1';
 
-    public function __construct(
-        private readonly PaymentEncryptionService $encryption
-    ) {}
-
     public function getSettings(): ?PaymentSetting
     {
         return PaymentSetting::query()
@@ -65,7 +61,7 @@ class RazorpayService
         $secret = trim((string) $overrideSecret);
 
         if ($secret === '' && $settings?->hasSecret()) {
-            $secret = $this->encryption->decrypt((string) $settings->key_secret_encrypted);
+            $secret = (string) $settings->key_secret_encrypted;
         }
 
         if ($keyId === '' || $secret === '') {
@@ -433,7 +429,7 @@ class RazorpayService
             throw new RuntimeException('Razorpay API credentials are not configured.');
         }
 
-        $secret = $this->encryption->decrypt((string) $settings->key_secret_encrypted);
+        $secret = (string) $settings->key_secret_encrypted;
 
         return [(string) $settings->key_id, $secret];
     }

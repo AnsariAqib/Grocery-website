@@ -4,7 +4,6 @@ namespace App\Filament\Pages;
 
 use App\Models\PaymentSetting;
 use App\Models\PaymentSettingAuditLog;
-use App\Services\PaymentEncryptionService;
 use App\Services\RazorpayService;
 use BackedEnum;
 use Filament\Forms\Components\Select;
@@ -73,7 +72,7 @@ class PaymentGatewaySettingsPage extends Page
         return $schema
             ->components([
                 Section::make('Razorpay Configuration')
-                    ->description('Manage Razorpay API keys and gateway mode. Key Secret is AES-256 encrypted before storing in the database.')
+                    ->description('Manage Razorpay API keys and gateway mode.')
                     ->columnSpanFull()
                     ->schema([
                         TextInput::make('key_id')
@@ -90,7 +89,7 @@ class PaymentGatewaySettingsPage extends Page
                             ->placeholder($hasSecret ? 'Leave blank to keep existing secret' : 'Enter Razorpay Key Secret')
                             ->helperText($hasSecret
                                 ? "Current saved secret: {$masked}. Leave blank to keep it unchanged."
-                                : 'Encrypted with AES-256-GCM before saving. Never shown again after saving.'),
+                                : 'Never shown again in the admin panel after saving.'),
 
                         Select::make('mode')
                             ->label('Gateway Mode')
@@ -111,7 +110,7 @@ class PaymentGatewaySettingsPage extends Page
             ->statePath('data');
     }
 
-    public function save(RazorpayService $razorpay, PaymentEncryptionService $encryption): void
+    public function save(RazorpayService $razorpay): void
     {
         $state = $this->form->getState();
 
@@ -171,17 +170,7 @@ class PaymentGatewaySettingsPage extends Page
 
         $secretUpdated = false;
         if ($newSecret !== '') {
-            try {
-                $payload['key_secret_encrypted'] = $encryption->encrypt($newSecret);
-            } catch (\RuntimeException $e) {
-                Notification::make()
-                    ->danger()
-                    ->title('Encryption Key Missing')
-                    ->body($e->getMessage() . ' Please add PAYMENT_ENCRYPTION_KEY to your server .env file and run php artisan config:clear.')
-                    ->send();
-
-                return;
-            }
+            $payload['key_secret_encrypted'] = $newSecret;
             $payload['key_secret_last4'] = substr($newSecret, -4);
             $secretUpdated = true;
         }
@@ -222,7 +211,7 @@ class PaymentGatewaySettingsPage extends Page
             ->success()
             ->title('Payment Gateway Settings Saved')
             ->body($secretUpdated
-                ? 'Razorpay settings and encrypted Key Secret updated successfully.'
+                ? 'Razorpay settings and Key Secret updated successfully.'
                 : 'Razorpay settings updated (existing Key Secret preserved).')
             ->send();
     }

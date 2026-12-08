@@ -1,77 +1,126 @@
 <template>
   <div>
-    <!-- 1. Promotional Offer & Sale Cards -->
-    <section v-if="offersEnabled && visibleOffers.length" class="fl-offers-section">
+    <!-- 1. Promotional Offer & Sale Dual-Wheel Section -->
+    <section
+      v-if="offersEnabled && visibleOffers.length"
+      ref="offersSectionRef"
+      class="fl-offers-section"
+      @mouseenter="offersPaused = true"
+      @mouseleave="offersPaused = false"
+      @touchstart.passive="offersPaused = true"
+      @touchend.passive="offersPaused = false"
+      @touchcancel.passive="offersPaused = false"
+    >
       <div class="container">
         <div
-          v-if="isOfferMarquee"
-          class="fl-offers-marquee"
-          :class="{ 'is-paused': offersPaused }"
-          @touchstart.passive="offersPaused = true"
-          @touchend.passive="offersPaused = false"
-          @touchcancel.passive="offersPaused = false"
+          class="fl-wheel-stage"
+          :class="[`is-theme-${currentOfferTheme}`, { 'is-paused': offersPaused }]"
+          :style="{ background: currentOffer.bg }"
         >
-          <div
-            class="fl-offers-track"
-            :style="{ '--marquee-duration': `${Math.max(18, visibleOffers.length * 5)}s` }"
-          >
-            <div
-              v-for="(offer, oIdx) in marqueeOffers"
-              :key="(offer.id || offer.title) + '-m-' + oIdx"
-              class="fl-offer-card is-marquee-card"
-              :style="{ background: offer.bg }"
+          <!-- Ambient glow -->
+          <div class="fl-wheel-glow"></div>
+
+          <!-- Theme-matched falling particles (start only once section is in view) -->
+          <div v-if="offersInView" class="fl-wheel-particles" aria-hidden="true">
+            <span
+              v-for="p in fallingParticles"
+              :key="`${currentOfferTheme}-${p.id}`"
+              class="fl-wheel-particle"
+              :style="{
+                left: p.left,
+                animationDelay: p.delay,
+                animationDuration: p.duration,
+                '--sway': p.sway,
+                '--p-scale': p.scale,
+              }"
             >
-              <div class="fl-offer-copy">
-                <span v-if="offer.badge" class="fl-offer-badge">
-                  <i class="fa-solid" :class="offer.icon" :style="{ color: offer.iconColor }"></i>
-                  {{ offer.badge }}
-                </span>
-                <h2 class="fl-offer-title">{{ offer.title }}</h2>
-                <p v-if="offer.subtitle" class="fl-offer-sub">{{ offer.subtitle }}</p>
-                <Link :href="offer.href" class="fl-offer-btn">
-                  {{ offer.buttonText }} <i class="fa-solid fa-arrow-right"></i>
-                </Link>
-              </div>
-              <div class="fl-offer-art">
-                <img :src="offer.image" :alt="offer.title" loading="lazy">
-              </div>
+              <!-- Snow -->
+              <svg v-if="currentOfferTheme === 'snow'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07" />
+                <path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5M4.5 9.5L7 12l-2.5 2.5M19.5 9.5L17 12l2.5 2.5" stroke-width="1.6" />
+              </svg>
+              <!-- Leaf (Patti) -->
+              <svg v-else-if="currentOfferTheme === 'leaf'" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M19.5 3.5c-6.5.5-11.5 3.5-14 9-1.1 2.4-1.3 5.1-.5 7.5 2.4.8 5.1.6 7.5-.5 5.5-2.5 8.5-7.5 9-14 .1-1.1-.9-2.1-2-2zm-3.8 5.2c-2.6 2.2-5 5-7 8.1-.4.6-1.3.2-1-.5 1.9-3.4 4.5-6.4 7.4-8.7.6-.5 1.2.5.6 1.1z" />
+              </svg>
+              <!-- Chili (Mirch) -->
+              <svg v-else viewBox="0 0 24 24" fill="none">
+                <path d="M15.5 3.5c.8-.9 2.2-1.1 3-.4.4.4.5 1 .2 1.5-.6.9-1.6 1.3-2.5 1.1" stroke="#2F7D20" stroke-width="2" stroke-linecap="round" />
+                <path d="M15.6 5.6c-1.3-.3-2.9.5-3.7 1.9-1.5 2.7-2.6 6.2-5.4 9.5-1.1 1.3-2.2 2.4-1.5 3.2.7.8 2.4.3 4.3-.7 4.3-2.3 7.5-6.7 8.4-10.7.4-1.6-.6-2.9-2.1-3.2z" fill="#DC2626" />
+                <path d="M14.3 8.2c-.6 1.8-1.5 3.8-2.9 5.6" stroke="#FCA5A5" stroke-width="1.3" stroke-linecap="round" opacity="0.7" />
+              </svg>
+            </span>
+          </div>
+
+          <!-- Left Side -> Clean Offer Text (no left plate) -->
+          <div class="fl-wheel-side fl-wheel-side--left">
+
+            <div class="fl-wheel-content fl-wheel-content--left">
+              <Transition name="fl-wheel-text" mode="out-in">
+                <div
+                  :key="'text-' + (currentOffer.id || currentOffer.title) + '-' + activeOfferIdx"
+                  class="fl-wheel-text-inner"
+                >
+                  <h2 class="fl-offer-title">
+                    {{ currentOffer.title }}
+                  </h2>
+                  <p
+                    v-if="currentOffer.subtitle"
+                    class="fl-offer-sub"
+                  >
+                    {{ currentOffer.subtitle }}
+                  </p>
+                  <Link
+                    :href="currentOffer.href"
+                    class="fl-offer-btn"
+                  >
+                    {{ currentOffer.buttonText }} <i class="fa-solid fa-arrow-right"></i>
+                  </Link>
+                </div>
+              </Transition>
             </div>
           </div>
-        </div>
 
-        <div
-          v-else
-          class="fl-offers-grid"
-          :class="`is-count-${visibleOffers.length}`"
-          :style="{ '--offers-cols': visibleOffers.length }"
-        >
-          <div
-            v-for="(offer, oIdx) in visibleOffers"
-            :key="(offer.id || offer.title) + oIdx"
-            class="fl-offer-card"
-            :style="{ background: offer.bg }"
-          >
-            <div class="fl-offer-copy">
-              <span
-                v-if="offer.badge"
-                class="fl-offer-badge"
-                :style="{ background: offer.badgeBg, color: offer.badgeColor }"
+          <!-- Bottom Wheel Progress Bars -->
+          <div v-if="visibleOffers.length > 1" class="fl-wheel-center">
+            <div class="fl-wheel-dots" role="tablist" aria-label="Offer slides">
+              <button
+                v-for="(offer, oIdx) in visibleOffers"
+                :key="'dot-' + (offer.id || offer.title) + '-' + oIdx"
+                type="button"
+                class="fl-wheel-nav-dot"
+                :class="{ 'is-active': oIdx === activeOfferIdx }"
+                :aria-label="`Show offer ${oIdx + 1}: ${offer.title}`"
+                @click="selectOffer(oIdx)"
               >
-                <i class="fa-solid" :class="offer.icon" :style="{ color: offer.iconColor }"></i>
-                {{ offer.badge }}
-              </span>
-              <h2 class="fl-offer-title" :style="{ color: offer.titleColor }">{{ offer.title }}</h2>
-              <p v-if="offer.subtitle" class="fl-offer-sub" :style="{ color: offer.subColor }">{{ offer.subtitle }}</p>
-              <Link
-                :href="offer.href"
-                class="fl-offer-btn"
-                :style="{ backgroundColor: offer.btnBg, color: offer.btnColor }"
-              >
-                {{ offer.buttonText }} <i class="fa-solid fa-arrow-right"></i>
-              </Link>
+                <span
+                  v-if="oIdx === activeOfferIdx && !offersPaused"
+                  :key="'prog-' + activeOfferIdx"
+                  class="fl-wheel-nav-progress"
+                ></span>
+              </button>
             </div>
-            <div class="fl-offer-art">
-              <img :src="offer.image" :alt="offer.title" loading="lazy">
+          </div>
+
+          <!-- Right Circle (Left half visible) -> Offer Image -->
+          <div class="fl-wheel-side fl-wheel-side--right">
+            <div
+              class="fl-wheel-disc fl-wheel-disc--right"
+              :style="{ transform: `translateY(-50%) rotate(${-wheelAngle}deg)` }"
+            >
+              <span class="fl-wheel-ring"></span>
+              <span class="fl-wheel-ticks"></span>
+            </div>
+
+            <div class="fl-wheel-content fl-wheel-content--right">
+              <Transition name="fl-wheel-art">
+                <div
+                  :key="'art-' + (currentOffer.id || currentOffer.title) + '-' + activeOfferIdx"
+                  class="fl-wheel-art-frame"
+                >
+                  <img :src="currentOffer.image" :alt="currentOffer.title" loading="lazy">
+                </div>
+              </Transition>
             </div>
           </div>
         </div>
@@ -180,17 +229,21 @@
                 <img v-else :src="reel.image" :alt="reel.title" class="fl-mandi-video" loading="lazy">
               </template>
 
-              <video
-                v-else
-                :ref="(el) => setReelVideoRef(idx, el)"
-                :src="reel.video || undefined"
-                :poster="reel.image"
-                muted
-                loop
-                playsinline
-                preload="metadata"
-                class="fl-mandi-video"
-              ></video>
+              <template v-else>
+                <video
+                  v-if="playingReelIdx === idx && reel.video"
+                  :ref="(el) => setReelVideoRef(idx, el)"
+                  :src="reel.video"
+                  :poster="reel.image"
+                  autoplay
+                  muted
+                  loop
+                  playsinline
+                  preload="none"
+                  class="fl-mandi-video"
+                ></video>
+                <img v-else :src="reel.image" :alt="reel.title" class="fl-mandi-video" loading="lazy">
+              </template>
 
               <div class="fl-mandi-caption">
                 <span>{{ reel.title }}</span>
@@ -314,7 +367,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, nextTick, onMounted, onBeforeUnmount, watch } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { useCart } from '@/composables/useCart';
 
@@ -362,10 +415,12 @@ function setReelVideoRef(idx, el) {
 
 function playReel(idx) {
   playingReelIdx.value = idx;
-  const video = reelVideoRefs.value[idx];
-  if (video && video.getAttribute('src')) {
-    video.play().catch(() => {});
-  }
+  nextTick(() => {
+    const video = reelVideoRefs.value[idx];
+    if (video && video.getAttribute('src')) {
+      video.play().catch(() => {});
+    }
+  });
 }
 
 function pauseReel(idx) {
@@ -384,10 +439,20 @@ function handleReelClick(idx, reel) {
     activeEmbedIdx.value = activeEmbedIdx.value === idx ? null : idx;
     return;
   }
+  if (!reel.video) return;
+  if (playingReelIdx.value !== idx) {
+    playingReelIdx.value = idx;
+    nextTick(() => {
+      const video = reelVideoRefs.value[idx];
+      if (video) {
+        video.play().catch(() => {});
+      }
+    });
+    return;
+  }
   const video = reelVideoRefs.value[idx];
-  if (video && video.getAttribute('src')) {
+  if (video) {
     if (video.paused) {
-      playingReelIdx.value = idx;
       video.play().catch(() => {});
     } else {
       video.muted = !video.muted;
@@ -451,21 +516,42 @@ const offerPalettes = [
     bg: 'linear-gradient(135deg, #E8F5DF 0%, #D4ECC4 100%)',
     icon: 'fa-leaf',
     iconColor: '#3F9C1E',
+    theme: 'leaf',
   },
   {
     bg: 'linear-gradient(135deg, #FDF4E1 0%, #F9E6BF 100%)',
     icon: 'fa-tag',
     iconColor: '#D97706',
+    theme: 'chili',
   },
   {
     bg: 'linear-gradient(135deg, #E4F0FB 0%, #CEE2F7 100%)',
     icon: 'fa-gift',
     iconColor: '#0D9488',
+    theme: 'snow',
   },
 ];
 
+const fallingParticles = Array.from({ length: 24 }, (_, i) => ({
+  id: i,
+  left: `${2 + ((i * 4.1) % 94)}%`,
+  delay: `${((i * 0.28) % 3.2).toFixed(2)}s`,
+  duration: `${(3.6 + (i % 5) * 0.65).toFixed(2)}s`,
+  sway: `${(i % 2 === 0 ? 1 : -1) * (10 + (i % 4) * 6)}px`,
+  scale: (0.75 + (i % 4) * 0.16).toFixed(2),
+}));
+
 const offersPaused = ref(false);
+const offersInView = ref(false);
+const offersSectionRef = ref(null);
+let offersObserver = null;
 const offersEnabled = computed(() => props.offerConfig?.enabled !== false);
+
+const offerMasalaPlateImages = [
+  '/assets/offer-marinated-paneer.png',
+  '/assets/offer-marinated-chicken.png',
+  '/assets/offer-marinated-mutton.png',
+];
 
 const visibleOffers = computed(() => {
   const list = Array.isArray(props.offerConfig?.cards) && props.offerConfig.cards.length
@@ -477,7 +563,9 @@ const visibleOffers = computed(() => {
       const palette = offerPalettes[idx % 3];
       return {
         ...item,
+        image: offerMasalaPlateImages[idx % offerMasalaPlateImages.length],
         bg: palette.bg,
+        theme: palette.theme,
         icon: item.icon || palette.icon,
         iconColor: item.iconColor || palette.iconColor,
         buttonText: String(item.buttonText || '').trim() || 'Shop Now',
@@ -486,12 +574,88 @@ const visibleOffers = computed(() => {
     });
 });
 
-const isOfferMarquee = computed(() => visibleOffers.value.length > 3);
-const marqueeOffers = computed(() => (
-  isOfferMarquee.value
-    ? [...visibleOffers.value, ...visibleOffers.value]
-    : visibleOffers.value
-));
+const activeOfferIdx = ref(0);
+const wheelAngle = ref(0);
+let offerWheelTimer = null;
+
+const stepAngle = computed(() => 360 / Math.max(visibleOffers.value.length, 3));
+
+const currentOffer = computed(() => {
+  const list = visibleOffers.value;
+  if (!list.length) return offers[0];
+  return list[activeOfferIdx.value % list.length] || list[0];
+});
+
+const currentOfferTheme = computed(() => currentOffer.value?.theme || 'leaf');
+
+function rotateToNextOffer() {
+  const total = visibleOffers.value.length;
+  if (total <= 1) return;
+  activeOfferIdx.value = (activeOfferIdx.value + 1) % total;
+  wheelAngle.value += stepAngle.value;
+}
+
+function stopOfferTimer() {
+  if (offerWheelTimer) {
+    clearInterval(offerWheelTimer);
+    offerWheelTimer = null;
+  }
+}
+
+function startOfferTimer() {
+  stopOfferTimer();
+  if (visibleOffers.value.length <= 1) return;
+  offerWheelTimer = setInterval(() => {
+    if (!offersPaused.value) {
+      rotateToNextOffer();
+    }
+  }, 5000);
+}
+
+function selectOffer(idx) {
+  const total = visibleOffers.value.length;
+  if (!total || idx === activeOfferIdx.value) return;
+  const diff = (idx - activeOfferIdx.value + total) % total;
+  activeOfferIdx.value = idx;
+  wheelAngle.value += diff * stepAngle.value;
+  startOfferTimer();
+}
+
+watch(
+  () => visibleOffers.value.length,
+  (len) => {
+    if (activeOfferIdx.value >= len) {
+      activeOfferIdx.value = 0;
+    }
+    startOfferTimer();
+  }
+);
+
+onMounted(() => {
+  startOfferTimer();
+
+  if (typeof IntersectionObserver !== 'undefined' && offersSectionRef.value) {
+    offersObserver = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          offersInView.value = true;
+          offersObserver?.disconnect();
+          offersObserver = null;
+        }
+      },
+      { threshold: 0.45 },
+    );
+    offersObserver.observe(offersSectionRef.value);
+  } else {
+    offersInView.value = true;
+  }
+});
+
+onBeforeUnmount(() => {
+  stopOfferTimer();
+  offersObserver?.disconnect();
+  offersObserver = null;
+});
 
 const defaultProductSections = [
   {
@@ -656,64 +820,314 @@ function addToCart(product) {
   font-family: 'Plus Jakarta Sans', var(--font-main), sans-serif;
 }
 
-.fl-offers-grid {
-  display: grid;
-  grid-template-columns: repeat(var(--offers-cols, 3), minmax(0, 1fr));
-  gap: 20px;
-}
-
-.fl-offers-marquee {
+.fl-wheel-stage {
+  position: relative;
+  min-height: 430px;
+  border-radius: 28px;
   overflow: hidden;
-  width: 100%;
-  border-radius: 16px;
-}
-
-.fl-offers-track {
-  display: flex;
-  width: max-content;
-  gap: 20px;
-  animation: flOffersMarquee var(--marquee-duration, 22s) linear infinite;
-  will-change: transform;
-}
-
-.fl-offers-marquee:hover .fl-offers-track,
-.fl-offers-marquee:active .fl-offers-track,
-.fl-offers-marquee.is-paused .fl-offers-track {
-  animation-play-state: paused;
-}
-
-@keyframes flOffersMarquee {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(calc(-50% - 10px));
-  }
-}
-
-.fl-offer-card.is-marquee-card {
-  flex: 0 0 380px;
-  width: 380px;
-}
-
-.fl-offer-card {
-  border-radius: 16px;
-  padding: 20px 18px 20px 22px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  min-height: 176px;
-  position: relative;
-  overflow: hidden;
-  border: 1px solid rgba(28, 16, 8, 0.06);
-  box-shadow: 0 6px 20px rgba(28, 16, 8, 0.04);
+  border: 1px solid rgba(28, 16, 8, 0.08);
+  box-shadow: 0 18px 44px rgba(28, 16, 8, 0.08);
+  transition: background 0.8s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.fl-offer-copy {
+.fl-wheel-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.45) 0%, transparent 65%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Falling theme particles (Snow on blue, Leaves on green, Chilies on orange) */
+.fl-wheel-particles {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.fl-wheel-particle {
+  position: absolute;
+  top: -36px;
+  width: 22px;
+  height: 22px;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: flWheelFall 5.5s linear infinite;
+}
+
+.fl-wheel-particle svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.fl-wheel-stage.is-theme-snow .fl-wheel-particle {
+  color: #FFFFFF;
+  filter: drop-shadow(0 2px 6px rgba(37, 99, 235, 0.42)) drop-shadow(0 0 3px rgba(96, 165, 250, 0.65));
+}
+
+.fl-wheel-stage.is-theme-leaf .fl-wheel-particle {
+  color: rgba(46, 125, 50, 0.65);
+  filter: drop-shadow(0 2px 4px rgba(22, 101, 52, 0.14));
+}
+
+.fl-wheel-stage.is-theme-chili .fl-wheel-particle {
+  filter: drop-shadow(0 2px 4px rgba(185, 28, 28, 0.18));
+}
+
+@keyframes flWheelFall {
+  0% {
+    transform: translate3d(0, -10px, 0) rotate(0deg) scale(var(--p-scale, 1));
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.88;
+  }
+  85% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(var(--sway, 16px), 440px, 0) rotate(220deg) scale(var(--p-scale, 1));
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fl-wheel-particles {
+    display: none;
+  }
+}
+
+.fl-wheel-side {
   position: relative;
+  height: 430px;
+  flex: 1 1 44%;
+  display: flex;
+  align-items: center;
   z-index: 2;
-  flex: 1 1 auto;
+}
+
+.fl-wheel-side--left {
+  flex: 1 1 62%;
+  justify-content: flex-start;
+  padding-left: 56px;
+  padding-bottom: 36px;
+}
+
+.fl-wheel-side--right {
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  padding-right: 44px;
+  padding-bottom: 20px;
+}
+
+/* Right half-circle wheel: centered on the right edge so exactly half stays visible */
+.fl-wheel-disc {
+  position: absolute;
+  top: 50%;
+  width: 580px;
+  height: 580px;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.62) 64%, rgba(255, 255, 255, 0.25) 100%);
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 12px 36px rgba(28, 16, 8, 0.08),
+    inset 0 0 32px rgba(255, 255, 255, 0.7);
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+  pointer-events: none;
+}
+
+.fl-wheel-disc--right {
+  right: -290px;
+}
+
+.fl-wheel-ring {
+  position: absolute;
+  inset: 16px;
+  border-radius: 50%;
+  border: 2px dashed rgba(28, 16, 8, 0.14);
+}
+
+.fl-wheel-ticks {
+  position: absolute;
+  inset: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(235, 107, 36, 0.22);
+}
+
+.fl-wheel-content {
+  position: relative;
+  z-index: 3;
+}
+
+.fl-wheel-content--left {
+  max-width: 680px;
+}
+
+.fl-wheel-text-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  will-change: transform, opacity;
+}
+
+.fl-wheel-content--right {
+  position: relative;
+  width: 290px;
+  height: 290px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fl-wheel-art-frame {
+  width: 290px;
+  height: 290px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: calc(100% + 44px) 50%;
+  will-change: transform, opacity;
+}
+
+.fl-wheel-art-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 16px 26px rgba(28, 16, 8, 0.22));
+}
+
+/* Text reveals smoothly from the left (no circle rotation) */
+.fl-wheel-text-enter-active,
+.fl-wheel-text-leave-active {
+  transition:
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.36s ease;
+}
+
+/* Image travels along the right plate's circular radius: enters from bottom, exits upward */
+.fl-wheel-art-enter-active,
+.fl-wheel-art-leave-active {
+  transition:
+    transform 0.78s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.6s ease;
+}
+
+.fl-wheel-art-leave-active {
+  position: absolute;
+  inset: 0;
+}
+
+.fl-wheel-text-enter-from {
+  opacity: 0;
+  transform: translateX(-38px);
+}
+
+.fl-wheel-text-leave-to {
+  opacity: 0;
+  transform: translateX(18px);
+}
+
+.fl-wheel-art-enter-from {
+  opacity: 0;
+  transform: rotate(-68deg);
+}
+
+.fl-wheel-art-leave-to {
+  opacity: 0;
+  transform: rotate(68deg);
+}
+
+/* Bottom Wheel Counter & Progress Bars */
+.fl-wheel-center {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.fl-wheel-counter {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #4A3525;
+  background: rgba(255, 255, 255, 0.78);
+  padding: 5px 12px;
+  border-radius: 9999px;
+  border: 1px solid rgba(28, 16, 8, 0.08);
+  backdrop-filter: blur(6px);
+}
+
+.fl-wheel-counter-sep {
+  margin: 0 4px;
+  opacity: 0.45;
+}
+
+.fl-wheel-dots {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.72);
+  padding: 7px 11px;
+  border-radius: 9999px;
+  border: 1px solid rgba(28, 16, 8, 0.08);
+}
+
+.fl-wheel-nav-dot {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  border: none;
+  padding: 0;
+  background: rgba(28, 16, 8, 0.2);
+  cursor: pointer;
+  overflow: hidden;
+  transition: width 0.3s ease, background-color 0.3s ease;
+}
+
+.fl-wheel-nav-dot.is-active {
+  width: 34px;
+  background: rgba(28, 16, 8, 0.14);
+}
+
+.fl-wheel-nav-progress {
+  position: absolute;
+  inset: 0;
+  background: #1A0E07;
+  border-radius: 9999px;
+  transform-origin: left center;
+  animation: flWheelProgress 5s linear forwards;
+}
+
+.fl-wheel-stage.is-paused .fl-wheel-nav-progress {
+  animation-play-state: paused;
+}
+
+@keyframes flWheelProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 
 .fl-offer-badge {
@@ -722,65 +1136,53 @@ function addToCart(product) {
   gap: 6px;
   background: rgba(255, 255, 255, 0.92);
   color: #1C1008;
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 600;
-  padding: 4px 10px;
+  padding: 6px 14px;
   border-radius: 9999px;
-  margin-bottom: 10px;
+  margin-bottom: 14px;
+  box-shadow: 0 2px 8px rgba(28, 16, 8, 0.06);
 }
 
 .fl-offer-title {
-  font-size: 22px;
-  font-weight: 800;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(50px, 5.4vw, 76px);
+  font-weight: 700;
   color: #1C1008;
-  line-height: 1.15;
-  margin: 0 0 4px 0;
+  line-height: 1.04;
+  margin: 0 0 14px 0;
   letter-spacing: -0.02em;
 }
 
 .fl-offer-sub {
-  font-size: 13.5px;
-  font-weight: 500;
+  font-family: var(--font-main), 'Plus Jakarta Sans', sans-serif;
+  font-size: clamp(22px, 2.2vw, 30px);
+  font-weight: 400;
+  line-height: 1.4;
   color: #4A3525;
-  margin: 0 0 14px 0;
+  margin: 0 0 28px 0;
 }
 
 .fl-offer-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 10px;
   background-color: #1A0E07;
   color: #FFFFFF;
-  font-size: 12.5px;
-  font-weight: 600;
-  padding: 8px 16px;
+  font-family: var(--font-main), 'Plus Jakarta Sans', sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  padding: 15px 34px;
   border-radius: 9999px;
   text-decoration: none;
+  box-shadow: 0 8px 20px rgba(26, 14, 7, 0.18);
   transition: background-color 0.2s ease, transform 0.2s ease;
 }
 
 .fl-offer-btn:hover {
   background-color: #2B160B;
   transform: translateY(-1px);
-}
-
-.fl-offer-art {
-  flex: 0 0 132px;
-  width: 132px;
-  height: 132px;
-  aspect-ratio: 1 / 1;
-  border-radius: 14px;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.fl-offer-art img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
 }
 
 /* Featured Products & Best Sellers Shared Showcase Design */
@@ -2745,78 +3147,99 @@ function addToCart(product) {
 }
 
 @media (max-width: 900px) {
-  .fl-offers-grid {
-    grid-template-columns: repeat(var(--offers-cols, 2), minmax(0, 1fr));
+  .fl-wheel-stage {
+    min-height: 330px;
   }
-  .fl-offers-grid.is-count-3 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .fl-wheel-side {
+    height: 330px;
+  }
+  .fl-wheel-side--left {
+    padding-left: 26px;
+  }
+  .fl-wheel-side--right {
+    padding-right: 26px;
+  }
+  .fl-wheel-disc {
+    width: 460px;
+    height: 460px;
+  }
+  .fl-wheel-disc--right {
+    right: -230px;
+  }
+  .fl-wheel-content--right {
+    width: 210px;
+    height: 210px;
+  }
+  .fl-wheel-art-frame {
+    width: 210px;
+    height: 210px;
+    transform-origin: calc(100% + 26px) 50%;
+  }
+  .fl-offer-title {
+    font-size: 46px;
+  }
+  .fl-offer-sub {
+    font-size: 20px;
   }
 }
 
 @media (max-width: 640px) {
   .fl-offers-section {
-    padding: 10px 0 14px;
+    padding: 12px 0 16px;
   }
-  .fl-offers-grid {
-    display: flex;
-    overflow-x: auto;
-    gap: 10px;
-    padding-bottom: 4px;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
+  .fl-wheel-stage {
+    min-height: 265px;
+    border-radius: 20px;
+    padding-bottom: 34px;
   }
-  .fl-offers-grid::-webkit-scrollbar {
-    display: none;
+  .fl-wheel-side {
+    height: 235px;
   }
-  .fl-offers-track {
-    gap: 12px;
+  .fl-wheel-side--left {
+    padding-left: 16px;
+    flex: 1 1 56%;
   }
-  @keyframes flOffersMarquee {
-    0% {
-      transform: translateX(0);
-    }
-    100% {
-      transform: translateX(calc(-50% - 6px));
-    }
+  .fl-wheel-side--right {
+    padding-right: 14px;
+    flex: 1 1 44%;
   }
-  .fl-offer-card {
-    flex: 0 0 88%;
-    min-width: 295px;
-    min-height: 132px;
-    padding: 14px 12px 14px 16px;
+  .fl-wheel-disc {
+    width: 320px;
+    height: 320px;
+  }
+  .fl-wheel-disc--right {
+    right: -160px;
+  }
+  .fl-wheel-center {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    flex-direction: row;
     gap: 8px;
   }
-  .fl-offers-grid.is-count-1 .fl-offer-card {
-    flex: 0 0 100%;
-    min-width: 100%;
+  .fl-wheel-content--right {
+    width: 136px;
+    height: 136px;
   }
-  .fl-offer-card.is-marquee-card {
-    flex: 0 0 300px;
-    width: 300px;
-    min-width: 300px;
-  }
-  .fl-offer-badge {
-    white-space: nowrap;
-    font-size: 10.5px;
-    padding: 4px 9px;
+  .fl-wheel-art-frame {
+    width: 136px;
+    height: 136px;
+    transform-origin: calc(100% + 14px) 50%;
   }
   .fl-offer-title {
-    font-size: 16px;
+    font-size: 32px;
+    line-height: 1.08;
+    margin-bottom: 6px;
   }
   .fl-offer-sub {
-    font-size: 12px;
+    font-size: 16px;
+    margin-bottom: 16px;
   }
   .fl-offer-btn {
     white-space: nowrap;
-    padding: 7px 14px;
-    font-size: 12px;
-  }
-  .fl-offer-art {
-    flex: 0 0 96px;
-    width: 96px;
-    height: 96px;
-    aspect-ratio: 1 / 1;
-    border-radius: 12px;
+    padding: 11px 22px;
+    font-size: 14px;
   }
   .fl-showcase-section {
     padding: 22px 0;

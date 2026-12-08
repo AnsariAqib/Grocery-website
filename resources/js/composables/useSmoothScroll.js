@@ -1,8 +1,12 @@
 import Lenis from 'lenis';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { router } from '@inertiajs/vue3';
 
+gsap.registerPlugin(ScrollTrigger);
+
 let lenisInstance = null;
-let rafId = null;
+let tickerCallback = null;
 let isInitialized = false;
 
 export function getLenis() {
@@ -82,14 +86,13 @@ export function useSmoothScroll() {
     lenisInstance = lenis;
     isInitialized = true;
 
-    // Continuous RAF loop
-    function update(time) {
-      if (lenisInstance) {
-        lenisInstance.raf(time);
-        rafId = requestAnimationFrame(update);
-      }
-    }
-    rafId = requestAnimationFrame(update);
+    // Sync Lenis scroll events with GSAP ScrollTrigger and drive Lenis from GSAP's ticker.
+    lenis.on('scroll', ScrollTrigger.update);
+    tickerCallback = (time) => {
+      lenisInstance?.raf(time * 1000);
+    };
+    gsap.ticker.add(tickerCallback);
+    gsap.ticker.lagSmoothing(0);
 
     // Sync Inertia page navigation
     const unbindStart = router.on('start', () => {
@@ -104,6 +107,7 @@ export function useSmoothScroll() {
         requestAnimationFrame(() => {
           lenisInstance.scrollTo(0, { immediate: true });
           lenisInstance.resize();
+          ScrollTrigger.refresh();
         });
       }
     });
@@ -132,7 +136,10 @@ export function useSmoothScroll() {
     document.addEventListener('click', onAnchorClick);
 
     return () => {
-      if (rafId) cancelAnimationFrame(rafId);
+      if (tickerCallback) {
+        gsap.ticker.remove(tickerCallback);
+        tickerCallback = null;
+      }
       unbindStart();
       unbindNavigate();
       window.removeEventListener('resize', onResize);

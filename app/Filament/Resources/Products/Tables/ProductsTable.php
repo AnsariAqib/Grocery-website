@@ -73,7 +73,7 @@ class ProductsTable
                     ->alignEnd()
                     ->formatStateUsing(fn ($state, $record) => $record->price_on_request
                         ? 'On request'
-                        : $state)
+                        : (Product::formatCurrency($state) ?? '—'))
                     ->color(fn ($record) => $record->price_on_request ? 'gray' : null),
 
                 TextColumn::make('pack_size')

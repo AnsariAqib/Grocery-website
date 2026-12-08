@@ -134,7 +134,7 @@ class Product extends Model
             $cards[] = [
                 'sku' => $variant['sku'] ?? null,
                 'size' => $variant['size'],
-                'price' => $variant['price'] ?? null,
+                'price' => self::formatCurrency($variant['price'] ?? null),
                 'priceOnRequest' => (bool) ($variant['price_on_request'] ?? false),
                 'images' => $own !== [] ? $own : $productImages,
             ];
@@ -197,7 +197,7 @@ class Product extends Model
             // `price` stays the display string the card prints; `priceOnRequest`
             // tells the card to print "Price on Request" instead, and keeps the
             // product out of price-range filtering and price sorting.
-            'price' => $default ? $default['price'] : $this->price,
+            'price' => $default ? $default['price'] : self::formatCurrency($this->price),
             'priceOnRequest' => $default ? $default['priceOnRequest'] : (bool) $this->price_on_request,
             'packSize' => $default ? $default['size'] : $this->pack_size,
             'badge' => $this->badge,
@@ -205,5 +205,20 @@ class Product extends Model
             // Which inquiry type the "Ask Now" form should preselect.
             'segment' => $this->subcategory?->category?->type === Category::TYPE_B2B ? 'b2b' : 'retail',
         ];
+    }
+
+    /**
+     * Ensure any stored price string displays with a leading "₹" without
+     * double-prefixing values that already include it.
+     */
+    public static function formatCurrency(mixed $price): ?string
+    {
+        $trimmed = trim((string) $price);
+
+        if ($trimmed === '') {
+            return null;
+        }
+
+        return str_starts_with($trimmed, '₹') ? $trimmed : '₹'.$trimmed;
     }
 }

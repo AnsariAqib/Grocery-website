@@ -1,5 +1,5 @@
 <template>
-  <div class="home-page-root">
+  <div ref="homeRoot" class="home-page-root">
     <TopBar />
     <Navbar activePage="home" :activeSection="currentSection" @openModal="openInquiryModal(null)" />
 
@@ -41,6 +41,7 @@ import Footer from '@/Components/Footer.vue';
 import WhatsAppFloat from '@/Components/WhatsAppFloat.vue';
 import PromoPopup from '@/Components/PromoPopup.vue';
 import { useParallax } from '@/composables/useParallax';
+import { useHomeAnimations } from '@/composables/useHomeAnimations';
 
 defineProps({
   heroSlides: Array,
@@ -107,6 +108,9 @@ defineProps({
   },
   meta: Object
 });
+
+const homeRoot = ref(null);
+useHomeAnimations(homeRoot);
 
 const isModalOpen = ref(false);
 const inquiryPrefill = ref(null);
@@ -188,3 +192,9 @@ onUnmounted(() => {
   if (popupTimer) clearTimeout(popupTimer);
 });
 </script>
+
+<style scoped>
+.home-page-root {
+  overflow-x: clip;
+}
+</style>

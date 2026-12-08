@@ -119,6 +119,9 @@ class LogoAnnouncementPage extends Page
         $state = $this->form->getState();
 
         $logoPath = $state['brand_logo'] ?? null;
+        if (is_string($logoPath) && $logoPath !== '') {
+            $logoPath = app(\App\Services\ImageCompressor::class)->convertToWebp($logoPath, 'public_uploads')['path'];
+        }
 
         $entries = [
             'brand_name' => [(string) ($state['brand_name'] ?? 'VIZORA'), 'text', 'Brand Name', 1],

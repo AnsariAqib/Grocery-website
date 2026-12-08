@@ -19,12 +19,47 @@ class Seo
 {
     public const SITE_NAME = 'VIZORA FOODS';
 
-    public const DEFAULT_TITLE = 'VIZORA FOODS | Fresh • Local • Organic Groceries';
+    public const DEFAULT_TITLE = 'Fresh Groceries & Pure Spices | Home - VIZORA FOODS';
 
-    public const DEFAULT_DESCRIPTION = 'Supermarket chain and B2B commercial supply partner in Surat since 1984 — groceries, FMCG, dairy, housekeeping and industrial supplies for homes, businesses and institutions.';
+    public const DEFAULT_DESCRIPTION = 'Shop fresh groceries, pure spices, dairy, and bulk B2B supplies in Surat from VIZORA FOODS. Trusted quality since 1984 with fast doorstep delivery. Order now!';
 
-    /** Fallback share image, used until one is set in Site Settings. */
-    public const DEFAULT_IMAGE = 'assets/logo.png';
+    /** Fallback share image (1200x630 WebP), used until one is set in Site Settings. */
+    public const DEFAULT_IMAGE = 'assets/og-banner.webp';
+
+    /**
+     * Fallback SEO titles & descriptions for routes that do not inject `meta`.
+     *
+     * @var array<string, array{title: string, description: string}>
+     */
+    private const PAGE_META = [
+        'PrivacyPolicy' => [
+            'title' => 'Customer Data Privacy | Privacy Policy - VIZORA FOODS',
+            'description' => 'Read the VIZORA FOODS privacy policy to learn how we collect, protect, and use your order, account, and inquiry information responsibly. Contact us anytime!',
+        ],
+        'TermsAndConditions' => [
+            'title' => 'Website & Order Rules | Terms & Use - VIZORA FOODS',
+            'description' => 'Review VIZORA FOODS terms and conditions covering online orders, pricing, payments, delivery, and B2B supply across Surat and Gujarat. Read before ordering!',
+        ],
+        'ReturnRefundPolicy' => [
+            'title' => 'Easy Returns & Refunds | Return Policy - VIZORA FOODS',
+            'description' => 'Learn about VIZORA FOODS 24-hour return reporting, replacement eligibility, and 5-7 day refund timelines for grocery orders in Surat. Shop with confidence!',
+        ],
+        'Cart' => [
+            'title' => 'Your Shopping Cart | Order Review - VIZORA FOODS',
+            'description' => 'Review your selected groceries, spices, and daily essentials in your VIZORA FOODS cart and proceed to fast checkout in Surat. Complete your order today!',
+        ],
+        'Checkout' => [
+            'title' => 'Secure Order Checkout | Payment - VIZORA FOODS',
+            'description' => 'Complete your VIZORA FOODS grocery order with Cash on Delivery or secure Razorpay online payment across Surat and Gujarat. Place your order today!',
+        ],
+        'Account' => [
+            'title' => 'My Orders & Profile | Customer Account - VIZORA FOODS',
+            'description' => 'Manage your VIZORA FOODS account profile, track order status, and review past grocery orders in Surat. Sign in to view your account details!',
+        ],
+    ];
+
+    /** @var array<int, string> */
+    private const NOINDEX_COMPONENTS = ['Cart', 'Checkout', 'Account'];
 
     /**
      * Query keys that name a page rather than a visitor's own narrowing.
@@ -45,23 +80,32 @@ class Seo
     public static function forPage(array $page, Request $request): array
     {
         $props = $page['props'] ?? [];
+        $component = (string) ($page['component'] ?? '');
         $meta = is_array($props['meta'] ?? null) ? $props['meta'] : [];
+        $fallback = self::PAGE_META[$component] ?? [];
 
-        $title = trim((string) ($meta['title'] ?? '')) ?: self::setting('seo_default_title', self::DEFAULT_TITLE);
-        $description = trim((string) ($meta['description'] ?? '')) ?: self::setting('seo_default_description', self::DEFAULT_DESCRIPTION);
+        $title = trim((string) ($meta['title'] ?? ''))
+            ?: ($fallback['title'] ?? self::setting('seo_default_title', self::DEFAULT_TITLE));
+        $description = trim((string) ($meta['description'] ?? ''))
+            ?: ($fallback['description'] ?? self::setting('seo_default_description', self::DEFAULT_DESCRIPTION));
+
+        $configuredOg = self::setting('seo_og_image', '');
+        if (in_array(ltrim($configuredOg, '/'), ['', 'assets/logo.png', 'assets/logo.webp'], true)) {
+            $configuredOg = self::DEFAULT_IMAGE;
+        }
 
         return [
-            'title' => $title,
-            'description' => self::trim($description, 300),
+            'title' => self::trim($title, 60),
+            'description' => self::trim($description, 160),
             'canonical' => self::canonical($request),
             // A page may name its own picture — a product page hands over the
             // product's photo, which is what a shared link should show rather
             // than the shop's logo. Everything else falls back to the site
             // image set in Site Settings.
             'image' => self::imageUrl(
-                trim((string) ($meta['image'] ?? '')) ?: (self::setting('seo_og_image', '') ?: self::DEFAULT_IMAGE)
+                trim((string) ($meta['image'] ?? '')) ?: $configuredOg
             ),
-            'robots' => self::robots($request),
+            'robots' => self::robots($request, $component),
             'siteName' => self::SITE_NAME,
             'verification' => self::setting('seo_google_verification', ''),
             'jsonLd' => self::jsonLd($page, $request),
@@ -96,8 +140,12 @@ class Seo
      * thousand of them in the index only compete with the real pages. Followed
      * either way, so the products it lists still get crawled.
      */
-    private static function robots(Request $request): string
+    private static function robots(Request $request, string $component = ''): string
     {
+        if (in_array($component, self::NOINDEX_COMPONENTS, true)) {
+            return 'noindex, follow';
+        }
+
         return filled($request->query('search')) ? 'noindex, follow' : 'index, follow';
     }
 
@@ -118,39 +166,7 @@ class Seo
      */
     public static function imageUrl(?string $path): string
     {
-        $path = trim((string) $path);
-
-        if ($path === '') {
-            return asset(self::DEFAULT_IMAGE);
-        }
-
-        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
-            return $path;
-        }
-
-        if (str_starts_with($path, '/storage/')) {
-            $rel = substr($path, strlen('/storage/'));
-
-            return is_file(public_path('assets/'.$rel))
-                ? asset('assets/'.$rel)
-                : asset('uploads/'.$rel);
-        }
-
-        if (str_starts_with($path, '/')) {
-            return asset(ltrim($path, '/'));
-        }
-
-        $trimmed = ltrim($path, '/');
-
-        if (str_starts_with($trimmed, 'assets/') || str_starts_with($trimmed, 'uploads/')) {
-            return asset($trimmed);
-        }
-
-        if (is_file(public_path('assets/'.$trimmed))) {
-            return asset('assets/'.$trimmed);
-        }
-
-        return asset('uploads/'.$trimmed);
+        return MediaPath::resolveUrl($path) ?? asset(self::DEFAULT_IMAGE);
     }
 
     /**
@@ -162,20 +178,150 @@ class Seo
      */
     private static function jsonLd(array $page, Request $request): array
     {
-        $graph = [self::organization(), self::website()];
+        $graph = [self::organization(), self::localBusiness(), self::website()];
 
-        $component = $page['component'] ?? '';
-        $stores = $page['props']['stores'] ?? null;
+        $component = (string) ($page['component'] ?? '');
+        $props = $page['props'] ?? [];
+        $stores = $props['stores'] ?? null;
 
         if ($component === 'Stores' && is_array($stores) && $stores !== []) {
             $graph[] = self::storeList($stores);
         }
 
-        if ($component === 'Products' && filled($request->query('category'))) {
-            $graph[] = self::breadcrumbs($request);
+        if ($component === 'Product' && is_array($props['product'] ?? null)) {
+            $graph[] = self::productSchema($props['product'], $request);
+        }
+
+        $breadcrumbs = self::pageBreadcrumbs($component, $props, $request);
+        if ($breadcrumbs !== null) {
+            $graph[] = $breadcrumbs;
         }
 
         return $graph;
+    }
+
+    /**
+     * LocalBusiness / GroceryStore schema for local search visibility.
+     *
+     * @return array<string, mixed>
+     */
+    private static function localBusiness(): array
+    {
+        $settings = Setting::map();
+        $phone = self::phone($settings['phone_primary'] ?? '');
+
+        return array_filter([
+            '@context' => 'https://schema.org',
+            '@type' => ['GroceryStore', 'LocalBusiness'],
+            '@id' => url('/').'#localbusiness',
+            'name' => self::SITE_NAME,
+            'url' => url('/'),
+            'image' => asset(self::DEFAULT_IMAGE),
+            'telephone' => $phone,
+            'email' => $settings['email_primary'] ?? null,
+            'priceRange' => '₹₹',
+            'address' => [
+                '@type' => 'PostalAddress',
+                'streetAddress' => $settings['address_full'] ?? 'Surat, Gujarat, India',
+                'addressLocality' => 'Surat',
+                'addressRegion' => 'Gujarat',
+                'addressCountry' => 'IN',
+            ],
+            'openingHoursSpecification' => [
+                '@type' => 'OpeningHoursSpecification',
+                'dayOfWeek' => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+                'opens' => '08:00',
+                'closes' => '22:00',
+            ],
+        ], fn ($value) => $value !== null && $value !== '');
+    }
+
+    /**
+     * Product structured data for individual product detail pages.
+     *
+     * @param  array<string, mixed>  $product
+     * @return array<string, mixed>
+     */
+    private static function productSchema(array $product, Request $request): array
+    {
+        $priceRaw = preg_replace('/[^0-9.]/', '', (string) ($product['price'] ?? ''));
+        $offer = [
+            '@type' => 'Offer',
+            'url' => self::canonical($request),
+            'priceCurrency' => 'INR',
+            'availability' => 'https://schema.org/InStock',
+        ];
+        if ($priceRaw !== '' && empty($product['priceOnRequest'])) {
+            $offer['price'] = $priceRaw;
+        }
+
+        return array_filter([
+            '@context' => 'https://schema.org',
+            '@type' => 'Product',
+            'name' => $product['name'] ?? '',
+            'description' => $product['description'] ?? self::DEFAULT_DESCRIPTION,
+            'image' => filled($product['image'] ?? null) ? self::imageUrl((string) $product['image']) : asset(self::DEFAULT_IMAGE),
+            'sku' => $product['sku'] ?? null,
+            'brand' => filled($product['brand'] ?? null) ? ['@type' => 'Brand', 'name' => $product['brand']] : null,
+            'category' => $product['category'] ?? null,
+            'offers' => $offer,
+        ], fn ($value) => $value !== null && $value !== '');
+    }
+
+    /**
+     * BreadcrumbList schema across public subpages.
+     *
+     * @param  array<string, mixed>  $props
+     * @return array<string, mixed>|null
+     */
+    private static function pageBreadcrumbs(string $component, array $props, Request $request): ?array
+    {
+        if ($component === 'Products' && filled($request->query('category'))) {
+            return self::breadcrumbs($request);
+        }
+
+        $trail = [['name' => 'Home', 'url' => self::url('/')]];
+
+        if ($component === 'Product' && is_array($props['trail'] ?? null) && is_array($props['product'] ?? null)) {
+            $t = $props['trail'];
+            if (filled($t['categoryLabel'] ?? null) && filled($t['categoryHref'] ?? null)) {
+                $trail[] = ['name' => $t['categoryLabel'], 'url' => self::url($t['categoryHref'])];
+            }
+            if (filled($t['category'] ?? null) && filled($t['categoryProductsHref'] ?? null)) {
+                $trail[] = ['name' => $t['category'], 'url' => self::url($t['categoryProductsHref'])];
+            }
+            $trail[] = ['name' => (string) ($props['product']['name'] ?? 'Product'), 'url' => self::canonical($request)];
+        } else {
+            $staticMap = [
+                'About' => ['About Us', '/about'],
+                'Stores' => ['Our Stores', '/stores'],
+                'Categories' => ['Categories', '/categories'],
+                'B2bCategories' => ['B2B Categories', '/b2b-categories'],
+                'Products' => ['Products', '/products'],
+                'Contact' => ['Contact Us', '/contact'],
+                'PrivacyPolicy' => ['Privacy Policy', '/privacy-policy'],
+                'TermsAndConditions' => ['Terms & Conditions', '/terms-and-conditions'],
+                'ReturnRefundPolicy' => ['Return & Refund Policy', '/return-refund-policy'],
+            ];
+
+            if (! isset($staticMap[$component])) {
+                return null;
+            }
+
+            [$label, $path] = $staticMap[$component];
+            $trail[] = ['name' => $label, 'url' => self::url($path)];
+        }
+
+        return [
+            '@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => array_map(fn (array $crumb, int $index) => [
+                '@type' => 'ListItem',
+                'position' => $index + 1,
+                'name' => $crumb['name'],
+                'item' => $crumb['url'],
+            ], $trail, array_keys($trail)),
+        ];
     }
 
     /**

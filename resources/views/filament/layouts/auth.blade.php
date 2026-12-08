@@ -25,7 +25,7 @@
             justify-content: space-between;
             padding: 2.5rem 4.5rem;
             box-sizing: border-box;
-            background-image: url('{{ asset("assets/admin-login-bg.jpg") }}');
+            background-image: url('{{ asset("assets/admin-login-bg.webp") }}');
             background-size: cover;
             background-position: center;
             overflow-x: hidden;

@@ -286,9 +286,9 @@
                 </div>
 
                 <div class="fl-shop-card-body">
-                  <h3 class="fl-shop-card-title">
+                  <h2 class="fl-shop-card-title">
                     <Link :href="item.href">{{ item.name }}</Link>
-                  </h3>
+                  </h2>
 
                   <p class="fl-shop-card-unit">
                     {{ currentVariant(item)?.size || item.packSize || item.variety || 'Standard Pack' }}

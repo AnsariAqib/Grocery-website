@@ -32,7 +32,7 @@
         <!-- 3. Visual Feature 1 (Image Left + Story Right) -->
         <section class="fl-about-feature">
           <div class="fl-feature-img">
-            <img src="/assets/vizora-faq-spices.png" alt="VIZORA Pure Spices &amp; Masalas" loading="lazy">
+            <img src="/assets/vizora-faq-spices.webp" alt="VIZORA Pure Spices &amp; Masalas" loading="lazy">
           </div>
           <div class="fl-feature-copy">
             <h3>Direct from Local Farms &amp; Morning Mandis</h3>

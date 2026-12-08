@@ -23,7 +23,7 @@
           </div>
 
           <div class="fl-cats-hero-art">
-            <img src="/assets/mega-grocery-basket.png" alt="Fresh Categories">
+            <img src="/assets/mega-grocery-basket.webp" alt="Fresh Groceries & Spices Categories at VIZORA FOODS" width="380" height="300" loading="eager" fetchpriority="high" decoding="async">
           </div>
         </div>
       </section>
@@ -116,7 +116,7 @@ const displayCategories = computed(() =>
   (props.categories || []).map((cat) => ({
     id: cat.id,
     name: cat.name,
-    image: cat.image || '/assets/cat-1.jpg',
+    image: cat.image || '/assets/cat-1.webp',
     href: cat.allHref || `/products?category=${encodeURIComponent(cat.name)}`,
   })),
 );

@@ -12,6 +12,11 @@
             :key="slide.image"
             :src="slide.image"
             :alt="slide.alt"
+            width="1440"
+            height="540"
+            :loading="idx === 0 ? 'eager' : 'lazy'"
+            :fetchpriority="idx === 0 ? 'high' : 'auto'"
+            decoding="async"
             class="hero-bg-img"
             :class="{
               'is-active': activeIndex === idx,
@@ -101,7 +106,7 @@ defineProps({
 
 const heroSlides = [
   {
-    image: '/assets/hero/vizora-mirch-e-azam.png',
+    image: '/assets/hero/vizora-mirch-e-azam.webp',
     alt: 'VIZORA Mirch E Azam',
     eyebrow: 'Pure Indian Spices • Crafted for Flavour',
     titleLine1: 'Authentic Spices.',
@@ -113,7 +118,7 @@ const heroSlides = [
     cta: 'Explore Masalas',
   },
   {
-    image: '/assets/hero/section 2.png',
+    image: '/assets/hero/section 2.webp',
     alt: 'VIZORA Chicken Masala',
     eyebrow: 'Signature Chicken Masala • Bold Indian Flavour',
     titleLine1: 'Rich Chicken Masala.',
@@ -125,7 +130,7 @@ const heroSlides = [
     cta: 'Shop Chicken Masala',
   },
   {
-    image: '/assets/hero/section 3.png?v=2',
+    image: '/assets/hero/section 3.webp?v=2',
     alt: 'VIZORA Whole Spices & Dehydrated Powders',
     eyebrow: '100% Pure & Natural • Farm to Kitchen',
     titleLine1: 'Pure Whole Spices.',

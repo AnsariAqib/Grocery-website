@@ -15,8 +15,8 @@ class StoresController extends Controller
     {
         return Inertia::render('Stores', [
             'meta' => [
-                'title' => 'Our Stores & Outlets | VIZORA FOODS',
-                'description' => 'Locate all 6 Jay Tulsi & Vinayak Stores store locations in Hazira, Icchapore, and Kavas, Surat, Gujarat.',
+                'title' => 'Supermarkets & Outlets | Our Stores - VIZORA FOODS',
+                'description' => 'Visit VIZORA FOODS supermarkets and B2B supply outlets across Hazira, Icchapore, and Kavas in Surat, Gujarat. Get directions, timings, and phone details!',
             ],
             'stores' => Store::active()->ordered()->get()->map(fn (Store $store) => [
                 'id' => $store->id,

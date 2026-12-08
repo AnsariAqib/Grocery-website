@@ -225,27 +225,17 @@ class HandleInertiaRequests extends Middleware
 
     private function resolveBrandLogo(?string $path): ?string
     {
-        $path = trim((string) $path);
-        if ($path === '') {
+        $url = \App\Support\MediaPath::resolveUrl($path);
+        if ($url === null) {
             return null;
         }
-        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
-            return $path;
-        }
-        $rel = ltrim($path, '/');
-        if (str_starts_with($rel, 'storage/')) {
-            $rel = substr($rel, strlen('storage/'));
-        }
-        if (is_file(public_path('assets/'.$rel))) {
-            return asset('assets/'.$rel).'?v='.filemtime(public_path('assets/'.$rel));
+
+        $rel = ltrim((string) parse_url($url, PHP_URL_PATH), '/');
+        if ($rel !== '' && is_file(public_path($rel))) {
+            return $url.'?v='.filemtime(public_path($rel));
         }
 
-        $uploadRel = str_starts_with($rel, 'uploads/') ? substr($rel, strlen('uploads/')) : $rel;
-        if (is_file(public_path('uploads/'.$uploadRel))) {
-            return asset('uploads/'.$uploadRel).'?v='.filemtime(public_path('uploads/'.$uploadRel));
-        }
-
-        return asset('uploads/'.$uploadRel);
+        return $url;
     }
 
     private function whatsappUrl(array $settings): ?string

@@ -161,24 +161,24 @@ class ProductController extends Controller
     private function showShowcase(string $slug): Response
     {
         $catalog = [
-            'fresh-vegetables' => ['name' => 'Fresh Vegetables', 'unit' => '1 kg', 'rating' => '4.8', 'reviews' => '2,426', 'price' => 149, 'oldPrice' => 179, 'off' => '17% OFF', 'image' => '/assets/feat-1.jpg', 'category' => 'Vegetables'],
-            'organic-milk' => ['name' => 'Organic Milk', 'unit' => '1 L', 'rating' => '4.7', 'reviews' => '1,920', 'price' => 79, 'oldPrice' => 89, 'off' => '11% OFF', 'image' => '/assets/feat-2.jpg', 'category' => 'Dairy & Eggs'],
-            'grocery-essentials' => ['name' => 'Grocery Essentials', 'unit' => '500 g', 'rating' => '4.5', 'reviews' => '1,348', 'price' => 149, 'oldPrice' => 169, 'off' => '12% OFF', 'image' => '/assets/feat-3.jpg', 'category' => 'Daily Staples'],
-            'daily-snacks-pack' => ['name' => 'Daily Snacks Pack', 'unit' => '400 g', 'rating' => '4.6', 'reviews' => '1,072', 'price' => 229, 'oldPrice' => 259, 'off' => '12% OFF', 'image' => '/assets/feat-4.jpg', 'category' => 'Snacks'],
-            'dry-fruits-mix' => ['name' => 'Dry Fruits Mix', 'unit' => '250 g', 'rating' => '4.7', 'reviews' => '892', 'price' => 249, 'oldPrice' => 299, 'off' => '17% OFF', 'image' => '/assets/feat-5.jpg', 'category' => 'Dry Fruits'],
-            'fresh-fruits' => ['name' => 'Fresh Fruits', 'unit' => '1 kg', 'rating' => '4.5', 'reviews' => '1,560', 'price' => 179, 'oldPrice' => 199, 'off' => '10% OFF', 'image' => '/assets/feat-6.jpg', 'category' => 'Fruits'],
-            'fresh-red-apples' => ['name' => 'Fresh Red Apples', 'unit' => '1 kg', 'rating' => '4.6', 'reviews' => '1,248', 'price' => 149, 'oldPrice' => 209, 'off' => '29% OFF', 'image' => '/assets/feat-6.jpg', 'category' => 'Fruits'],
-            'fresh-bananas' => ['name' => 'Fresh Bananas', 'unit' => '1 kg', 'rating' => '4.5', 'reviews' => '862', 'price' => 59, 'oldPrice' => 79, 'off' => '23% OFF', 'image' => '/assets/feat-6.jpg', 'category' => 'Fruits'],
-            'fresh-tomatoes' => ['name' => 'Fresh Tomatoes', 'unit' => '1 kg', 'rating' => '4.7', 'reviews' => '1,356', 'price' => 39, 'oldPrice' => 54, 'off' => '28% OFF', 'image' => '/assets/feat-1.jpg', 'category' => 'Vegetables'],
-            'fresh-potatoes' => ['name' => 'Fresh Potatoes', 'unit' => '2 kg', 'rating' => '4.5', 'reviews' => '983', 'price' => 69, 'oldPrice' => 99, 'off' => '29% OFF', 'image' => '/assets/feat-3.jpg', 'category' => 'Vegetables'],
-            'onions' => ['name' => 'Onions', 'unit' => '1 kg', 'rating' => '4.6', 'reviews' => '1,142', 'price' => 45, 'oldPrice' => 65, 'off' => '30% OFF', 'image' => '/assets/feat-1.jpg', 'category' => 'Vegetables'],
-            'fresh-carrots' => ['name' => 'Fresh Carrots', 'unit' => '1 kg', 'rating' => '4.5', 'reviews' => '768', 'price' => 55, 'oldPrice' => 74, 'off' => '25% OFF', 'image' => '/assets/feat-5.jpg', 'category' => 'Vegetables'],
-            'cold-pressed-mustard-oil' => ['name' => 'Cold-Pressed Mustard Oil', 'unit' => '1 L', 'rating' => '4.8', 'reviews' => '312', 'price' => 215, 'oldPrice' => 260, 'off' => '17% OFF', 'image' => '/assets/feat-3.jpg', 'category' => 'Oils & Ghee'],
-            'raw-forest-honey' => ['name' => 'Raw Forest Honey', 'unit' => '500 g', 'rating' => '4.9', 'reviews' => '428', 'price' => 349, 'oldPrice' => 420, 'off' => '17% OFF', 'image' => '/assets/feat-5.jpg', 'category' => 'Pantry'],
-            'organic-brown-chana' => ['name' => 'Organic Brown Chana', 'unit' => '1 kg', 'rating' => '4.6', 'reviews' => '245', 'price' => 115, 'oldPrice' => 140, 'off' => '18% OFF', 'image' => '/assets/feat-4.jpg', 'category' => 'Pulses & Grains'],
-            'a2-cow-ghee' => ['name' => 'A2 Cow Ghee', 'unit' => '500 ml', 'rating' => '4.9', 'reviews' => '519', 'price' => 599, 'oldPrice' => 720, 'off' => '17% OFF', 'image' => '/assets/feat-2.jpg', 'category' => 'Dairy & Eggs'],
-            'himalayan-pink-salt' => ['name' => 'Himalayan Pink Salt', 'unit' => '1 kg', 'rating' => '4.7', 'reviews' => '384', 'price' => 89, 'oldPrice' => 115, 'off' => '23% OFF', 'image' => '/assets/store-categories-products.png', 'category' => 'Spices & Salt'],
-            'seasonal-fruit-box' => ['name' => 'Seasonal Fruit Box', 'unit' => '3 kg', 'rating' => '4.8', 'reviews' => '276', 'price' => 299, 'oldPrice' => 375, 'off' => '20% OFF', 'image' => '/assets/feat-1.jpg', 'category' => 'Fruits'],
+            'fresh-vegetables' => ['name' => 'Fresh Vegetables', 'unit' => '1 kg', 'rating' => '4.8', 'reviews' => '2,426', 'price' => 149, 'oldPrice' => 179, 'off' => '17% OFF', 'image' => '/assets/feat-1.webp', 'category' => 'Vegetables'],
+            'organic-milk' => ['name' => 'Organic Milk', 'unit' => '1 L', 'rating' => '4.7', 'reviews' => '1,920', 'price' => 79, 'oldPrice' => 89, 'off' => '11% OFF', 'image' => '/assets/feat-2.webp', 'category' => 'Dairy & Eggs'],
+            'grocery-essentials' => ['name' => 'Grocery Essentials', 'unit' => '500 g', 'rating' => '4.5', 'reviews' => '1,348', 'price' => 149, 'oldPrice' => 169, 'off' => '12% OFF', 'image' => '/assets/feat-3.webp', 'category' => 'Daily Staples'],
+            'daily-snacks-pack' => ['name' => 'Daily Snacks Pack', 'unit' => '400 g', 'rating' => '4.6', 'reviews' => '1,072', 'price' => 229, 'oldPrice' => 259, 'off' => '12% OFF', 'image' => '/assets/feat-4.webp', 'category' => 'Snacks'],
+            'dry-fruits-mix' => ['name' => 'Dry Fruits Mix', 'unit' => '250 g', 'rating' => '4.7', 'reviews' => '892', 'price' => 249, 'oldPrice' => 299, 'off' => '17% OFF', 'image' => '/assets/feat-5.webp', 'category' => 'Dry Fruits'],
+            'fresh-fruits' => ['name' => 'Fresh Fruits', 'unit' => '1 kg', 'rating' => '4.5', 'reviews' => '1,560', 'price' => 179, 'oldPrice' => 199, 'off' => '10% OFF', 'image' => '/assets/feat-6.webp', 'category' => 'Fruits'],
+            'fresh-red-apples' => ['name' => 'Fresh Red Apples', 'unit' => '1 kg', 'rating' => '4.6', 'reviews' => '1,248', 'price' => 149, 'oldPrice' => 209, 'off' => '29% OFF', 'image' => '/assets/feat-6.webp', 'category' => 'Fruits'],
+            'fresh-bananas' => ['name' => 'Fresh Bananas', 'unit' => '1 kg', 'rating' => '4.5', 'reviews' => '862', 'price' => 59, 'oldPrice' => 79, 'off' => '23% OFF', 'image' => '/assets/feat-6.webp', 'category' => 'Fruits'],
+            'fresh-tomatoes' => ['name' => 'Fresh Tomatoes', 'unit' => '1 kg', 'rating' => '4.7', 'reviews' => '1,356', 'price' => 39, 'oldPrice' => 54, 'off' => '28% OFF', 'image' => '/assets/feat-1.webp', 'category' => 'Vegetables'],
+            'fresh-potatoes' => ['name' => 'Fresh Potatoes', 'unit' => '2 kg', 'rating' => '4.5', 'reviews' => '983', 'price' => 69, 'oldPrice' => 99, 'off' => '29% OFF', 'image' => '/assets/feat-3.webp', 'category' => 'Vegetables'],
+            'onions' => ['name' => 'Onions', 'unit' => '1 kg', 'rating' => '4.6', 'reviews' => '1,142', 'price' => 45, 'oldPrice' => 65, 'off' => '30% OFF', 'image' => '/assets/feat-1.webp', 'category' => 'Vegetables'],
+            'fresh-carrots' => ['name' => 'Fresh Carrots', 'unit' => '1 kg', 'rating' => '4.5', 'reviews' => '768', 'price' => 55, 'oldPrice' => 74, 'off' => '25% OFF', 'image' => '/assets/feat-5.webp', 'category' => 'Vegetables'],
+            'cold-pressed-mustard-oil' => ['name' => 'Cold-Pressed Mustard Oil', 'unit' => '1 L', 'rating' => '4.8', 'reviews' => '312', 'price' => 215, 'oldPrice' => 260, 'off' => '17% OFF', 'image' => '/assets/feat-3.webp', 'category' => 'Oils & Ghee'],
+            'raw-forest-honey' => ['name' => 'Raw Forest Honey', 'unit' => '500 g', 'rating' => '4.9', 'reviews' => '428', 'price' => 349, 'oldPrice' => 420, 'off' => '17% OFF', 'image' => '/assets/feat-5.webp', 'category' => 'Pantry'],
+            'organic-brown-chana' => ['name' => 'Organic Brown Chana', 'unit' => '1 kg', 'rating' => '4.6', 'reviews' => '245', 'price' => 115, 'oldPrice' => 140, 'off' => '18% OFF', 'image' => '/assets/feat-4.webp', 'category' => 'Pulses & Grains'],
+            'a2-cow-ghee' => ['name' => 'A2 Cow Ghee', 'unit' => '500 ml', 'rating' => '4.9', 'reviews' => '519', 'price' => 599, 'oldPrice' => 720, 'off' => '17% OFF', 'image' => '/assets/feat-2.webp', 'category' => 'Dairy & Eggs'],
+            'himalayan-pink-salt' => ['name' => 'Himalayan Pink Salt', 'unit' => '1 kg', 'rating' => '4.7', 'reviews' => '384', 'price' => 89, 'oldPrice' => 115, 'off' => '23% OFF', 'image' => '/assets/store-categories-products.webp', 'category' => 'Spices & Salt'],
+            'seasonal-fruit-box' => ['name' => 'Seasonal Fruit Box', 'unit' => '3 kg', 'rating' => '4.8', 'reviews' => '276', 'price' => 299, 'oldPrice' => 375, 'off' => '20% OFF', 'image' => '/assets/feat-1.webp', 'category' => 'Fruits'],
         ];
 
         $req = request();
@@ -190,7 +190,7 @@ class ProductController extends Controller
         }
 
         $name = $queryName !== '' ? $queryName : $entry['name'];
-        $image = trim((string) $req->query('image', '')) ?: ($entry['image'] ?? '/assets/feat-1.jpg');
+        $image = trim((string) $req->query('image', '')) ?: ($entry['image'] ?? '/assets/feat-1.webp');
         $unit = trim((string) $req->query('unit', '')) ?: ($entry['unit'] ?? '1 kg');
         $price = trim((string) $req->query('price', '')) ?: (string) ($entry['price'] ?? '149');
         $rating = trim((string) $req->query('rating', '')) ?: ($entry['rating'] ?? '4.8');

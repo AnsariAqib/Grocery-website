@@ -16,19 +16,7 @@
             Fresh groceries, daily essentials and farm-fresh produce, straight from trusted sources to your home.
           </p>
 
-          <div
-            v-if="site.social?.instagram || site.social?.youtube || site.social?.facebook || whatsapp?.url"
-            class="fl-social-row"
-          >
-            <a
-              v-if="site.social?.instagram"
-              :href="site.social.instagram"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Instagram"
-            >
-              <i class="fa-brands fa-instagram"></i>
-            </a>
+          <div class="fl-social-row">
             <a
               v-if="site.social?.youtube"
               :href="site.social.youtube"
@@ -56,21 +44,31 @@
             >
               <i class="fa-brands fa-whatsapp"></i>
             </a>
+            <a
+              href="https://www.instagram.com/vizora_club/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Instagram @vizora_club"
+              title="Instagram - @vizora_club"
+            >
+              <i class="fa-brands fa-instagram"></i>
+            </a>
           </div>
         </div>
 
         <!-- Col 2: About Us -->
         <div class="fl-footer-col">
-          <h4 class="fl-footer-heading">About Us</h4>
+          <h2 class="fl-footer-heading">About Us</h2>
           <ul class="fl-footer-links">
             <li><Link href="/about">VIZORA FOODS</Link></li>
             <li><Link href="/contact">Contact Us</Link></li>
+            <li><Link href="/about">About Us</Link></li>
           </ul>
         </div>
 
         <!-- Col 3: Shop -->
         <div class="fl-footer-col">
-          <h4 class="fl-footer-heading">Shop</h4>
+          <h2 class="fl-footer-heading">Shop</h2>
           <ul class="fl-footer-links">
             <li><Link href="/categories">All Categories</Link></li>
             <li><Link href="/products">Shop Products</Link></li>
@@ -79,13 +77,34 @@
           </ul>
         </div>
 
-        <!-- Col 4: Help -->
+        <!-- Col 4: Contact & Visit -->
         <div class="fl-footer-col">
-          <h4 class="fl-footer-heading">Help</h4>
-          <ul class="fl-footer-links">
-            <li><Link href="/return-refund-policy">Returns &amp; Refunds</Link></li>
-            <li><Link href="/stores">Cancellation Policy</Link></li>
-            <li><a href="/#faq">FAQ</a></li>
+          <h2 class="fl-footer-heading">Contact &amp; Visit</h2>
+          <ul class="fl-footer-contact-list">
+            <li>
+              <a href="mailto:Vizoraenterprises00@gmail.com" class="fl-footer-contact-item">
+                <span class="fl-footer-contact-icon" aria-hidden="true">
+                  <i class="fa-solid fa-envelope"></i>
+                </span>
+                <span class="fl-footer-contact-text">Vizoraenterprises00@gmail.com</span>
+              </a>
+            </li>
+            <li>
+              <div class="fl-footer-contact-item">
+                <span class="fl-footer-contact-icon fl-footer-contact-icon--address" aria-hidden="true">
+                  <i class="fa-solid fa-location-dot"></i>
+                </span>
+                <span class="fl-footer-contact-text">Plot-10, Shikarpura Road, Sanganer, Jaipur, Rajasthan</span>
+              </div>
+            </li>
+            <li>
+              <a href="tel:+919660888234" class="fl-footer-contact-item">
+                <span class="fl-footer-contact-icon" aria-hidden="true">
+                  <i class="fa-solid fa-phone"></i>
+                </span>
+                <span class="fl-footer-contact-text">+91-9660888234</span>
+              </a>
+            </li>
           </ul>
         </div>
       </div>
@@ -98,10 +117,18 @@
           <span>|</span>
           <Link href="/terms-and-conditions">Terms &amp; Conditions</Link>
           <span>|</span>
-          <Link href="/about">About Us</Link>
-          <span>|</span>
           <Link href="/return-refund-policy">Return &amp; Refund Policy</Link>
         </div>
+      </div>
+
+      <div class="fl-footer-credit">
+        <a
+          :href="AGENCY_URL"
+          target="_blank"
+          rel="noopener noreferrer"
+          :title="AGENCY_NAME"
+          class="fl-footer-credit-link"
+        >{{ AGENCY_CREDIT_TEXT }}</a>
       </div>
     </div>
   </footer>
@@ -112,6 +139,7 @@
 import { Link } from '@inertiajs/vue3';
 import { useSite } from '@/composables/useSite';
 import MobileBottomNav from '@/Components/MobileBottomNav.vue';
+import { AGENCY_NAME, AGENCY_CREDIT_TEXT, AGENCY_URL } from '@/constants/BrandingConstants';
 
 const { site, whatsapp } = useSite();
 const year = new Date().getFullYear();
@@ -127,7 +155,7 @@ const year = new Date().getFullYear();
 
 .fl-footer-grid {
   display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  grid-template-columns: 1.3fr 0.85fr 0.95fr 1.35fr;
   gap: 32px;
   align-items: start;
 }
@@ -191,10 +219,24 @@ const year = new Date().getFullYear();
 }
 
 .fl-footer-heading {
+  position: relative;
+  display: inline-block;
   font-size: 17px;
   font-weight: 700;
   color: #F5A600;
-  margin: 0 0 16px 0;
+  margin: 0 0 18px 0;
+  padding-bottom: 8px;
+}
+
+.fl-footer-heading::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 55%;
+  height: 2.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #F5A600 0%, rgba(245, 166, 0, 0.25) 100%);
 }
 
 .fl-footer-links {
@@ -218,6 +260,61 @@ const year = new Date().getFullYear();
   color: #F5A600;
 }
 
+.fl-footer-contact-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fl-footer-contact-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 13.5px;
+  line-height: 1.45;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+a.fl-footer-contact-item:hover {
+  color: #F5A600;
+}
+
+a.fl-footer-contact-item:hover .fl-footer-contact-icon {
+  background-color: #F5A600;
+  border-color: #F5A600;
+  color: #120904;
+}
+
+.fl-footer-contact-icon {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid rgba(245, 166, 0, 0.35);
+  background: rgba(245, 166, 0, 0.1);
+  color: #F5A600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  margin-top: 2px;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.fl-footer-contact-icon--address {
+  margin-top: 7px;
+}
+
+.fl-footer-contact-text {
+  word-break: break-word;
+  padding-top: 1px;
+}
+
 .fl-footer-bottom {
   margin-top: 40px;
   padding-top: 20px;
@@ -233,6 +330,22 @@ const year = new Date().getFullYear();
 
 .fl-footer-bottom p {
   margin: 0;
+}
+
+.fl-footer-credit {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 13px;
+}
+
+.fl-footer-credit-link {
+  color: rgba(255, 255, 255, 0.85);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.fl-footer-credit-link:hover {
+  color: #F5A600;
 }
 
 .fl-footer-legal {

@@ -239,6 +239,13 @@ class CatalogueBuilder
             $file = Storage::disk('public_uploads')->path($trimmed);
         }
 
+        if (! is_file($file) && preg_match('/\.(jpe?g|png)$/i', $file) === 1) {
+            $webp = (string) preg_replace('/\.(jpe?g|png)$/i', '.webp', $file);
+            if (is_file($webp)) {
+                $file = $webp;
+            }
+        }
+
         if (! is_file($file)) {
             return null;
         }

@@ -84,7 +84,7 @@ class HomeContentSeeder extends Seeder
                 'badge_text' => 'FOR HOMES',
                 'heading' => 'Store Categories',
                 'subheading' => 'Daily essentials for your family',
-                'art_image' => '/assets/store-categories-products.png',
+                'art_image' => '/assets/store-categories-products.webp',
                 'cta_text' => 'Explore Store Items',
             ],
             [
@@ -92,7 +92,7 @@ class HomeContentSeeder extends Seeder
                 'badge_text' => 'FOR BUSINESSES',
                 'heading' => 'B2B Commercial Supply',
                 'subheading' => 'Bulk supply solutions for companies & institutions',
-                'art_image' => '/assets/b2b-products.png',
+                'art_image' => '/assets/b2b-products.webp',
                 'cta_text' => 'Explore B2B Catalogue',
             ],
         ];

@@ -46,82 +46,84 @@ class ImageCompressor
     private const MIN_SIZE = 10 * 1024; // 10 KB
 
     /**
-     * Compress a single file on the given disk.
+     * Convert an uploaded JPG/PNG/WebP file on the given disk to optimized WebP.
      *
-     * @return int Bytes saved (0 if skipped / not compressible).
+     * @return array{path: string, bytes_saved: int}
      */
-    public function compressFile(string $path, string $disk = 'public_uploads'): int
+    public function convertToWebp(string $path, string $disk = 'public_uploads'): array
     {
-        if (! $this->isEnabled()) {
-            return 0;
-        }
-
         $storage = Storage::disk($disk);
 
         if (! $storage->exists($path)) {
-            return 0;
+            return ['path' => $path, 'bytes_saved' => 0];
         }
 
         $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
 
         if (! in_array($extension, self::COMPRESSIBLE, true)) {
-            return 0;
+            return ['path' => $path, 'bytes_saved' => 0];
         }
 
         $originalSize = $storage->size($path);
 
-        if ($originalSize < self::MIN_SIZE) {
-            return 0;
+        if ($extension === 'webp' && (! $this->isEnabled() || $originalSize < self::MIN_SIZE)) {
+            return ['path' => $path, 'bytes_saved' => 0];
         }
+
+        $previousMemory = ini_get('memory_limit');
 
         try {
             // Temporarily raise memory for GD — large PNGs can need 100MB+ in RAM.
-            $previousMemory = ini_get('memory_limit');
             ini_set('memory_limit', '512M');
 
-            $quality = $this->quality();
+            $quality = max(80, $this->quality());
             $fullPath = $storage->path($path);
+            $raw = file_get_contents($fullPath);
+
+            if ($raw === false) {
+                return ['path' => $path, 'bytes_saved' => 0];
+            }
 
             $manager = new ImageManager(new GdDriver);
-            $image = $manager->decode($fullPath);
+            $image = $manager->decode($raw);
 
-            // Scale down huge images to a reasonable web size to save space
-            if ($image->width() > 1600) {
-                $image->scale(width: 1600);
+            // Preserve sharp quality while capping oversized dimensions
+            if ($image->width() > 1920) {
+                $image->scale(width: 1920);
             }
 
-            if (in_array($extension, ['jpg', 'jpeg'], true)) {
-                $encoded = $image->encode(new JpegEncoder(quality: $quality));
-            } elseif ($extension === 'webp') {
-                $encoded = $image->encode(new WebpEncoder(quality: $quality));
-            } else {
-                // PNG: re-encode with interlacing.
-                // Note: PNG is lossless. True size reduction comes from the scaling above.
-                $encoded = $image->encode(new PngEncoder(interlaced: true));
-            }
-
-            $encodedString = (string) $encoded;
+            $encodedString = (string) $image->encode(new WebpEncoder(quality: $quality));
             $newSize = strlen($encodedString);
 
-            // Only keep the compressed version if it's actually smaller.
-            if ($newSize >= $originalSize) {
-                return 0;
+            if ($encodedString === '' || ($extension === 'webp' && $newSize >= $originalSize)) {
+                return ['path' => $path, 'bytes_saved' => 0];
             }
 
-            if (file_put_contents($fullPath, $encodedString) === false) {
-                // A failed write here would otherwise be reported as a saving.
+            $dir = pathinfo($path, PATHINFO_DIRNAME);
+            $name = pathinfo($path, PATHINFO_FILENAME);
+            $targetRelative = ($dir !== '' && $dir !== '.') ? "{$dir}/{$name}.webp" : "{$name}.webp";
+            $targetFull = $storage->path($targetRelative);
+
+            if (file_put_contents($targetFull, $encodedString) === false) {
                 UploadDebug::log('compress write failed', [
-                    'path' => $path,
-                    'full_path' => $fullPath,
-                    'writable' => is_writable($fullPath),
+                    'path' => $targetRelative,
+                    'full_path' => $targetFull,
+                    'writable' => is_writable(dirname($targetFull)),
                 ]);
 
-                return 0;
+                return ['path' => $path, 'bytes_saved' => 0];
             }
 
-            return $originalSize - $newSize;
+            if ($targetRelative !== $path && is_file($fullPath)) {
+                @unlink($fullPath);
+            }
+
+            return [
+                'path' => $targetRelative,
+                'bytes_saved' => max(0, $originalSize - $newSize),
+            ];
         } catch (\Throwable $e) {
-            Log::warning("ImageCompressor: failed to compress [{$path}]", [
+            Log::warning("ImageCompressor: failed to convert/compress [{$path}]", [
                 'error' => $e->getMessage(),
             ]);
 
@@ -131,25 +133,30 @@ class ImageCompressor
                 'class' => get_class($e),
             ]);
 
-            return 0;
+            return ['path' => $path, 'bytes_saved' => 0];
         } finally {
-            // Restore original memory limit
             ini_set('memory_limit', $previousMemory ?: '128M');
         }
     }
 
     /**
-     * Compress every image across all upload directories.
+     * Compress a single file on the given disk.
+     *
+     * @return int Bytes saved (0 if skipped / not compressible).
+     */
+    public function compressFile(string $path, string $disk = 'public_uploads'): int
+    {
+        return $this->convertToWebp($path, $disk)['bytes_saved'];
+    }
+
+    /**
+     * Compress and WebP-convert every image across all upload directories.
      *
      * @return array{compressed: int, skipped: int, bytes_saved: int}
      */
     public function compressBulk(): array
     {
         $stats = ['compressed' => 0, 'skipped' => 0, 'bytes_saved' => 0];
-
-        if (! $this->isEnabled()) {
-            return $stats;
-        }
 
         $storage = Storage::disk('public_uploads');
 
@@ -158,7 +165,7 @@ class ImageCompressor
                 continue;
             }
 
-            $files = $storage->files($dir);
+            $files = $storage->allFiles($dir);
 
             foreach ($files as $file) {
                 $saved = $this->compressFile($file, 'public_uploads');
@@ -182,7 +189,7 @@ class ImageCompressor
 
     public function quality(): int
     {
-        $q = (int) Setting::val('image_compression_quality', 82);
+        $q = (int) Setting::val('image_compression_quality', 85);
 
         return max(1, min(100, $q));
     }

@@ -11,8 +11,8 @@
         $seo = \App\Support\Seo::forPage($page, request());
     @endphp
 
-    <title>VIZORA FOODS | Fresh &bull; Local &bull; Organic Groceries</title>
-    <meta name="description" content="Fresh groceries, daily essentials and farm-fresh produce delivered directly from local farmers to your doorstep.">
+    <title inertia>{{ $seo['title'] }}</title>
+    <meta name="description" content="{{ $seo['description'] }}">
     <meta name="robots" content="{{ $seo['robots'] }}">
     <link rel="canonical" href="{{ $seo['canonical'] }}">
     <meta name="theme-color" content="#1A0E07">
@@ -20,8 +20,10 @@
         <meta name="google-site-verification" content="{{ $seo['verification'] }}">
     @endif
 
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
     <link rel="icon" href="{{ asset('assets/vizora-logo.jpg') }}" type="image/jpeg">
     <link rel="apple-touch-icon" href="{{ asset('assets/vizora-logo.jpg') }}">
+    <link rel="manifest" href="{{ asset('site.webmanifest') }}">
 
     {{-- Link previews: WhatsApp, Facebook and LinkedIn read these, X reads the
          twitter: pair below. --}}
@@ -31,6 +33,8 @@
     <meta property="og:description" content="{{ $seo['description'] }}">
     <meta property="og:url" content="{{ $seo['canonical'] }}">
     <meta property="og:image" content="{{ $seo['image'] }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="{{ $seo['siteName'] }}">
     <meta property="og:locale" content="en_IN">
 

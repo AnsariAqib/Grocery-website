@@ -72,14 +72,14 @@ const props = defineProps({
 });
 
 const defaultCategories = [
-  { id: 'cat-1', name: 'Dal & Pulses', image: '/assets/cat-1.jpg', href: '/products?category=Dal' },
-  { id: 'cat-2', name: 'Masala & Spices', image: '/assets/cat-2.jpg', href: '/products?category=Spices' },
-  { id: 'cat-3', name: 'Oils & Ghee', image: '/assets/cat-3.jpg', href: '/products?category=Oils' },
-  { id: 'cat-4', name: 'Dry Fruits', image: '/assets/cat-4.jpg', href: '/products?category=Dry+Fruits' },
-  { id: 'cat-5', name: 'Tea & Coffee', image: '/assets/cat-5.jpg', href: '/products?category=Beverages' },
-  { id: 'cat-6', name: 'Sauces & Spreads', image: '/assets/cat-6.jpg', href: '/products?category=Sauces' },
-  { id: 'cat-7', name: 'Snacks', image: '/assets/cat-7.jpg', href: '/products?category=Snacks' },
-  { id: 'cat-8', name: 'Pickles', image: '/assets/cat-8.jpg', href: '/products?category=Pickles' },
+  { id: 'cat-1', name: 'Dal & Pulses', image: '/assets/cat-1.webp', href: '/products?category=Dal' },
+  { id: 'cat-2', name: 'Masala & Spices', image: '/assets/cat-2.webp', href: '/products?category=Spices' },
+  { id: 'cat-3', name: 'Oils & Ghee', image: '/assets/cat-3.webp', href: '/products?category=Oils' },
+  { id: 'cat-4', name: 'Dry Fruits', image: '/assets/cat-4.webp', href: '/products?category=Dry+Fruits' },
+  { id: 'cat-5', name: 'Tea & Coffee', image: '/assets/cat-5.webp', href: '/products?category=Beverages' },
+  { id: 'cat-6', name: 'Sauces & Spreads', image: '/assets/cat-6.webp', href: '/products?category=Sauces' },
+  { id: 'cat-7', name: 'Snacks', image: '/assets/cat-7.webp', href: '/products?category=Snacks' },
+  { id: 'cat-8', name: 'Pickles', image: '/assets/cat-8.webp', href: '/products?category=Pickles' },
 ];
 
 const displayCategories = computed(() =>

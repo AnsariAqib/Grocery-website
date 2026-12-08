@@ -58,7 +58,7 @@ class HomeCategoriesPage extends Page
                 'id' => $cat->id,
                 'name' => $cat->name,
                 'slug' => $cat->slug,
-                'image' => $cat->image_url ?: asset('assets/cat-1.jpg'),
+                'image' => $cat->image_url ?: asset('assets/cat-1.webp'),
                 'is_featured' => (bool) $cat->is_featured,
                 'is_active' => (bool) $cat->is_active,
                 'subcategories' => $cat->subcategories->pluck('name')->values()->all(),
@@ -88,7 +88,7 @@ class HomeCategoriesPage extends Page
             ->map(fn (Category $cat) => [
                 'id' => $cat->id,
                 'name' => $cat->name,
-                'image' => $cat->image_url ?: asset('assets/cat-1.jpg'),
+                'image' => $cat->image_url ?: asset('assets/cat-1.webp'),
                 'subcategories' => $cat->subcategories->pluck('name')->values()->all(),
             ])
             ->all();
@@ -106,7 +106,7 @@ class HomeCategoriesPage extends Page
         $this->subcategoryList = $cat->subcategories->pluck('name')->values()->all();
         $this->isFeatured = (bool) $cat->is_featured;
         $this->isActive = (bool) $cat->is_active;
-        $this->imageUrl = $cat->image_url ?: asset('assets/cat-1.jpg');
+        $this->imageUrl = $cat->image_url ?: asset('assets/cat-1.webp');
         $this->photo = null;
     }
 
@@ -217,7 +217,7 @@ class HomeCategoriesPage extends Page
         $this->subcategoryList = [];
         $this->isFeatured = true;
         $this->isActive = true;
-        $this->imageUrl = asset('assets/cat-1.jpg');
+        $this->imageUrl = asset('assets/cat-1.webp');
         $this->photo = null;
         $this->modalOpen = true;
     }
@@ -235,7 +235,7 @@ class HomeCategoriesPage extends Page
         $this->subcategoryList = $cat->subcategories->pluck('name')->values()->all();
         $this->isFeatured = (bool) $cat->is_featured;
         $this->isActive = (bool) $cat->is_active;
-        $this->imageUrl = $cat->image_url ?: asset('assets/cat-1.jpg');
+        $this->imageUrl = $cat->image_url ?: asset('assets/cat-1.webp');
         $this->photo = null;
         $this->modalOpen = true;
     }
@@ -256,7 +256,8 @@ class HomeCategoriesPage extends Page
         if ($this->photo) {
             $ext = strtolower($this->photo->getClientOriginalExtension() ?: 'jpg');
             $filename = 'home-cat-'.Str::random(10).'.'.$ext;
-            $imagePath = $this->photo->storeAs('categories', $filename, 'public_uploads');
+            $stored = $this->photo->storeAs('categories', $filename, 'public_uploads');
+            $imagePath = app(\App\Services\ImageCompressor::class)->convertToWebp($stored, 'public_uploads')['path'];
         }
 
         $cleanName = trim($this->name);
@@ -297,7 +298,7 @@ class HomeCategoriesPage extends Page
                 'icon' => 'fa-basket-shopping',
                 'icon_color' => '#3F9C1E',
                 'home_label' => $cleanName,
-                'image' => $imagePath ?: asset('assets/cat-1.jpg'),
+                'image' => $imagePath ?: asset('assets/cat-1.webp'),
                 'sort_order' => $maxOrder + 1,
                 'is_active' => $this->isActive,
                 'is_featured' => $this->isFeatured,

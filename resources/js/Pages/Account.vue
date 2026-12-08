@@ -136,7 +136,7 @@
               <div class="fl-order-items">
                 <div v-for="(item, idx) in order.items" :key="idx" class="fl-order-item">
                   <img
-                    :src="item.image || '/assets/fruits and veggies.png'"
+                    :src="item.image || '/assets/fruits and veggies.webp'"
                     :alt="item.name"
                     class="fl-order-item-img"
                   >
@@ -388,7 +388,7 @@ function reorder(order) {
       price: Number(item.price) || 99,
       oldPrice: Number(item.mrp) || Number(item.price) || 99,
       qty: Number(item.qty) || 1,
-      image: item.image || '/assets/fruits and veggies.png',
+      image: item.image || '/assets/fruits and veggies.webp',
     });
   });
   router.visit('/cart');

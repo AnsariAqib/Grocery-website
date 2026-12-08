@@ -66,7 +66,7 @@
                 <!-- Card Details Box (Clean & Center Aligned) -->
                 <div class="card-details-box">
                   <div class="card-title-row" @click="toggleExpandCard(cat.id)">
-                    <h3 class="cat-title">{{ cat.name }}</h3>
+                    <h2 class="cat-title">{{ cat.name }}</h2>
                   </div>
 
                   <!-- IN-PLACE EXPANDED CONTENT PANEL (Only visible when card is clicked) -->
@@ -133,7 +133,7 @@
               <div v-if="catalogueFor('retail')" class="master-download-card">
                 <div class="pdf-icon"><i class="fa-solid fa-file-pdf" style="color:#E4652E;"></i></div>
                 <div>
-                  <h4>Retail Master Catalog (PDF)</h4>
+                  <h3>Retail Master Catalog (PDF)</h3>
                   <button @click="downloadCatalogue('retail')" class="btn-download-orange">
                     Download Now <i class="fa-solid fa-download"></i>
                   </button>
@@ -143,7 +143,7 @@
               <div v-if="catalogueFor('b2b')" class="master-download-card">
                 <div class="pdf-icon"><i class="fa-solid fa-file-pdf" style="color:#061427;"></i></div>
                 <div>
-                  <h4>B2B Master Catalog (PDF)</h4>
+                  <h3>B2B Master Catalog (PDF)</h3>
                   <button @click="downloadCatalogue('b2b')" class="btn-download-navy">
                     Download Now <i class="fa-solid fa-download"></i>
                   </button>
@@ -661,7 +661,7 @@ onMounted(() => {
   font-size: 28px;
 }
 
-.master-download-card h4 {
+.master-download-card h3 {
   font-family: var(--font-heading);
   font-size: 13.5px;
   font-weight: 800;

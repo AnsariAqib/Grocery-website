@@ -30,7 +30,7 @@ class PromoPopupSeeder extends Seeder
                 'cta_text' => 'See all offers',
                 'cta_url' => '/promotions',
                 'cta_opens_enquiry' => false,
-                'image' => '/assets/promo-combo.png',
+                'image' => '/assets/promo-combo.webp',
                 'audience' => 'all',
                 'pages' => null,
                 'frequency' => 'once_per_day',
@@ -49,7 +49,7 @@ class PromoPopupSeeder extends Seeder
                 'cta_text' => 'Register interest',
                 'cta_url' => null,
                 'cta_opens_enquiry' => true,
-                'image' => '/assets/promo-festive.png',
+                'image' => '/assets/promo-festive.webp',
                 'audience' => 'all',
                 'pages' => null,
                 'frequency' => 'once_per_session',
@@ -68,7 +68,7 @@ class PromoPopupSeeder extends Seeder
                 'cta_text' => 'Get a bulk quote',
                 'cta_url' => null,
                 'cta_opens_enquiry' => true,
-                'image' => '/assets/b2b-products.png',
+                'image' => '/assets/b2b-products.webp',
                 // Scoped, so the "Pages" column has something other than
                 // "Every page" in it.
                 'audience' => 'selected',

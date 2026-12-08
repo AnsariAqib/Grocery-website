@@ -28,6 +28,12 @@ class SeoController extends Controller
             // The inquiry and search suggestion endpoints have nothing to index.
             'Disallow: /inquiry',
             'Disallow: /search/suggest',
+            'Disallow: /cart',
+            'Disallow: /checkout',
+            'Disallow: /account',
+            'Disallow: /login',
+            'Disallow: /auth/',
+            'Disallow: /admin',
             // One visitor's search is not a page — see Seo::robots().
             'Disallow: /*?search=',
             'Disallow: /*&search=',
@@ -55,6 +61,9 @@ class SeoController extends Controller
             ['/products', '0.9', 'weekly', $this->latestOf(Product::class)],
             ['/promotions', '0.8', 'weekly', $this->latestOf(Promotion::class)],
             ['/contact', '0.7', 'yearly', null],
+            ['/privacy-policy', '0.3', 'yearly', null],
+            ['/terms-and-conditions', '0.3', 'yearly', null],
+            ['/return-refund-policy', '0.3', 'yearly', null],
         ];
 
         $categories = Category::active()

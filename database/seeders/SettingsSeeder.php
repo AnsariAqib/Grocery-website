@@ -49,7 +49,7 @@ class SettingsSeeder extends Seeder
             // ---- SEO -----------------------------------------------------
             ['seo', 'seo_default_title', Seo::DEFAULT_TITLE, 'text', 'Default page title', 'Used on any page that has no title of its own. Keep it under about 60 characters — Google cuts the rest off.'],
             ['seo', 'seo_default_description', Seo::DEFAULT_DESCRIPTION, 'textarea', 'Default meta description', 'The grey line under the title in Google results, and the caption on a shared link. Aim for 150–160 characters.'],
-            ['seo', 'seo_og_image', '/assets/logo.png', 'text', 'Link preview image', 'The picture WhatsApp and Facebook show when someone shares the site. 1200x630 works best. A path like /assets/banner.jpg or a full URL.'],
+            ['seo', 'seo_og_image', '/assets/og-banner.webp', 'text', 'Link preview image', 'The picture WhatsApp and Facebook show when someone shares the site. 1200x630 works best. A path like /assets/og-banner.webp or a full URL.'],
             ['seo', 'seo_google_verification', '', 'text', 'Google verification code', 'Only the code from Google Search Console\'s HTML tag method, not the whole tag. Leave blank until you have one.'],
 
             // ---- Typography ----------------------------------------------

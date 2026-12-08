@@ -15,6 +15,22 @@ class InquiryController extends Controller
      */
     public function store(InquiryRequest $request): JsonResponse|RedirectResponse
     {
+        // Honeypot: silently drop automated bot submissions that fill the hidden field.
+        if (filled($request->input('website_url_hp'))) {
+            return $request->wantsJson()
+                ? response()->json(['success' => true, 'message' => 'Thank you! Your inquiry has been received.'])
+                : back();
+        }
+
+        // Time-delta guard: reject submissions fired within 3 seconds of page render.
+        $renderedAt = $request->input('form_rendered_at');
+        if (is_numeric($renderedAt) && ((int) round(microtime(true) * 1000) - (int) $renderedAt) < 3000) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Please take a moment to review your inquiry before submitting.',
+            ], 422);
+        }
+
         $validated = $request->validated();
 
         // If product_name is empty, attempt to extract it from the message if formatted as "Product: ..."

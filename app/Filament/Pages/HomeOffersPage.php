@@ -92,7 +92,7 @@ class HomeOffersPage extends Page
                     'subtitle' => 'on Fresh Fruits',
                     'buttonText' => 'Shop Now',
                     'href' => '/products',
-                    'image' => '/assets/fruits and veggies.png',
+                    'image' => '/assets/fruits and veggies.webp',
                     'bg' => 'linear-gradient(135deg, #E8F5DF 0%, #D4ECC4 100%)',
                 ],
                 [
@@ -105,7 +105,7 @@ class HomeOffersPage extends Page
                     'subtitle' => 'on Everyday Staples',
                     'buttonText' => 'Shop Now',
                     'href' => '/products',
-                    'image' => '/assets/store-categories-products.png',
+                    'image' => '/assets/store-categories-products.webp',
                     'bg' => 'linear-gradient(135deg, #FDF4E1 0%, #F9E6BF 100%)',
                 ],
                 [
@@ -118,7 +118,7 @@ class HomeOffersPage extends Page
                     'subtitle' => 'on Selected Snacks',
                     'buttonText' => 'Shop Now',
                     'href' => '/products',
-                    'image' => '/assets/cat-7.jpg',
+                    'image' => '/assets/cat-7.webp',
                     'bg' => 'linear-gradient(135deg, #E4F0FB 0%, #CEE2F7 100%)',
                 ],
             ],
@@ -233,7 +233,7 @@ class HomeOffersPage extends Page
         $this->subtitle = '';
         $this->buttonText = 'Shop Now';
         $this->href = '/products';
-        $this->imageUrl = asset('assets/fruits and veggies.png');
+        $this->imageUrl = asset('assets/fruits and veggies.webp');
         $this->photo = null;
         $this->modalOpen = true;
     }
@@ -268,12 +268,13 @@ class HomeOffersPage extends Page
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
-        $image = $this->imageUrl ?: asset('assets/fruits and veggies.png');
+        $image = $this->imageUrl ?: asset('assets/fruits and veggies.webp');
         if ($this->photo) {
             $ext = strtolower($this->photo->getClientOriginalExtension() ?: 'jpg');
             $filename = 'offer-'.Str::random(10).'.'.$ext;
             $stored = $this->photo->storeAs('offers', $filename, 'public_uploads');
-            $image = 'uploads/'.$stored;
+            $converted = app(\App\Services\ImageCompressor::class)->convertToWebp($stored, 'public_uploads')['path'];
+            $image = 'uploads/'.$converted;
         }
 
         $cleanButtonText = trim($this->buttonText) !== '' ? trim($this->buttonText) : 'Shop Now';
@@ -360,7 +361,7 @@ class HomeOffersPage extends Page
                 'subtitle' => (string) ($card['subtitle'] ?? ''),
                 'buttonText' => trim((string) ($card['buttonText'] ?? '')) ?: 'Shop Now',
                 'href' => trim((string) ($card['href'] ?? '')) ?: '/products',
-                'image' => (string) ($card['image'] ?? '/assets/fruits and veggies.png'),
+                'image' => (string) ($card['image'] ?? '/assets/fruits and veggies.webp'),
                 'bg' => $palette['bg'],
             ];
         }
@@ -384,34 +385,6 @@ class HomeOffersPage extends Page
 
     private static function resolveOfferImage(?string $path): string
     {
-        $path = trim((string) $path);
-
-        if ($path === '') {
-            return asset('assets/fruits and veggies.png');
-        }
-
-        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
-            return $path;
-        }
-
-        if (str_starts_with($path, '/storage/')) {
-            $rel = substr($path, strlen('/storage/'));
-
-            return is_file(public_path('assets/'.$rel))
-                ? asset('assets/'.$rel)
-                : asset('uploads/'.$rel);
-        }
-
-        $trimmed = ltrim($path, '/');
-
-        if (str_starts_with($trimmed, 'assets/') || str_starts_with($trimmed, 'uploads/')) {
-            return asset($trimmed);
-        }
-
-        if (is_file(public_path('assets/'.$trimmed))) {
-            return asset('assets/'.$trimmed);
-        }
-
-        return asset('uploads/'.$trimmed);
+        return \App\Support\MediaPath::resolveUrl($path) ?? asset('assets/fruits and veggies.webp');
     }
 }

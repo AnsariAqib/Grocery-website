@@ -48,8 +48,20 @@ class ProductImageLibrary
         }
 
         $path = self::DIRECTORY.'/'.self::normalise($reference);
+        $disk = Storage::disk('public_uploads');
 
-        return Storage::disk('public_uploads')->exists($path) ? $path : null;
+        if ($disk->exists($path)) {
+            return $path;
+        }
+
+        if (preg_match('/\.(jpe?g|png)$/i', $path) === 1) {
+            $webp = (string) preg_replace('/\.(jpe?g|png)$/i', '.webp', $path);
+            if ($disk->exists($webp)) {
+                return $webp;
+            }
+        }
+
+        return null;
     }
 
     /**

@@ -16,7 +16,7 @@ class HomeCategoryController extends Controller
             ->map(fn (Category $cat) => [
                 'id' => $cat->id,
                 'name' => $cat->name,
-                'image' => $cat->image_url ?: '/assets/cat-1.jpg',
+                'image' => $cat->image_url ?: '/assets/cat-1.webp',
                 'href' => '/products?category='.rawurlencode($cat->name),
             ])
             ->values()

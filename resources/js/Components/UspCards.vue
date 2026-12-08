@@ -5,7 +5,7 @@
         <div v-for="card in cards" :key="card.id" class="usp-card reveal">
           <span class="usp-icon"><i class="fa-solid" :class="card.icon || 'fa-shield-halved'"></i></span>
           <div class="usp-copy">
-            <h3>{{ card.title }}</h3>
+            <h2>{{ card.title }}</h2>
             <p v-if="card.description">{{ card.description }}</p>
           </div>
         </div>
@@ -68,7 +68,7 @@ defineProps({
   font-size: 19px;
 }
 
-.usp-copy h3 {
+.usp-copy h2 {
   font-family: var(--font-heading);
   font-size: 15px;
   font-weight: 800;
@@ -113,7 +113,7 @@ defineProps({
     border-radius: 11px;
   }
 
-  .usp-copy h3 {
+  .usp-copy h2 {
     font-size: 13px;
   }
 

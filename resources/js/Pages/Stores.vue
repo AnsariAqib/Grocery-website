@@ -48,7 +48,7 @@
 
               <!-- Store Content -->
               <div class="store-card-body">
-                <h3 class="store-name">{{ store.name }}</h3>
+                <h2 class="store-name">{{ store.name }}</h2>
                 
                 <!-- Full Address -->
                 <div class="store-info-row">

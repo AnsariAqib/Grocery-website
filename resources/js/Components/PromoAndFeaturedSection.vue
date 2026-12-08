@@ -26,7 +26,7 @@
                   <i class="fa-solid" :class="offer.icon" :style="{ color: offer.iconColor }"></i>
                   {{ offer.badge }}
                 </span>
-                <h3 class="fl-offer-title">{{ offer.title }}</h3>
+                <h2 class="fl-offer-title">{{ offer.title }}</h2>
                 <p v-if="offer.subtitle" class="fl-offer-sub">{{ offer.subtitle }}</p>
                 <Link :href="offer.href" class="fl-offer-btn">
                   {{ offer.buttonText }} <i class="fa-solid fa-arrow-right"></i>
@@ -60,7 +60,7 @@
                 <i class="fa-solid" :class="offer.icon" :style="{ color: offer.iconColor }"></i>
                 {{ offer.badge }}
               </span>
-              <h3 class="fl-offer-title" :style="{ color: offer.titleColor }">{{ offer.title }}</h3>
+              <h2 class="fl-offer-title" :style="{ color: offer.titleColor }">{{ offer.title }}</h2>
               <p v-if="offer.subtitle" class="fl-offer-sub" :style="{ color: offer.subColor }">{{ offer.subtitle }}</p>
               <Link
                 :href="offer.href"
@@ -281,7 +281,7 @@
               <span>Questions</span>
             </h2>
             <div class="fl-faq-art">
-              <img src="/assets/vizora-faq-spices.png" alt="VIZORA Coriander Powder & Garam Masala" loading="lazy">
+              <img src="/assets/vizora-faq-spices.webp" alt="VIZORA Coriander Powder & Garam Masala" loading="lazy">
             </div>
           </div>
 
@@ -409,7 +409,7 @@ const offers = [
     title: 'Up to 30% OFF',
     subtitle: 'on Fresh Fruits',
     href: '/products',
-    image: '/assets/fruits and veggies.png',
+    image: '/assets/fruits and veggies.webp',
     bg: 'linear-gradient(135deg, #1E1008 0%, #3A1E10 100%)',
   },
   {
@@ -425,7 +425,7 @@ const offers = [
     title: 'Up to 25% OFF',
     subtitle: 'on Everyday Staples',
     href: '/products',
-    image: '/assets/store-categories-products.png',
+    image: '/assets/store-categories-products.webp',
     bg: 'linear-gradient(135deg, #FBF4E9 0%, #F5E9D6 100%)',
   },
   {
@@ -441,7 +441,7 @@ const offers = [
     title: 'Buy 1 Get 1 FREE',
     subtitle: 'on Selected Snacks',
     href: '/promotions',
-    image: '/assets/cat-7.png',
+    image: '/assets/cat-7.webp',
     bg: 'linear-gradient(135deg, #D9531E 0%, #B83D0E 100%)',
   },
 ];
@@ -503,11 +503,11 @@ const defaultProductSections = [
     viewAllHref: '/products',
     altBg: false,
     items: [
-      { id: 'f1', name: 'Fresh Vegetables', unit: '1 kg', rating: '4.8', reviews: '2,426', price: 149, oldPrice: 179, off: '17% OFF', image: '/assets/vizora-garam-masala.jpg', contain: true },
-      { id: 'f2', name: 'Organic Milk', unit: '1 L', rating: '4.7', reviews: '1,920', price: 79, oldPrice: 89, off: '11% OFF', image: '/assets/vizora-tomato-powder.jpg', contain: true },
-      { id: 'f3', name: 'Grocery Essentials', unit: '500 g', rating: '4.5', reviews: '1,348', price: 149, oldPrice: 169, off: '12% OFF', image: '/assets/vizora-black-pepper.jpg', contain: true },
-      { id: 'f4', name: 'Daily Snacks Pack', unit: '400 g', rating: '4.6', reviews: '1,072', price: 229, oldPrice: 259, off: '12% OFF', image: '/assets/vizora-onion-powder.jpg', contain: true },
-      { id: 'f5', name: 'Dry Fruits Mix', unit: '250 g', rating: '4.7', reviews: '892', price: 249, oldPrice: 299, off: '17% OFF', image: '/assets/vizora-green-cardamom.jpg', contain: true },
+      { id: 'f1', name: 'Fresh Vegetables', unit: '1 kg', rating: '4.8', reviews: '2,426', price: 149, oldPrice: 179, off: '17% OFF', image: '/assets/vizora-garam-masala.webp', contain: true },
+      { id: 'f2', name: 'Organic Milk', unit: '1 L', rating: '4.7', reviews: '1,920', price: 79, oldPrice: 89, off: '11% OFF', image: '/assets/vizora-tomato-powder.webp', contain: true },
+      { id: 'f3', name: 'Grocery Essentials', unit: '500 g', rating: '4.5', reviews: '1,348', price: 149, oldPrice: 169, off: '12% OFF', image: '/assets/vizora-black-pepper.webp', contain: true },
+      { id: 'f4', name: 'Daily Snacks Pack', unit: '400 g', rating: '4.6', reviews: '1,072', price: 229, oldPrice: 259, off: '12% OFF', image: '/assets/vizora-onion-powder.webp', contain: true },
+      { id: 'f5', name: 'Dry Fruits Mix', unit: '250 g', rating: '4.7', reviews: '892', price: 249, oldPrice: 299, off: '17% OFF', image: '/assets/vizora-green-cardamom.webp', contain: true },
     ],
   },
   {
@@ -519,11 +519,10 @@ const defaultProductSections = [
     viewAllHref: '/products',
     altBg: true,
     items: [
-      { id: 'n1', name: 'Cold-Pressed Mustard Oil', unit: '1 L', rating: '4.8', reviews: '312', price: 215, oldPrice: 260, off: '17% OFF', image: '/assets/new-1.jpg' },
-      { id: 'n2', name: 'Raw Forest Honey', unit: '500 g', rating: '4.9', reviews: '428', price: 349, oldPrice: 420, off: '17% OFF', image: '/assets/new-2.jpg' },
-      { id: 'n3', name: 'Organic Brown Chana', unit: '1 kg', rating: '4.6', reviews: '245', price: 115, oldPrice: 140, off: '18% OFF', image: '/uploads/products/6.jpg' },
-      { id: 'n4', name: 'A2 Cow Ghee', unit: '500 ml', rating: '4.9', reviews: '519', price: 599, oldPrice: 720, off: '17% OFF', image: '/assets/cat-3.jpg' },
-      { id: 'n5', name: 'Himalayan Pink Salt', unit: '1 kg', rating: '4.7', reviews: '384', price: 89, oldPrice: 115, off: '23% OFF', image: '/uploads/products/8.jpg' },
+      { id: 'n2', name: 'Raw Forest Honey', unit: '500 g', rating: '4.9', reviews: '428', price: 349, oldPrice: 420, off: '17% OFF', image: '/assets/new-2.webp' },
+      { id: 'n3', name: 'Organic Brown Chana', unit: '1 kg', rating: '4.6', reviews: '245', price: 115, oldPrice: 140, off: '18% OFF', image: '/uploads/products/6.webp' },
+      { id: 'n4', name: 'A2 Cow Ghee', unit: '500 ml', rating: '4.9', reviews: '519', price: 599, oldPrice: 720, off: '17% OFF', image: '/assets/cat-3.webp' },
+      { id: 'n5', name: 'Himalayan Pink Salt', unit: '1 kg', rating: '4.7', reviews: '384', price: 89, oldPrice: 115, off: '23% OFF', image: '/uploads/products/8.webp' },
     ],
   },
   {
@@ -535,11 +534,11 @@ const defaultProductSections = [
     viewAllHref: '/products',
     altBg: true,
     items: [
-      { id: 'b1', name: 'Fresh Red Apples', unit: '1 kg', rating: '4.6', reviews: '1,248', price: 149, oldPrice: 209, off: '29% OFF', image: '/assets/best-1.jpg' },
-      { id: 'b2', name: 'Fresh Bananas', unit: '1 kg', rating: '4.5', reviews: '862', price: 59, oldPrice: 79, off: '23% OFF', image: '/assets/best-2.jpg' },
-      { id: 'b3', name: 'Fresh Tomatoes', unit: '1 kg', rating: '4.7', reviews: '1,356', price: 39, oldPrice: 54, off: '28% OFF', image: '/assets/best-3.jpg' },
-      { id: 'b4', name: 'Fresh Potatoes', unit: '2 kg', rating: '4.5', reviews: '983', price: 69, oldPrice: 99, off: '29% OFF', image: '/assets/best-4.jpg' },
-      { id: 'b5', name: 'Onions', unit: '1 kg', rating: '4.6', reviews: '1,142', price: 45, oldPrice: 65, off: '30% OFF', image: '/assets/best-5.jpg' },
+      { id: 'b1', name: 'Fresh Red Apples', unit: '1 kg', rating: '4.6', reviews: '1,248', price: 149, oldPrice: 209, off: '29% OFF', image: '/assets/best-1.webp' },
+      { id: 'b2', name: 'Fresh Bananas', unit: '1 kg', rating: '4.5', reviews: '862', price: 59, oldPrice: 79, off: '23% OFF', image: '/assets/best-2.webp' },
+      { id: 'b3', name: 'Fresh Tomatoes', unit: '1 kg', rating: '4.7', reviews: '1,356', price: 39, oldPrice: 54, off: '28% OFF', image: '/assets/best-3.webp' },
+      { id: 'b4', name: 'Fresh Potatoes', unit: '2 kg', rating: '4.5', reviews: '983', price: 69, oldPrice: 99, off: '29% OFF', image: '/assets/best-4.webp' },
+      { id: 'b5', name: 'Onions', unit: '1 kg', rating: '4.6', reviews: '1,142', price: 45, oldPrice: 65, off: '30% OFF', image: '/assets/best-5.webp' },
     ],
   },
 ];
@@ -554,10 +553,10 @@ const productSections = computed(() => defaultProductSections.map((section) => {
 }));
 
 const mandiReels = [
-  { id: 1, title: 'Marination Prep', sourceType: 'upload', image: '/assets/mandi-1.jpg', video: '' },
-  { id: 2, title: 'Slow-Roasted Blend', sourceType: 'upload', image: '/assets/mandi-2.jpg', video: '' },
-  { id: 3, title: 'Smoky Grill Finish', sourceType: 'upload', image: '/assets/mandi-3.jpg', video: '' },
-  { id: 4, title: 'Serve & Enjoy', sourceType: 'upload', image: '/assets/mandi-4.jpg', video: '' },
+  { id: 1, title: 'Marination Prep', sourceType: 'upload', image: '/assets/mandi-1.webp', video: '' },
+  { id: 2, title: 'Slow-Roasted Blend', sourceType: 'upload', image: '/assets/mandi-2.webp', video: '' },
+  { id: 3, title: 'Smoky Grill Finish', sourceType: 'upload', image: '/assets/mandi-3.webp', video: '' },
+  { id: 4, title: 'Serve & Enjoy', sourceType: 'upload', image: '/assets/mandi-4.webp', video: '' },
 ];
 
 const displayReels = computed(() => {
@@ -569,19 +568,19 @@ const reviews = [
   {
     name: 'Kiran',
     location: 'Bareilly, UP',
-    avatar: '/assets/reviewer-1.jpg',
+    avatar: '/assets/reviewer-1.webp',
     text: 'The produce is always fresh and the quality is very good. Delivery is on time and packaging is neat.',
   },
   {
     name: 'Sana Parveen',
     location: 'Rampur, UP',
-    avatar: '/assets/reviewer-2.jpg',
+    avatar: '/assets/reviewer-2.webp',
     text: 'I love the farm-fresh quality. The vegetables and fruits stay fresh for longer.',
   },
   {
     name: 'Mohd. Faizan',
     location: 'Lucknow, UP',
-    avatar: '/assets/reviewer-3.jpg',
+    avatar: '/assets/reviewer-3.webp',
     text: 'Great experience! Easy to order, fair prices and a good variety of daily groceries.',
   },
 ];
@@ -595,7 +594,7 @@ const activeReviews = computed(() => {
       text: item.quote,
       rating: item.rating || 5,
       icon: item.icon || 'fa-user-tie',
-      avatar: `/assets/reviewer-${(idx % 3) + 1}.jpg`,
+      avatar: `/assets/reviewer-${(idx % 3) + 1}.webp`,
     }));
   }
 
@@ -1085,7 +1084,7 @@ function addToCart(product) {
   align-items: center;
   overflow: hidden;
   background-color: #1A0E07;
-  background-image: url('/assets/mega-sale-banner-bg.jpg');
+  background-image: url('/assets/mega-sale-banner-bg.webp');
   background-size: cover;
   background-position: right center;
   box-shadow: 0 12px 30px rgba(26, 14, 7, 0.14);
@@ -1207,7 +1206,7 @@ function addToCart(product) {
   align-items: center;
   overflow: hidden;
   background-color: #1A0E07;
-  background-image: url('/assets/organic-banner-bg.jpg');
+  background-image: url('/assets/organic-banner-bg.webp');
   background-size: cover;
   background-position: right center;
   box-shadow: 0 12px 30px rgba(26, 14, 7, 0.14);
@@ -2675,7 +2674,7 @@ function addToCart(product) {
   align-items: center;
   overflow: hidden;
   background-color: #1A0E07;
-  background-image: url('/assets/organic-banner-bg.jpg');
+  background-image: url('/assets/organic-banner-bg.webp');
   background-size: cover;
   background-position: right center;
   box-shadow: 0 12px 30px rgba(26, 14, 7, 0.14);

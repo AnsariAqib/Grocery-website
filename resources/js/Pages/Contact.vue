@@ -28,6 +28,15 @@
           <!-- Centered Form Card -->
           <div class="vc-form-card">
             <form @submit.prevent="handleSubmit" novalidate>
+              <input
+                v-model="form.websiteUrlHp"
+                type="text"
+                name="website_url_hp"
+                class="vc-hp-field"
+                tabindex="-1"
+                autocomplete="off"
+                aria-hidden="true"
+              >
               <div class="vc-form-row-2">
                 <div class="vc-input-group" :class="{ 'is-invalid': errors.name }">
                   <i class="fa-regular fa-user vc-input-icon"></i>
@@ -161,6 +170,7 @@ const { showSuccess, showError, showWarning } = useCustomAlert();
 
 const sending = ref(false);
 const sent = ref(false);
+const formRenderedAt = Date.now();
 
 const primaryPhoneLink = computed(() => (site.value.phonePrimary || '919876543210').replace(/[^\d]/g, ''));
 
@@ -170,6 +180,7 @@ const form = reactive({
   phone: '',
   inquiryType: 'retail',
   message: '',
+  websiteUrlHp: '',
 });
 
 const errors = reactive({ name: false, phone: false });
@@ -211,6 +222,8 @@ function handleSubmit() {
     email: form.email,
     inquiry_type: form.inquiryType,
     message: form.message,
+    website_url_hp: form.websiteUrlHp,
+    form_rendered_at: formRenderedAt,
   })
     .then(response => {
       if (!response.data.success) return;
@@ -235,6 +248,15 @@ function handleSubmit() {
   background: linear-gradient(180deg, #FBF6EE 0%, #F5EBDD 100%);
   min-height: 100vh;
   font-family: 'Plus Jakarta Sans', var(--font-main), sans-serif;
+}
+
+.vc-hp-field {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .vc-centered-section {

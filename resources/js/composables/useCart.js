@@ -74,7 +74,7 @@ export function useCart() {
       oldPrice: Number(product.oldPrice) || Number(product.price) || 99,
       off: product.off || '',
       qty: product.qty || 1,
-      image: product.image || '/assets/fruits and veggies.png',
+      image: product.image || '/assets/fruits and veggies.webp',
     });
   }
 

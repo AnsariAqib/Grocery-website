@@ -31,8 +31,8 @@ class HomeController extends Controller
     {
         return Inertia::render('Home', [
             'meta' => [
-                'title' => 'VIZORA FOODS | Fresh • Local • Organic Groceries',
-                'description' => 'Surat\'s supermarket chain and authorised B2B supply partner since 1984 — groceries, dairy, FMCG, housekeeping and industrial supplies for homes, retailers, offices and institutions across Hazira, Icchapore and Kavas.',
+                'title' => 'Fresh Groceries & Pure Spices | Home - VIZORA FOODS',
+                'description' => 'Shop fresh groceries, pure spices, dairy, and bulk B2B supplies in Surat from VIZORA FOODS. Trusted quality since 1984 with fast doorstep delivery. Order now!',
             ],
             'heroSlides' => HeroSlide::active()->ordered()->get()->map(fn (HeroSlide $slide) => [
                 'image' => $slide->image_url,
@@ -174,7 +174,7 @@ class HomeController extends Controller
                 'price' => $product->price_on_request ? 0 : $priceNum,
                 'oldPrice' => ($oldPriceNum > $priceNum) ? $oldPriceNum : null,
                 'off' => $offLabel,
-                'image' => $product->image_url ?: '/assets/vizora-garam-masala.jpg',
+                'image' => $product->image_url ?: '/assets/vizora-garam-masala.webp',
                 'contain' => true,
                 'category' => $product->subcategory?->category?->name,
                 'description' => $product->description,

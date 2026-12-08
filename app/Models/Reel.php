@@ -126,7 +126,7 @@ class Reel extends Model
             'video' => $source === 'upload' ? $this->video_url : '',
             'embedUrl' => $source === 'youtube' ? $this->preview_url : '',
             'watchUrl' => $source === 'youtube' ? $this->embed_url : '',
-            'image' => $this->cover_url ?: $this->cover_fallback_url ?: '/assets/mandi-1.jpg',
+            'image' => $this->cover_url ?: $this->cover_fallback_url ?: '/assets/mandi-1.webp',
         ];
     }
 }

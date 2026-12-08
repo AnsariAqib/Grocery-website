@@ -53,7 +53,7 @@ Route::get('/return-refund-policy', fn () => \Inertia\Inertia::render('ReturnRef
 // Master catalogue PDFs (retail | b2b), uploaded from the admin panel.
 Route::get('/catalogue/{type}/download', [CatalogueController::class, 'download'])->name('catalogue.download');
 Route::post('/inquiry', [InquiryController::class, 'store'])
-    ->middleware('throttle:10,1')
+    ->middleware('throttle:6,1')
     ->name('inquiry.store');
 // Storefront user authentication (used by the profile login popup card).
 Route::get('/login', fn () => redirect('/?login=1'))->name('login');

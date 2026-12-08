@@ -14,36 +14,6 @@ trait HasMediaUrl
 {
     public function mediaUrl(?string $path): ?string
     {
-        if (blank($path)) {
-            return null;
-        }
-
-        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
-            return $path;
-        }
-
-        if (str_starts_with($path, '/storage/')) {
-            $rel = substr($path, strlen('/storage/'));
-
-            return is_file(public_path('assets/'.$rel))
-                ? asset('assets/'.$rel)
-                : asset('uploads/'.$rel);
-        }
-
-        if (str_starts_with($path, '/')) {
-            return asset(ltrim($path, '/'));
-        }
-
-        $trimmed = ltrim($path, '/');
-
-        if (str_starts_with($trimmed, 'assets/') || str_starts_with($trimmed, 'uploads/')) {
-            return asset($trimmed);
-        }
-
-        if (is_file(public_path('assets/'.$trimmed))) {
-            return asset('assets/'.$trimmed);
-        }
-
-        return asset('uploads/'.$trimmed);
+        return MediaPath::resolveUrl($path);
     }
 }

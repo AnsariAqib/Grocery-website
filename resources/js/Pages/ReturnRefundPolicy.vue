@@ -22,7 +22,7 @@
             <div class="fl-highlight-icon">
               <i class="fa-solid fa-clock-rotate-left"></i>
             </div>
-            <h3>24-Hour Reporting</h3>
+            <h2>24-Hour Reporting</h2>
             <p>Report damaged, leaked, or wrong items within 24 hours of delivery for instant support.</p>
           </div>
 
@@ -30,7 +30,7 @@
             <div class="fl-highlight-icon">
               <i class="fa-solid fa-box-open"></i>
             </div>
-            <h3>Sealed &amp; Fresh Check</h3>
+            <h2>Sealed &amp; Fresh Check</h2>
             <p>Unopened spice jars and masala pouches with intact seals qualify for easy returns.</p>
           </div>
 
@@ -38,7 +38,7 @@
             <div class="fl-highlight-icon">
               <i class="fa-solid fa-indian-rupee-sign"></i>
             </div>
-            <h3>Fast 5–7 Day Refunds</h3>
+            <h2>Fast 5–7 Day Refunds</h2>
             <p>Approved refunds are credited straight back to your original UPI, card, or bank account.</p>
           </div>
         </section>
@@ -168,7 +168,7 @@ import Footer from '@/Components/Footer.vue';
   margin-bottom: 14px;
 }
 
-.fl-highlight-card h3 {
+.fl-highlight-card h2 {
   font-size: 17px;
   font-weight: 800;
   color: #1A0E07;

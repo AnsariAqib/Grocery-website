@@ -31,7 +31,7 @@
                   :aria-label="thumb.label"
                   @click="selectThumb(i)"
                 >
-                  <img :src="thumb.src" :alt="thumb.label">
+                  <img :src="thumb.src" :alt="thumb.label" loading="lazy" decoding="async">
                 </button>
               </div>
 
@@ -42,7 +42,7 @@
                   :aria-label="`Open ${product.name} full size`"
                   @click="lightboxIdx = photoIndex"
                 >
-                  <img v-if="displayedImage" :src="displayedImage" :alt="product.name">
+                  <img v-if="displayedImage" :src="displayedImage" :alt="product.name" loading="eager" fetchpriority="high" decoding="async">
                 </button>
 
                 <template v-if="galleryThumbs.length > 1">

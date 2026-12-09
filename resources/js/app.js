@@ -32,6 +32,26 @@ createInertiaApp({
             if (title) document.title = title;
         };
 
-        router.on('success', event => applyTitle(event.detail.page));
+        let isInitialLoad = true;
+        router.on('success', (event) => {
+            applyTitle(event.detail.page);
+
+            // Initial page view is already recorded by the inline <head> snippets.
+            if (isInitialLoad) {
+                isInitialLoad = false;
+                return;
+            }
+
+            if (typeof window.gtag === 'function') {
+                window.gtag('event', 'page_view', {
+                    page_path: window.location.pathname + window.location.search,
+                    page_title: document.title,
+                });
+            }
+
+            if (typeof window.fbq === 'function') {
+                window.fbq('track', 'PageView');
+            }
+        });
     },
 });

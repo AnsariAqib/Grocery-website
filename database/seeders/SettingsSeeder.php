@@ -52,6 +52,14 @@ class SettingsSeeder extends Seeder
             ['seo', 'seo_og_image', '/assets/og-banner.webp', 'text', 'Link preview image', 'The picture WhatsApp and Facebook show when someone shares the site. 1200x630 works best. A path like /assets/og-banner.webp or a full URL.'],
             ['seo', 'seo_google_verification', '', 'text', 'Google verification code', 'Only the code from Google Search Console\'s HTML tag method, not the whole tag. Leave blank until you have one.'],
 
+            // ---- Analytics -----------------------------------------------
+            ['analytics', 'analytics_enabled', '0', 'boolean', 'Enable analytics tracking', 'Master switch to enable or pause tracking scripts on the storefront.'],
+            ['analytics', 'analytics_ga4_id', '', 'text', 'GA4 Measurement ID', 'Google Analytics 4 Measurement ID (e.g. G-XXXXXXXXXX).'],
+            ['analytics', 'analytics_gtm_id', '', 'text', 'GTM Container ID', 'Google Tag Manager Container ID (e.g. GTM-XXXXXXX).'],
+            ['analytics', 'analytics_meta_pixel_id', '', 'text', 'Meta Pixel ID', 'Numeric Meta (Facebook) Pixel ID.'],
+            ['analytics', 'analytics_custom_head_scripts', '', 'textarea', 'Custom head scripts', 'Optional scripts injected before </head>.'],
+            ['analytics', 'analytics_custom_body_scripts', '', 'textarea', 'Custom body scripts', 'Optional scripts injected right after <body>.'],
+
             // ---- Typography ----------------------------------------------
             ['typography', 'font_heading', FontOptions::DEFAULT_HEADING, 'select', 'Heading font', 'Used for section titles, page headings, navbar, card names and buttons across the whole site.'],
             ['typography', 'font_body', FontOptions::DEFAULT_BODY, 'select', 'Body font', 'Used for paragraphs, descriptions, form fields and footer text. Pick something plain here — it carries the long text.'],

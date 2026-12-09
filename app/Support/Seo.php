@@ -523,6 +523,38 @@ class Seo
         return strlen($digits) === 10 ? '+91'.$digits : '+'.$digits;
     }
 
+    /**
+     * Sanitized analytics configuration for app.blade.php.
+     *
+     * @return array{enabled: bool, ga4Id: string, gtmId: string, metaPixelId: string, customHead: string, customBody: string}
+     */
+    public static function analytics(): array
+    {
+        if (! Setting::bool('analytics_enabled', false)) {
+            return [
+                'enabled' => false,
+                'ga4Id' => '',
+                'gtmId' => '',
+                'metaPixelId' => '',
+                'customHead' => '',
+                'customBody' => '',
+            ];
+        }
+
+        $ga4 = strtoupper(trim((string) Setting::val('analytics_ga4_id', '')));
+        $gtm = strtoupper(trim((string) Setting::val('analytics_gtm_id', '')));
+        $pixel = trim((string) Setting::val('analytics_meta_pixel_id', ''));
+
+        return [
+            'enabled' => true,
+            'ga4Id' => preg_match('/^G-[A-Z0-9]+$/', $ga4) ? $ga4 : '',
+            'gtmId' => preg_match('/^GTM-[A-Z0-9]+$/', $gtm) ? $gtm : '',
+            'metaPixelId' => preg_match('/^[0-9]+$/', $pixel) ? $pixel : '',
+            'customHead' => trim((string) Setting::val('analytics_custom_head_scripts', '')),
+            'customBody' => trim((string) Setting::val('analytics_custom_body_scripts', '')),
+        ];
+    }
+
     private static function setting(string $key, string $default): string
     {
         $value = trim((string) Setting::val($key, ''));

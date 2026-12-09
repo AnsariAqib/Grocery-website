@@ -10,6 +10,8 @@ gsap.registerPlugin(ScrollTrigger);
  */
 export function useHomeAnimations(rootRef) {
   let mm = null;
+  let refreshTimer = null;
+  let onWindowLoad = null;
 
   onMounted(async () => {
     if (typeof window === 'undefined') return;
@@ -323,9 +325,14 @@ export function useHomeAnimations(rootRef) {
     });
 
     ScrollTrigger.refresh();
+    refreshTimer = setTimeout(() => ScrollTrigger.refresh(), 450);
+    onWindowLoad = () => ScrollTrigger.refresh();
+    window.addEventListener('load', onWindowLoad, { once: true });
   });
 
   onUnmounted(() => {
+    if (refreshTimer) clearTimeout(refreshTimer);
+    if (onWindowLoad) window.removeEventListener('load', onWindowLoad);
     mm?.revert();
   });
 }

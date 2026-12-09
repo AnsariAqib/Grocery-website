@@ -94,7 +94,7 @@
                 @click="selectOffer(oIdx)"
               >
                 <span
-                  v-if="oIdx === activeOfferIdx && !offersPaused"
+                  v-if="oIdx === activeOfferIdx"
                   :key="'prog-' + activeOfferIdx"
                   class="fl-wheel-nav-progress"
                 ></span>
@@ -118,7 +118,7 @@
                   :key="'art-' + (currentOffer.id || currentOffer.title) + '-' + activeOfferIdx"
                   class="fl-wheel-art-frame"
                 >
-                  <img :src="currentOffer.image" :alt="currentOffer.title" loading="lazy">
+                  <img :src="currentOffer.image" :alt="currentOffer.title" decoding="async">
                 </div>
               </Transition>
             </div>
@@ -576,7 +576,10 @@ const visibleOffers = computed(() => {
 
 const activeOfferIdx = ref(0);
 const wheelAngle = ref(0);
+const OFFER_DURATION_MS = 5000;
 let offerWheelTimer = null;
+let offerRemainingMs = OFFER_DURATION_MS;
+let offerLastTickAt = 0;
 
 const stepAngle = computed(() => 360 / Math.max(visibleOffers.value.length, 3));
 
@@ -597,20 +600,37 @@ function rotateToNextOffer() {
 
 function stopOfferTimer() {
   if (offerWheelTimer) {
-    clearInterval(offerWheelTimer);
+    clearTimeout(offerWheelTimer);
     offerWheelTimer = null;
   }
 }
 
-function startOfferTimer() {
+function scheduleOfferAdvance(delay = OFFER_DURATION_MS) {
   stopOfferTimer();
   if (visibleOffers.value.length <= 1) return;
-  offerWheelTimer = setInterval(() => {
-    if (!offersPaused.value) {
-      rotateToNextOffer();
-    }
-  }, 5000);
+  offerRemainingMs = delay;
+  if (offersPaused.value) return;
+  offerLastTickAt = Date.now();
+  offerWheelTimer = setTimeout(() => {
+    rotateToNextOffer();
+    scheduleOfferAdvance(OFFER_DURATION_MS);
+  }, delay);
 }
+
+function startOfferTimer() {
+  scheduleOfferAdvance(OFFER_DURATION_MS);
+}
+
+watch(offersPaused, (paused) => {
+  if (paused) {
+    if (offerLastTickAt) {
+      offerRemainingMs = Math.max(200, offerRemainingMs - (Date.now() - offerLastTickAt));
+    }
+    stopOfferTimer();
+  } else {
+    scheduleOfferAdvance(offerRemainingMs);
+  }
+});
 
 function selectOffer(idx) {
   const total = visibleOffers.value.length;
@@ -632,6 +652,12 @@ watch(
 );
 
 onMounted(() => {
+  // Preload all offer plate images so slide transitions never flash or stall.
+  offerMasalaPlateImages.forEach((src) => {
+    const img = new Image();
+    img.src = src;
+  });
+
   startOfferTimer();
 
   if (typeof IntersectionObserver !== 'undefined' && offersSectionRef.value) {
@@ -1015,12 +1041,13 @@ function addToCart(product) {
     opacity 0.36s ease;
 }
 
-/* Image travels along the right plate's circular radius: enters from bottom, exits upward */
+/* Image travels all the way along the right plate's circular radius:
+   enters from below the bottom edge (-110deg) and exits past the top edge (+110deg). */
 .fl-wheel-art-enter-active,
 .fl-wheel-art-leave-active {
   transition:
-    transform 0.78s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.6s ease;
+    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.25s ease;
 }
 
 .fl-wheel-art-leave-active {
@@ -1039,13 +1066,13 @@ function addToCart(product) {
 }
 
 .fl-wheel-art-enter-from {
-  opacity: 0;
-  transform: rotate(-68deg);
+  opacity: 0.4;
+  transform: rotate(-110deg);
 }
 
 .fl-wheel-art-leave-to {
-  opacity: 0;
-  transform: rotate(68deg);
+  opacity: 0.4;
+  transform: rotate(110deg);
 }
 
 /* Bottom Wheel Counter & Progress Bars */

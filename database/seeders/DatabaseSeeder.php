@@ -9,8 +9,8 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call([
-            AdminUserSeeder::class,
-            SettingsSeeder::class,
+            // AdminUserSeeder::class,
+            // SettingsSeeder::class,
             // Static content seeders disabled — manage content from the admin panel.
             // CatalogueSeeder::class,   // categories first: the home tiles read from them
             // B2bCatalogueSeeder::class,

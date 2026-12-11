@@ -42,14 +42,14 @@
           <div class="fl-stat-card">
             <div class="fl-stat-icon is-brown"><i class="fa-solid fa-box"></i></div>
             <div>
-              <span class="fl-stat-label">Total Orders</span>
-              <strong class="fl-stat-val">{{ localStats.total_orders }}</strong>
+              <span class="fl-stat-label">Active / Total Orders</span>
+              <strong class="fl-stat-val">{{ localStats.pending_orders }} / {{ localStats.total_orders }}</strong>
             </div>
           </div>
           <div class="fl-stat-card">
-            <div class="fl-stat-icon is-amber"><i class="fa-solid fa-clock"></i></div>
+            <div class="fl-stat-icon is-amber"><i class="fa-solid fa-truck-fast"></i></div>
             <div>
-              <span class="fl-stat-label">Pending Orders</span>
+              <span class="fl-stat-label">In Progress</span>
               <strong class="fl-stat-val">{{ localStats.pending_orders }}</strong>
             </div>
           </div>
@@ -127,9 +127,165 @@
                 </div>
               </div>
 
-              <div v-if="order.status_reason" class="fl-order-note">
+              <!-- Exception Banner (Cancelled / Delivery Failed / RTO) OR 4-Step Live Tracking Stepper -->
+              <div
+                v-if="isExceptionStatus(order.status)"
+                class="fl-track-banner"
+                :class="`is-${order.status}`"
+              >
+                <div class="fl-track-banner-head">
+                  <i class="fa-solid" :class="exceptionIcon(order.status)"></i>
+                  <div>
+                    <strong>{{ exceptionTitle(order.status) }}</strong>
+                    <span v-if="order.status === 'cancelled' && order.cancelled_at" class="fl-track-banner-time">
+                      · {{ order.cancelled_at }}
+                    </span>
+                    <span v-else-if="order.delhivery_location" class="fl-track-banner-time">
+                      · {{ order.delhivery_location }}
+                    </span>
+                  </div>
+                </div>
+                <p v-if="order.status_reason" class="fl-track-banner-reason">{{ order.status_reason }}</p>
+              </div>
+
+              <div v-else class="fl-stepper" aria-label="Order tracking progress">
+                <div
+                  v-for="(step, sIdx) in trackingSteps"
+                  :key="step.key"
+                  class="fl-step"
+                  :class="`is-${stepState(order, step.key)}`"
+                >
+                  <div class="fl-step-track">
+                    <div class="fl-step-dot">
+                      <i v-if="stepState(order, step.key) === 'done'" class="fa-solid fa-check"></i>
+                      <i v-else class="fa-solid" :class="step.icon"></i>
+                    </div>
+                    <div v-if="sIdx < trackingSteps.length - 1" class="fl-step-line"></div>
+                  </div>
+                  <div class="fl-step-copy">
+                    <span class="fl-step-label">{{ step.label }}</span>
+                    <span class="fl-step-time">{{ stepTime(order, step.key) || (stepState(order, step.key) === 'upcoming' ? 'Pending' : '') }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Customer Note (if not already shown inside exception banner) -->
+              <div v-if="order.status_reason && !isExceptionStatus(order.status)" class="fl-order-note">
                 <i class="fa-solid fa-circle-info"></i>
                 <span><strong>Note:</strong> {{ order.status_reason }}</span>
+              </div>
+
+              <!-- Refund Notice for Prepaid Cancelled / RTO -->
+              <div v-if="order.refund_message" class="fl-refund-note">
+                <i class="fa-solid fa-rotate-left"></i>
+                <span>{{ order.refund_message }}</span>
+              </div>
+
+              <!-- Courier & Live Tracking Panel -->
+              <div v-if="order.awb_number" class="fl-courier-box">
+                <div class="fl-courier-top">
+                  <div class="fl-courier-meta">
+                    <span class="fl-courier-chip">
+                      <i class="fa-solid fa-truck"></i>
+                      {{ order.courier_name || 'Delhivery' }}
+                    </span>
+                    <div class="fl-awb-wrap">
+                      <span class="fl-awb-label">AWB:</span>
+                      <code class="fl-awb-code">{{ order.awb_number }}</code>
+                      <button
+                        type="button"
+                        class="fl-copy-awb-btn"
+                        @click="copyAwb(order)"
+                      >
+                        <i :class="copiedAwbId === order.id ? 'fa-solid fa-check' : 'fa-regular fa-copy'"></i>
+                        <span>{{ copiedAwbId === order.id ? 'Copied' : 'Copy' }}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="fl-courier-actions">
+                    <button
+                      v-if="order.can_refresh"
+                      type="button"
+                      class="fl-refresh-btn"
+                      :disabled="syncingId === order.id"
+                      @click="refreshOrderStatus(order)"
+                    >
+                      <i :class="syncingId === order.id ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-arrows-rotate'"></i>
+                      <span>{{ syncingId === order.id ? 'Refreshing...' : 'Refresh Status' }}</span>
+                    </button>
+
+                    <a
+                      v-if="order.tracking_url"
+                      :href="order.tracking_url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="fl-track-link-btn"
+                    >
+                      <span>Track on Delhivery</span>
+                      <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                    </a>
+                  </div>
+                </div>
+
+                <div class="fl-courier-scan-summary">
+                  <span v-if="order.delhivery_status">
+                    <strong>Latest Scan:</strong> {{ order.delhivery_status }}
+                    <template v-if="order.delhivery_location"> — {{ order.delhivery_location }}</template>
+                  </span>
+                  <span v-else>
+                    <strong>Shipment Created:</strong> Ready for courier pickup
+                  </span>
+                  <span v-if="order.last_tracked_at" class="fl-last-synced">
+                    · Last updated {{ order.last_tracked_at }}
+                  </span>
+                </div>
+
+                <p
+                  v-if="syncFeedback[order.id]"
+                  class="fl-sync-feedback"
+                  :class="{ 'is-warn': syncFeedback[order.id].isWarn }"
+                >
+                  {{ syncFeedback[order.id].text }}
+                </p>
+
+                <!-- Expandable Scan Timeline (latest 30 scans, newest first) -->
+                <div v-if="order.tracking_scans && order.tracking_scans.length > 0" class="fl-scans-wrap">
+                  <button
+                    type="button"
+                    class="fl-scans-toggle"
+                    @click="toggleScans(order.id)"
+                  >
+                    <i :class="expandedScans[order.id] ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'"></i>
+                    <span>{{ expandedScans[order.id] ? 'Hide' : 'View' }} scan history ({{ order.tracking_scans.length }})</span>
+                  </button>
+
+                  <div v-if="expandedScans[order.id]" class="fl-scans-list">
+                    <div
+                      v-for="(scan, idx) in order.tracking_scans"
+                      :key="idx"
+                      class="fl-scan-item"
+                    >
+                      <span class="fl-scan-dot"></span>
+                      <div class="fl-scan-body">
+                        <div class="fl-scan-title">
+                          <strong>{{ scan.scan || 'Shipment Update' }}</strong>
+                          <span v-if="scan.location" class="fl-scan-loc">· {{ scan.location }}</span>
+                        </div>
+                        <div v-if="scan.instructions" class="fl-scan-inst">{{ scan.instructions }}</div>
+                        <div v-if="scan.time" class="fl-scan-time">{{ formatScanTime(scan.time) }}</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                v-else-if="['pending', 'confirmed'].includes(order.status)"
+                class="fl-courier-preparing"
+              >
+                <i class="fa-solid fa-box-archive"></i>
+                <span>Shipment is being prepared — AWB and live tracking details will appear here shortly.</span>
               </div>
 
               <!-- Items -->
@@ -142,7 +298,7 @@
                   >
                   <div class="fl-order-item-info">
                     <strong>{{ item.name }}</strong>
-                    <span>{{ item.weight || 'Pack' }} × {{ item.qty }}</span>
+                    <span>{{ item.unit || item.weight || 'Pack' }} × {{ item.qty }}</span>
                   </div>
                   <strong class="fl-order-item-price">₹{{ formatPrice(item.price * item.qty) }}</strong>
                 </div>
@@ -159,9 +315,12 @@
                       {{ order.city }}<template v-if="order.state">, {{ order.state }}</template> - {{ order.pincode }}
                     </span>
                   </div>
-                  <div>
+                  <div class="fl-payment-row">
                     <i class="fa-solid fa-wallet"></i>
                     <span>Payment: <strong>{{ order.payment_label }}</strong></span>
+                    <span class="fl-pay-badge" :class="`is-${order.payment_status}`">
+                      {{ order.payment_status_label }}
+                    </span>
                   </div>
                 </div>
 
@@ -298,19 +457,117 @@ const isCatalogueOpen = ref(false);
 const activeTab = ref('orders');
 const loggingOut = ref(false);
 const cancellingId = ref(null);
+const syncingId = ref(null);
+const copiedAwbId = ref(null);
 const orderNotice = ref('');
 const orderError = ref('');
+const expandedScans = reactive({});
+const syncFeedback = reactive({});
 
 const localOrders = ref(props.orders.map((o) => ({ ...o })));
+
+const trackingSteps = [
+  { key: 'confirmed', label: 'Confirmed', icon: 'fa-check' },
+  { key: 'packed', label: 'Packed', icon: 'fa-box' },
+  { key: 'shipped', label: 'Out for Delivery', icon: 'fa-truck-fast' },
+  { key: 'delivered', label: 'Delivered', icon: 'fa-house-circle-check' },
+];
+
+const stepRank = {
+  pending: 0,
+  confirmed: 1,
+  packed: 2,
+  shipped: 3,
+  delivered: 4,
+};
+
+function isExceptionStatus(status) {
+  return ['cancelled', 'delivery_failed', 'rto'].includes(status);
+}
+
+function exceptionIcon(status) {
+  if (status === 'delivery_failed') return 'fa-triangle-exclamation';
+  if (status === 'rto') return 'fa-rotate-left';
+  return 'fa-ban';
+}
+
+function exceptionTitle(status) {
+  if (status === 'delivery_failed') return 'Delivery Attempt Failed';
+  if (status === 'rto') return 'Returned to Origin (RTO)';
+  return 'Order Cancelled';
+}
+
+function stepState(order, stepKey) {
+  const currentRank = stepRank[order.status] ?? 0;
+  const targetRank = stepRank[stepKey] ?? 0;
+
+  if (order.status === 'delivered') {
+    return 'done';
+  }
+  if (currentRank > targetRank) {
+    return 'done';
+  }
+  if (currentRank === targetRank) {
+    return 'active';
+  }
+  return 'upcoming';
+}
+
+function stepTime(order, stepKey) {
+  if (stepKey === 'confirmed') return order.confirmed_at || '';
+  if (stepKey === 'packed') return order.packed_at || '';
+  if (stepKey === 'shipped') return order.shipped_at || '';
+  if (stepKey === 'delivered') return order.delivered_at || '';
+  return '';
+}
+
+function toggleScans(orderId) {
+  expandedScans[orderId] = !expandedScans[orderId];
+}
+
+function copyAwb(order) {
+  if (!order.awb_number || typeof navigator === 'undefined' || !navigator.clipboard) return;
+  navigator.clipboard.writeText(order.awb_number).then(() => {
+    copiedAwbId.value = order.id;
+    setTimeout(() => {
+      if (copiedAwbId.value === order.id) {
+        copiedAwbId.value = null;
+      }
+    }, 2000);
+  }).catch(() => {});
+}
+
+function formatScanTime(raw) {
+  if (!raw) return '';
+  const dt = new Date(raw);
+  if (Number.isNaN(dt.getTime())) return raw;
+  return dt.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function replaceOrderInList(updatedOrder) {
+  if (!updatedOrder || !updatedOrder.id) return;
+  const idx = localOrders.value.findIndex((o) => o.id === updatedOrder.id);
+  if (idx !== -1) {
+    localOrders.value[idx] = { ...updatedOrder };
+  }
+}
 
 const localStats = computed(() => {
   const list = localOrders.value;
   return {
     total_orders: list.length,
-    pending_orders: list.filter((o) => o.status === 'pending').length,
+    pending_orders: list.filter((o) =>
+      ['pending', 'confirmed', 'packed', 'shipped', 'delivery_failed'].includes(o.status)
+    ).length,
     delivered_orders: list.filter((o) => o.status === 'delivered').length,
     total_spent: list
-      .filter((o) => o.status !== 'cancelled')
+      .filter((o) => !['cancelled', 'rto'].includes(o.status))
       .reduce((sum, o) => sum + Number(o.total_amount || 0), 0),
   };
 });
@@ -353,9 +610,39 @@ function firstError(err, fallback) {
   return err?.response?.data?.message || fallback;
 }
 
+async function refreshOrderStatus(order) {
+  if (!order.can_refresh || syncingId.value) return;
+  syncingId.value = order.id;
+  syncFeedback[order.id] = null;
+
+  try {
+    const { data } = await axios.post(`/account/orders/${order.id}/sync`);
+    if (data.order) {
+      replaceOrderInList(data.order);
+    }
+    syncFeedback[order.id] = {
+      text: data.message || 'Tracking refreshed.',
+      isWarn: data.ok === false,
+    };
+  } catch (err) {
+    if (err?.response?.data?.order) {
+      replaceOrderInList(err.response.data.order);
+    }
+    const msg = err?.response?.status === 429
+      ? (err?.response?.data?.message || 'Tracking was checked recently. Please try again in a few minutes.')
+      : firstError(err, 'Could not refresh tracking right now.');
+    syncFeedback[order.id] = {
+      text: msg,
+      isWarn: err?.response?.status !== 429,
+    };
+  } finally {
+    syncingId.value = null;
+  }
+}
+
 async function cancelOrder(order) {
   if (!order.can_cancel || cancellingId.value) return;
-  if (!window.confirm(`Cancel Order #${order.order_number}? This action cannot be undone.`)) {
+  if (!window.confirm(`Cancel Order #${order.order_number}? If a courier shipment has been booked, we will cancel it automatically.`)) {
     return;
   }
 
@@ -365,10 +652,9 @@ async function cancelOrder(order) {
 
   try {
     const { data } = await axios.post(`/account/orders/${order.id}/cancel`);
-    order.status = data.status || 'cancelled';
-    order.status_label = data.status_label || 'Cancelled / Rejected';
-    order.status_reason = data.status_reason || 'Cancelled by customer';
-    order.can_cancel = false;
+    if (data.order) {
+      replaceOrderInList(data.order);
+    }
     orderNotice.value = `Order #${order.order_number} has been cancelled.`;
   } catch (err) {
     orderError.value = firstError(err, 'Could not cancel this order.');
@@ -380,11 +666,14 @@ async function cancelOrder(order) {
 function reorder(order) {
   if (!Array.isArray(order.items)) return;
   order.items.forEach((item) => {
+    const pid = item.id || item.product_id;
+    const unitLabel = item.unit || item.weight || '';
     addItem({
-      id: item.product_id ? `${item.product_id}-${item.weight || 'pack'}` : `reorder-${item.name}`,
-      productId: item.product_id ? Number(item.product_id) : null,
+      id: pid ? `${pid}-${unitLabel || 'pack'}` : `reorder-${item.name}`,
+      productId: pid ? Number(pid) : null,
       name: item.name,
-      subtitle: item.weight ? `VIZORA FOODS • ${item.weight}` : 'VIZORA FOODS',
+      subtitle: unitLabel ? `VIZORA FOODS • ${unitLabel}` : 'VIZORA FOODS',
+      unitLabel,
       price: Number(item.price) || 99,
       oldPrice: Number(item.mrp) || Number(item.price) || 99,
       qty: Number(item.qty) || 1,
@@ -692,7 +981,7 @@ async function handleLogout() {
 .fl-orders-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
 }
 
 .fl-order-card {
@@ -748,13 +1037,138 @@ async function handleLogout() {
 .fl-status-pill.is-confirmed { background: #DBEAFE; color: #1D4ED8; border: 1px solid #BFDBFE; }
 .fl-status-pill.is-packed { background: #EDE9FE; color: #6D28D9; border: 1px solid #DDD6FE; }
 .fl-status-pill.is-shipped { background: #E0E7FF; color: #4338CA; border: 1px solid #C7D2FE; }
+.fl-status-pill.is-delivery_failed { background: #FFEDD5; color: #C2410C; border: 1px solid #FED7AA; }
 .fl-status-pill.is-delivered { background: #DCFCE7; color: #15803D; border: 1px solid #BBF7D0; }
+.fl-status-pill.is-rto { background: #FCE7F3; color: #9D174D; border: 1px solid #FBCFE8; }
 .fl-status-pill.is-cancelled { background: #FEE2E2; color: #B91C1C; border: 1px solid #FECACA; }
 
 .fl-order-total {
   font-size: 17px;
   font-weight: 800;
   color: #2B1810;
+}
+
+/* Live Tracking Stepper */
+.fl-stepper {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #FCF9F5;
+  border: 1px solid #EFE5D8;
+}
+
+.fl-step {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.fl-step-track {
+  display: flex;
+  align-items: center;
+}
+
+.fl-step-dot {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  flex-shrink: 0;
+  background: #EFE7DC;
+  color: #8C7A6B;
+  border: 2px solid #E5D7C6;
+}
+
+.fl-step.is-done .fl-step-dot {
+  background: #15803D;
+  border-color: #15803D;
+  color: #FFFFFF;
+}
+
+.fl-step.is-active .fl-step-dot {
+  background: #2B1810;
+  border-color: #F5A60A;
+  color: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(245, 166, 10, 0.25);
+}
+
+.fl-step-line {
+  flex: 1;
+  height: 3px;
+  background: #E5D7C6;
+  margin-left: 6px;
+  border-radius: 999px;
+}
+
+.fl-step.is-done .fl-step-line {
+  background: #15803D;
+}
+
+.fl-step-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fl-step-label {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #2B1810;
+}
+
+.fl-step.is-upcoming .fl-step-label {
+  color: #8C7A6B;
+  font-weight: 600;
+}
+
+.fl-step-time {
+  font-size: 11px;
+  color: #7C6A5B;
+}
+
+/* Exception Banner */
+.fl-track-banner {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #FECACA;
+  background: #FEF2F2;
+  color: #991B1B;
+}
+
+.fl-track-banner.is-delivery_failed {
+  border-color: #FED7AA;
+  background: #FFF7ED;
+  color: #9A3412;
+}
+
+.fl-track-banner.is-rto {
+  border-color: #FBCFE8;
+  background: #FDF2F8;
+  color: #9D174D;
+}
+
+.fl-track-banner-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+}
+
+.fl-track-banner-time {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.fl-track-banner-reason {
+  margin: 4px 0 0 22px;
+  font-size: 12.5px;
 }
 
 .fl-order-note {
@@ -765,6 +1179,226 @@ async function handleLogout() {
   border: 1px solid #EAE0D5;
   font-size: 13px;
   color: #4A372B;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fl-refund-note {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #FFFBEB;
+  border: 1px solid #FDE68A;
+  font-size: 13px;
+  font-weight: 600;
+  color: #92400E;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Courier & Tracking Details */
+.fl-courier-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+}
+
+.fl-courier-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.fl-courier-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.fl-courier-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #2B1810;
+  color: #FFFFFF;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.fl-awb-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.fl-awb-label {
+  font-size: 12px;
+  color: #64748B;
+  font-weight: 700;
+}
+
+.fl-awb-code {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.fl-copy-awb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fl-courier-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fl-refresh-btn,
+.fl-track-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.fl-refresh-btn {
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  color: #1D4ED8;
+}
+
+.fl-refresh-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.fl-track-link-btn {
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  color: #0F172A;
+}
+
+.fl-courier-scan-summary {
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: #334155;
+}
+
+.fl-last-synced {
+  color: #64748B;
+}
+
+.fl-sync-feedback {
+  margin: 6px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1D4ED8;
+}
+
+.fl-sync-feedback.is-warn {
+  color: #B45309;
+}
+
+.fl-scans-wrap {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed #CBD5E1;
+}
+
+.fl-scans-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: #2B1810;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fl-scans-list {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-left: 4px;
+}
+
+.fl-scan-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.fl-scan-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2B1810;
+  margin-top: 5px;
+  flex-shrink: 0;
+}
+
+.fl-scan-title {
+  font-size: 12.5px;
+  color: #0F172A;
+}
+
+.fl-scan-loc {
+  color: #475569;
+  font-weight: 600;
+}
+
+.fl-scan-inst {
+  font-size: 11.5px;
+  color: #475569;
+}
+
+.fl-scan-time {
+  font-size: 11px;
+  color: #64748B;
+}
+
+.fl-courier-preparing {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #FAF5EE;
+  border: 1px dashed #D8C7B2;
+  font-size: 12.5px;
+  color: #6E5A49;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -845,6 +1479,25 @@ async function handleLogout() {
   margin-top: 3px;
   color: #8B6F56;
 }
+
+.fl-payment-row {
+  align-items: center !important;
+  flex-wrap: wrap;
+}
+
+.fl-pay-badge {
+  display: inline-flex;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.fl-pay-badge.is-paid { background: #DCFCE7; color: #15803D; }
+.fl-pay-badge.is-refunded { background: #DBEAFE; color: #1D4ED8; }
+.fl-pay-badge.is-failed,
+.fl-pay-badge.is-expired { background: #FEE2E2; color: #B91C1C; }
+.fl-pay-badge.is-unpaid { background: #F3F4F6; color: #4B5563; }
 
 .fl-order-actions {
   display: flex;
@@ -943,13 +1596,38 @@ async function handleLogout() {
   }
 }
 
+@media (max-width: 640px) {
+  .fl-stepper {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .fl-step {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .fl-step-track {
+    flex-direction: column;
+    align-items: center;
+  }
+  .fl-step-line {
+    width: 3px;
+    height: 18px;
+    margin-left: 0;
+    margin-top: 4px;
+    flex: none;
+  }
+}
+
 @media (max-width: 560px) {
   .fl-acc-hero {
     padding: 18px;
+  }
+  .fl-order-card {
+    padding: 16px;
   }
   .fl-acc-stats {
     grid-template-columns: 1fr;
   }
 }
 </style>
-

@@ -2,10 +2,16 @@
 
 namespace App\Filament\Resources\Orders\Tables;
 
+use App\Filament\Resources\Payments\PaymentResource;
 use App\Models\Order;
+use App\Models\OrderStatusLog;
+use App\Models\ShippingSetting;
+use App\Services\DelhiveryService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
@@ -13,6 +19,8 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Support\HtmlString;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrdersTable
 {
@@ -26,7 +34,9 @@ class OrdersTable
                     ->sortable()
                     ->weight('bold')
                     ->copyable()
-                    ->description(fn (Order $record) => $record->trashed() ? 'Archived / Deleted' : null),
+                    ->description(fn (Order $record) => $record->trashed()
+                        ? 'Archived / Deleted'
+                        : (filled($record->shipment_error) ? '⚠ '.$record->shipment_error : null)),
 
                 TextColumn::make('customer_name')
                     ->label('Customer')
@@ -34,10 +44,14 @@ class OrdersTable
                     ->weight('semibold')
                     ->description(fn (Order $record) => $record->phone.' · '.$record->city),
 
-                TextColumn::make('items')
-                    ->label('Items')
-                    ->formatStateUsing(fn ($state) => is_array($state) ? count($state).' items' : '—')
-                    ->color('gray'),
+                TextColumn::make('awb_number')
+                    ->label('AWB / Courier')
+                    ->searchable()
+                    ->placeholder('—')
+                    ->url(fn (Order $record): ?string => filled($record->awb_number)
+                        ? 'https://www.delhivery.com/track-v2/package/'.$record->awb_number
+                        : null, shouldOpenInNewTab: true)
+                    ->description(fn (Order $record) => trim(($record->delhivery_status ?? '').($record->delhivery_location ? ' · '.$record->delhivery_location : '')) ?: null),
 
                 TextColumn::make('total_amount')
                     ->label('Total')
@@ -45,11 +59,19 @@ class OrdersTable
                     ->formatStateUsing(fn ($state) => '₹'.number_format((int) $state))
                     ->weight('bold'),
 
-                TextColumn::make('payment_method')
+                TextColumn::make('payment_status')
                     ->label('Payment')
                     ->badge()
-                    ->color('gray')
-                    ->formatStateUsing(fn (?string $state) => strtoupper((string) $state)),
+                    ->formatStateUsing(fn (?string $state, Order $record) => strtoupper((string) $record->payment_method).' · '.ucfirst((string) ($state ?: 'unpaid')))
+                    ->color(fn (?string $state, Order $record) => $record->needsRefundReview()
+                        ? 'danger'
+                        : match ($state) {
+                            Order::PAYMENT_STATUS_PAID => 'success',
+                            Order::PAYMENT_STATUS_REFUNDED => 'info',
+                            Order::PAYMENT_STATUS_FAILED, Order::PAYMENT_STATUS_EXPIRED => 'danger',
+                            default => 'gray',
+                        })
+                    ->description(fn (Order $record) => $record->needsRefundReview() ? 'Refund Pending' : null),
 
                 TextColumn::make('status')
                     ->label('Status')
@@ -59,17 +81,17 @@ class OrdersTable
                         Order::STATUS_PENDING => 'warning',
                         Order::STATUS_CONFIRMED => 'info',
                         Order::STATUS_PACKED, Order::STATUS_SHIPPED => 'primary',
+                        Order::STATUS_DELIVERY_FAILED => 'warning',
                         Order::STATUS_DELIVERED => 'success',
-                        Order::STATUS_CANCELLED => 'danger',
+                        Order::STATUS_RTO, Order::STATUS_CANCELLED => 'danger',
                         default => 'gray',
                     }),
 
-                TextColumn::make('status_reason')
-                    ->label('Reason / Message')
+                TextColumn::make('last_tracked_at')
+                    ->label('Last Synced')
+                    ->since()
                     ->placeholder('—')
-                    ->limit(45)
-                    ->wrap()
-                    ->color('gray'),
+                    ->sortable(),
 
                 TextColumn::make('created_at')
                     ->label('Placed')
@@ -88,76 +110,107 @@ class OrdersTable
             ->emptyStateHeading('No orders yet')
             ->emptyStateDescription('Orders placed from your storefront checkout will appear here.')
             ->recordActions([
-                Action::make('confirmOrder')
-                    ->label('Confirm')
-                    ->icon('heroicon-o-check-circle')
-                    ->color('success')
-                    ->visible(fn (Order $record) => ! $record->trashed() && $record->status === Order::STATUS_PENDING)
-                    ->requiresConfirmation()
-                    ->modalHeading('Confirm this order?')
-                    ->action(function (Order $record): void {
-                        $record->update([
-                            'status' => Order::STATUS_CONFIRMED,
-                            'confirmed_at' => now(),
-                        ]);
-
-                        Notification::make()
-                            ->title("Order {$record->order_number} confirmed!")
-                            ->success()
-                            ->send();
+                Action::make('retryShipment')
+                    ->label('Retry Shipment')
+                    ->icon('heroicon-o-paper-airplane')
+                    ->color('warning')
+                    ->visible(fn (Order $record) => ! $record->trashed() && $record->status === Order::STATUS_CONFIRMED && blank($record->awb_number))
+                    ->action(function (Order $record, DelhiveryService $delhivery): void {
+                        $ok = $delhivery->createShipment($record);
+                        $record->refresh();
+                        if ($ok) {
+                            Notification::make()->title("Shipment created: AWB {$record->awb_number}")->success()->send();
+                        } else {
+                            Notification::make()->title('Shipment creation failed')->body($record->shipment_error ?: 'Unable to create shipment.')->warning()->send();
+                        }
                     }),
 
-                Action::make('updateStatus')
-                    ->label('Status')
+                Action::make('syncNow')
+                    ->label('Sync Now')
                     ->icon('heroicon-o-arrow-path')
                     ->color('info')
-                    ->visible(fn (Order $record) => ! $record->trashed())
+                    ->visible(fn (Order $record) => ! $record->trashed() && filled($record->awb_number) && in_array($record->status, [Order::STATUS_PACKED, Order::STATUS_SHIPPED, Order::STATUS_DELIVERY_FAILED], true))
+                    ->action(function (Order $record, DelhiveryService $delhivery): void {
+                        $res = $delhivery->syncOrderResult($record, true);
+                        if (! $res['ok']) {
+                            Notification::make()->title('Sync unavailable')->body($res['message'])->warning()->send();
+                        } elseif ($res['updated']) {
+                            Notification::make()->title("Order {$record->order_number} synced")->body($res['message'])->success()->send();
+                        } else {
+                            Notification::make()->title($res['message'])->info()->send();
+                        }
+                    }),
+
+                Action::make('downloadLabel')
+                    ->label('Label')
+                    ->icon('heroicon-o-document-arrow-down')
+                    ->color('gray')
+                    ->visible(fn (Order $record) => filled($record->awb_number))
+                    ->action(function (Order $record, DelhiveryService $delhivery): StreamedResponse {
+                        $label = $delhivery->getLabel($record) ?? [];
+                        $setting = ShippingSetting::query()->where('provider', ShippingSetting::PROVIDER_DELHIVERY)->first();
+                        $pdf = Pdf::loadView('pdf.delhivery-label', ['order' => $record, 'label' => $label, 'setting' => $setting]);
+
+                        return response()->streamDownload(fn () => print ($pdf->output()), "label-{$record->order_number}.pdf");
+                    }),
+
+                Action::make('track')
+                    ->label('Track')
+                    ->icon('heroicon-o-map-pin')
+                    ->color('gray')
+                    ->visible(fn (Order $record) => filled($record->awb_number))
+                    ->url(fn (Order $record) => 'https://www.delhivery.com/track-v2/package/'.$record->awb_number, shouldOpenInNewTab: true),
+
+                Action::make('openPayments')
+                    ->label('Refund')
+                    ->icon('heroicon-o-banknotes')
+                    ->color('danger')
+                    ->visible(fn (Order $record) => $record->needsRefundReview())
+                    ->url(fn () => PaymentResource::getUrl('index')),
+
+                Action::make('superAdminOverride')
+                    ->label('Override')
+                    ->icon('heroicon-o-shield-exclamation')
+                    ->color('danger')
+                    ->visible(fn () => (bool) auth('admin')->user()?->isSuperAdmin())
                     ->fillForm(fn (Order $record): array => [
-                        'status' => $record->status,
-                        'status_reason' => $record->status_reason,
-                        'admin_notes' => $record->admin_notes,
+                        'to_status' => $record->status,
+                        'reason' => '',
                     ])
                     ->schema([
-                        Select::make('status')
-                            ->label('Order Status')
+                        Placeholder::make('reopen_warning')
+                            ->hiddenLabel()
+                            ->visible(fn (Order $record) => in_array($record->status, [Order::STATUS_CANCELLED, Order::STATUS_RTO], true) || filled($record->awb_number))
+                            ->content(new HtmlString('<div style="padding:8px 10px;border-radius:8px;background:#FFF7ED;border:1px solid #FDBA74;color:#9A3412;font-size:12px;">Reopening a Cancelled/RTO order to Pending/Confirmed resets AWB & tracking fields so you can generate a fresh shipment via Retry Shipment.</div>')),
+                        Select::make('to_status')
+                            ->label('New Status')
                             ->options(Order::STATUSES)
                             ->required()
                             ->native(false),
-                        Textarea::make('status_reason')
-                            ->label('Status / Rejection Message (Optional)')
-                            ->rows(2)
-                            ->placeholder('Optional note or reason for the customer...'),
-                        Textarea::make('admin_notes')
-                            ->label('Internal Notes (Optional)')
-                            ->rows(2),
+                        Textarea::make('reason')
+                            ->label('Mandatory Override Reason *')
+                            ->required()
+                            ->minLength(5)
+                            ->maxLength(500)
+                            ->rows(3),
                     ])
                     ->action(function (Order $record, array $data): void {
-                        $updates = [
-                            'status' => $data['status'],
-                            'status_reason' => $data['status_reason'] ?? null,
-                            'admin_notes' => $data['admin_notes'] ?? null,
-                        ];
-                        if ($data['status'] === Order::STATUS_CONFIRMED && ! $record->confirmed_at) {
-                            $updates['confirmed_at'] = now();
+                        $admin = auth('admin')->user();
+                        if (! $admin || ! $admin->isSuperAdmin()) {
+                            abort(403, 'Only Super Admins can override order status.');
                         }
-                        if ($data['status'] === Order::STATUS_CANCELLED && ! $record->cancelled_at) {
-                            $updates['cancelled_at'] = now();
-                        }
-                        $record->update($updates);
 
-                        Notification::make()
-                            ->title("Order {$record->order_number} updated!")
-                            ->success()
-                            ->send();
+                        $record->forceTransitionTo((string) $data['to_status'], $admin->id, (string) $data['reason']);
+                        Notification::make()->title("Super Admin override applied on {$record->order_number}")->success()->send();
                     }),
 
                 Action::make('cancelAndDelete')
-                    ->label('Delete')
+                    ->label('Cancel & Delete')
                     ->icon('heroicon-o-trash')
                     ->color('danger')
-                    ->visible(fn (Order $record) => ! $record->trashed())
+                    ->visible(fn (Order $record) => ! $record->trashed() && $record->canTransitionTo(Order::STATUS_CANCELLED))
                     ->modalHeading('Cancel & Delete Order')
-                    ->modalDescription('Enter the reason why this order was not confirmed/deleted. It will stay searchable by Order ID in the database.')
+                    ->modalDescription('Enter the reason why this order was cancelled. If an AWB exists, Delhivery shipment cancellation will also be requested.')
                     ->schema([
                         Textarea::make('status_reason')
                             ->label('Reason / Message *')
@@ -165,12 +218,40 @@ class OrdersTable
                             ->rows(3)
                             ->placeholder('e.g. Stock not available / Customer unreachable / Cancelled by customer'),
                     ])
-                    ->action(function (Order $record, array $data): void {
-                        $record->update([
-                            'status' => Order::STATUS_CANCELLED,
-                            'status_reason' => trim((string) $data['status_reason']),
-                            'cancelled_at' => now(),
-                        ]);
+                    ->action(function (Order $record, array $data, DelhiveryService $delhivery): void {
+                        if (! $record->canTransitionTo(Order::STATUS_CANCELLED)) {
+                            Notification::make()
+                                ->title("Order {$record->order_number} cannot be cancelled.")
+                                ->danger()
+                                ->send();
+
+                            return;
+                        }
+
+                        if (filled($record->awb_number)) {
+                            $cancel = $delhivery->cancelShipment($record);
+                            if (! ($cancel['ok'] ?? false)) {
+                                Notification::make()
+                                    ->title('Delhivery cancellation failed')
+                                    ->body($cancel['message'] ?: 'Shipment could not be cancelled on Delhivery.')
+                                    ->danger()
+                                    ->send();
+
+                                return;
+                            }
+                        }
+
+                        $record->transitionTo(
+                            Order::STATUS_CANCELLED,
+                            OrderStatusLog::SOURCE_ADMIN,
+                            trim((string) $data['status_reason']),
+                            array_filter([
+                                'admin_user_id' => auth('admin')->id(),
+                                'awb' => $record->awb_number,
+                            ]),
+                            [],
+                            auth('admin')->id()
+                        );
                         $record->delete();
 
                         Notification::make()
@@ -179,15 +260,8 @@ class OrdersTable
                             ->send();
                     }),
 
-                Action::make('whatsapp')
-                    ->label('WhatsApp')
-                    ->icon('heroicon-o-chat-bubble-left-ellipsis')
-                    ->color('success')
-                    ->url(fn (Order $record) => $record->whatsappUrl(), shouldOpenInNewTab: true),
-
                 EditAction::make(),
                 RestoreAction::make(),
             ]);
     }
 }
-

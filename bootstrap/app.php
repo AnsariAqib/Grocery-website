@@ -15,6 +15,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->trustProxies(at: '*');
 
+        $middleware->validateCsrfTokens(except: [
+            'webhooks/delhivery/*',
+        ]);
+
         $middleware->web(append: [
             HandleInertiaRequests::class,
             // Counts storefront page views for the panel's Visitor Insights.

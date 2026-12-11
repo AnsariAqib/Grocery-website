@@ -106,7 +106,7 @@ class RazorpayPaymentTest extends TestCase
             'user_id' => $user->id,
             'payment_method' => 'cod',
             'total_amount' => 320,
-            'status' => Order::STATUS_PENDING,
+            'status' => Order::STATUS_CONFIRMED,
         ]);
     }
 

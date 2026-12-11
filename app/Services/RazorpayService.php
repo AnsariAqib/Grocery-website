@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Order;
+use App\Models\OrderStatusLog;
 use App\Models\Payment;
 use App\Models\PaymentSetting;
 use Illuminate\Http\Client\PendingRequest;
@@ -330,10 +331,12 @@ class RazorpayService
                         if ($locked->order && $locked->order->payment_status === Order::PAYMENT_STATUS_UNPAID) {
                             $locked->order->update([
                                 'payment_status' => Order::PAYMENT_STATUS_EXPIRED,
-                                'status' => Order::STATUS_CANCELLED,
-                                'cancelled_at' => now(),
-                                'status_reason' => 'Online payment expired after 24 hours.',
                             ]);
+                            $locked->order->transitionTo(
+                                Order::STATUS_CANCELLED,
+                                OrderStatusLog::SOURCE_RAZORPAY,
+                                'Online payment expired after 24 hours.'
+                            );
                         }
 
                         $count++;
@@ -444,11 +447,37 @@ class RazorpayService
         ]);
 
         if ($payment->order) {
-            $payment->order->update([
+            $order = $payment->order;
+            $order->update([
                 'payment_status' => Order::PAYMENT_STATUS_PAID,
-                'status' => Order::STATUS_CONFIRMED,
-                'confirmed_at' => $payment->order->confirmed_at ?? now(),
             ]);
+
+            $order->transitionTo(
+                Order::STATUS_CONFIRMED,
+                OrderStatusLog::SOURCE_RAZORPAY,
+                'Online payment verified'
+            );
+
+            $orderId = $order->id;
+            DB::afterCommit(function () use ($orderId): void {
+                $delhivery = app(DelhiveryService::class);
+                if (! $delhivery->isEnabled()) {
+                    return;
+                }
+
+                $runner = function () use ($orderId): void {
+                    $freshOrder = Order::find($orderId);
+                    if ($freshOrder && blank($freshOrder->awb_number) && $freshOrder->status === Order::STATUS_CONFIRMED) {
+                        app(DelhiveryService::class)->createShipment($freshOrder);
+                    }
+                };
+
+                if (app()->runningInConsole() && ! app()->runningUnitTests()) {
+                    $runner();
+                } else {
+                    dispatch($runner)->afterResponse();
+                }
+            });
         }
     }
 

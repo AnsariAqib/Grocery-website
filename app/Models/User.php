@@ -30,12 +30,18 @@ class User extends Authenticatable implements FilamentUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
+            'is_super_admin' => 'boolean',
         ];
     }
 
     public function canAccessPanel(Panel $panel): bool
     {
         return (bool) $this->is_admin;
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return (bool) $this->is_admin && (bool) $this->is_super_admin;
     }
 
     public function orders(): HasMany

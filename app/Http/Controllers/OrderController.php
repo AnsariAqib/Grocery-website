@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Models\OrderStatusLog;
 use App\Models\Product;
+use App\Services\DelhiveryService;
 use App\Services\RazorpayService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,7 +18,7 @@ class OrderController extends Controller
 {
     private const DELIVERY_FEE = 20;
 
-    public function store(Request $request, RazorpayService $razorpay): JsonResponse
+    public function store(Request $request, RazorpayService $razorpay, DelhiveryService $delhivery): JsonResponse
     {
         $user = $request->user();
         if (! $user) {
@@ -92,6 +94,24 @@ class OrderController extends Controller
         $deliveryFee = $subtotal === 0 ? 0 : self::DELIVERY_FEE;
         $totalAmount = $subtotal + $deliveryFee;
 
+        // Pincode serviceability check (24h cached, fail-open if Delhivery API is down)
+        $serviceability = $delhivery->checkPincodeServiceability($validated['pincode']);
+        if (! ($serviceability['serviceable'] ?? true)) {
+            throw ValidationException::withMessages([
+                'pincode' => [$serviceability['reason'] ?? 'Delivery is currently unavailable for this pincode.'],
+            ]);
+        }
+
+        if (
+            $validated['payment'] === 'cod'
+            && ! ($serviceability['fail_open'] ?? false)
+            && ! ($serviceability['cod'] ?? true)
+        ) {
+            throw ValidationException::withMessages([
+                'pincode' => ['Cash on Delivery is not available for this pincode. Please choose Online Payment.'],
+            ]);
+        }
+
         if ($validated['payment'] === 'razorpay') {
             if (! $razorpay->isEnabled()) {
                 return response()->json([
@@ -146,22 +166,43 @@ class OrderController extends Controller
             ], 201);
         }
 
-        $order = Order::create($this->buildOrderPayload(
-            $user->id,
-            $validated,
-            $resolvedItems,
-            $mrpTotal,
-            $subtotal,
-            $discountTotal,
-            $deliveryFee,
-            $totalAmount,
-            $validated['payment']
-        ));
+        $order = DB::transaction(function () use ($user, $validated, $resolvedItems, $mrpTotal, $subtotal, $discountTotal, $deliveryFee, $totalAmount): Order {
+            $order = Order::create($this->buildOrderPayload(
+                $user->id,
+                $validated,
+                $resolvedItems,
+                $mrpTotal,
+                $subtotal,
+                $discountTotal,
+                $deliveryFee,
+                $totalAmount,
+                $validated['payment']
+            ));
+
+            $order->transitionTo(
+                Order::STATUS_CONFIRMED,
+                OrderStatusLog::SOURCE_SYSTEM,
+                'COD order auto-confirmed'
+            );
+
+            return $order;
+        });
+
+        if ($delhivery->isEnabled()) {
+            $orderId = $order->id;
+            dispatch(function () use ($orderId): void {
+                $freshOrder = Order::find($orderId);
+                if ($freshOrder && blank($freshOrder->awb_number) && $freshOrder->status === Order::STATUS_CONFIRMED) {
+                    app(DelhiveryService::class)->createShipment($freshOrder);
+                }
+            })->afterResponse();
+        }
 
         return response()->json([
             'ok' => true,
             'order_number' => $order->order_number,
             'total_amount' => $order->total_amount,
+            'status' => $order->status,
         ], 201);
     }
 

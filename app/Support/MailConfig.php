@@ -105,6 +105,57 @@ class MailConfig
         }
     }
 
+    /**
+     * Determine whether outgoing mail is configured via SmtpSettingsPage or environment.
+     */
+    public static function isConfigured(): bool
+    {
+        self::apply();
+
+        $mailer = (string) config('mail.default');
+        $isFake = Mail::getFacadeRoot() instanceof \Illuminate\Support\Testing\Fakes\MailFake;
+
+        if ($mailer === 'log') {
+            return true;
+        }
+
+        if ($mailer === 'array') {
+            return $isFake;
+        }
+
+        if ($mailer === 'smtp') {
+            $host = trim((string) config('mail.mailers.smtp.host', ''));
+            $from = trim((string) config('mail.from.address', ''));
+
+            if ($host === '' || $from === '') {
+                return false;
+            }
+
+            // If SMTP settings were never saved in DB and .env still holds Laravel's bare 127.0.0.1 placeholder with no auth
+            $dbHost = '';
+            try {
+                if (Schema::hasTable('settings')) {
+                    $dbHost = trim((string) Setting::val('smtp_host'));
+                }
+            } catch (\Throwable) {
+                $dbHost = '';
+            }
+
+            if (
+                $dbHost === ''
+                && in_array($host, ['127.0.0.1', 'localhost'], true)
+                && blank(config('mail.mailers.smtp.username'))
+                && ! $isFake
+            ) {
+                return false;
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
     private static function resolvePassword(mixed $raw): ?string
     {
         if ($raw === null || trim((string) $raw) === '') {

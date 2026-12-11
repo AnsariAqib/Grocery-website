@@ -34,14 +34,18 @@ class OrderResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $pending = Order::query()->where('status', Order::STATUS_PENDING)->count();
+        $failed = Order::query()
+            ->where('status', Order::STATUS_CONFIRMED)
+            ->whereNull('awb_number')
+            ->whereNotNull('shipment_error')
+            ->count();
 
-        return $pending > 0 ? (string) $pending : null;
+        return $failed > 0 ? (string) $failed : null;
     }
 
     public static function getNavigationBadgeColor(): string|array|null
     {
-        return 'warning';
+        return 'danger';
     }
 
     public static function getEloquentQuery(): Builder
@@ -72,7 +76,7 @@ class OrderResource extends Resource
 
     public static function getGloballySearchableAttributes(): array
     {
-        return ['order_number', 'customer_name', 'phone'];
+        return ['order_number', 'awb_number', 'customer_name', 'phone'];
     }
 }
 

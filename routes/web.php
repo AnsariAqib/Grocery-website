@@ -6,6 +6,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CatalogueController;
 use App\Http\Controllers\CategoriesController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\DelhiveryWebhookController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\ProductController;
@@ -47,6 +48,9 @@ Route::post('/checkout/payment/verify', [\App\Http\Controllers\PaymentController
 Route::post('/checkout/payment/failed', [\App\Http\Controllers\PaymentController::class, 'recordFailure'])
     ->middleware(['auth', 'throttle:10,1'])
     ->name('checkout.payment.failed');
+Route::post('/webhooks/delhivery/{token}', [DelhiveryWebhookController::class, 'handle'])
+    ->middleware('throttle:120,1')
+    ->name('webhooks.delhivery');
 Route::get('/privacy-policy', fn () => \Inertia\Inertia::render('PrivacyPolicy'))->name('privacy-policy');
 Route::get('/terms-and-conditions', fn () => \Inertia\Inertia::render('TermsAndConditions'))->name('terms-and-conditions');
 Route::get('/return-refund-policy', fn () => \Inertia\Inertia::render('ReturnRefundPolicy'))->name('return-refund-policy');
@@ -78,7 +82,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/account', [AccountController::class, 'index'])->name('account');
     Route::patch('/account/profile', [AccountController::class, 'updateProfile'])->name('account.profile');
     Route::patch('/account/password', [AccountController::class, 'updatePassword'])->name('account.password');
-    Route::post('/account/orders/{order}/cancel', [AccountController::class, 'cancelOrder'])->name('account.orders.cancel');
+    Route::post('/account/orders/{order}/cancel', [AccountController::class, 'cancelOrder'])
+        ->middleware('throttle:20,1')
+        ->name('account.orders.cancel');
+    Route::post('/account/orders/{order}/sync', [AccountController::class, 'syncOrder'])
+        ->middleware('throttle:20,1')
+        ->name('account.orders.sync');
 });
 // Type-ahead for the header search box.
 Route::get('/search/suggest', [SearchController::class, 'suggest'])

@@ -22,11 +22,10 @@
           <div class="fl-success-icon">
             <i class="fa-solid fa-circle-check"></i>
           </div>
-          <h2>Order Placed Successfully!</h2>
+          <h2>Order Confirmed!</h2>
           <p>
             Thank you, <strong>{{ form.name || 'Customer' }}</strong>! Your order
-            <strong>#{{ orderId }}</strong> has been confirmed for
-            <strong>{{ form.slot }}</strong>.
+            <strong>#{{ orderId }}</strong> has been confirmed and is being prepared for dispatch.
           </p>
           <div class="fl-success-actions">
             <Link href="/account" class="fl-place-btn" style="width:auto; padding:0 28px; text-decoration:none;">
@@ -130,7 +129,15 @@
 
                 <label class="fl-field">
                   <span>Pincode *</span>
-                  <input v-model="form.pincode" type="text" required placeholder="6-digit pincode" pattern="[0-9]{6}">
+                  <input
+                    v-model="form.pincode"
+                    type="text"
+                    required
+                    placeholder="6-digit pincode"
+                    pattern="[0-9]{6}"
+                    @input="fieldErrors.pincode = ''"
+                  >
+                  <small v-if="fieldErrors.pincode" class="fl-field-error">{{ fieldErrors.pincode }}</small>
                 </label>
               </div>
             </section>
@@ -258,7 +265,6 @@ import axios from 'axios';
 import TopBar from '@/Components/TopBar.vue';
 import Navbar from '@/Components/Navbar.vue';
 import Footer from '@/Components/Footer.vue';
-import WhatsAppFloat from '@/Components/WhatsAppFloat.vue';
 import { useCart } from '@/composables/useCart';
 import { useAuthModal } from '@/composables/useAuthModal';
 
@@ -288,6 +294,7 @@ const submitting = ref(false);
 const orderPlaced = ref(false);
 const orderId = ref('');
 const orderError = ref('');
+const fieldErrors = reactive({ pincode: '' });
 const pendingRazorpayOrder = ref(null);
 let razorpayScriptPromise = null;
 
@@ -480,6 +487,7 @@ async function placeOrder() {
   if (submitting.value) return;
   submitting.value = true;
   orderError.value = '';
+  fieldErrors.pincode = '';
 
   try {
     // Reuse existing Razorpay order if cart has not changed
@@ -535,7 +543,11 @@ async function placeOrder() {
       openAuthModal('login');
       return;
     }
-    orderError.value = err?.response?.data?.message || err?.message || 'Unable to place order right now. Please check your details and try again.';
+    const pincodeErr = err?.response?.data?.errors?.pincode?.[0];
+    if (pincodeErr) {
+      fieldErrors.pincode = pincodeErr;
+    }
+    orderError.value = pincodeErr || err?.response?.data?.message || err?.message || 'Unable to place order right now. Please check your details and try again.';
   } finally {
     submitting.value = false;
   }
@@ -679,49 +691,6 @@ async function placeOrder() {
 }
 
 .fl-field input:focus {
-  border-color: #1A0E07;
-}
-
-/* Delivery Slots */
-.fl-slot-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.fl-slot-pill {
-  border: 1.5px solid #D5E4CE;
-  background: #FFFFFF;
-  border-radius: 12px;
-  padding: 12px 14px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  text-align: left;
-  cursor: pointer;
-  font-family: inherit;
-  transition: border-color 0.2s ease, background-color 0.2s ease;
-}
-
-.fl-slot-pill i {
-  font-size: 16px;
-  color: #EB6B24;
-}
-
-.fl-slot-pill strong {
-  display: block;
-  font-size: 13px;
-  color: #111827;
-}
-
-.fl-slot-pill span {
-  display: block;
-  font-size: 11.5px;
-  color: #6B7280;
-}
-
-.fl-slot-pill.active {
-  background: #EBF7E3;
   border-color: #1A0E07;
 }
 
@@ -1013,12 +982,10 @@ async function placeOrder() {
   .fl-co-card-head h2 {
     font-size: 16px;
   }
-  .fl-form-grid,
-  .fl-slot-grid {
+  .fl-form-grid {
     grid-template-columns: 1fr;
     gap: 11px;
   }
-  .fl-slot-pill,
   .fl-pay-option {
     padding: 11px 12px;
   }
@@ -1066,6 +1033,13 @@ async function placeOrder() {
   justify-content: center;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+.fl-field-error {
+  color: #DC2626;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
 }
 </style>
 

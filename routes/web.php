@@ -115,13 +115,13 @@ Route::get('/search/suggest', [SearchController::class, 'suggest'])
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
 
-// Legacy fallback: redirect/serve any remaining /storage/... requests from public/uploads or public/assets.
+// Legacy fallback: serve any remaining /storage/... or /uploads/... requests from public/assets.
 Route::get('/storage/{path}', function (string $path) {
     if (str_contains($path, '..')) {
         abort(404);
     }
 
-    foreach (['uploads', 'assets'] as $folder) {
+    foreach (['assets', 'uploads'] as $folder) {
         $base = realpath(public_path($folder));
         $full = $base !== false ? realpath($base.DIRECTORY_SEPARATOR.$path) : false;
 
@@ -134,3 +134,20 @@ Route::get('/storage/{path}', function (string $path) {
 
     abort(404);
 })->where('path', '.*')->name('storage.fallback');
+
+Route::get('/uploads/{path}', function (string $path) {
+    if (str_contains($path, '..')) {
+        abort(404);
+    }
+
+    $base = realpath(public_path('assets'));
+    $full = $base !== false ? realpath($base.DIRECTORY_SEPARATOR.$path) : false;
+
+    if ($base !== false && $full !== false && str_starts_with($full, $base.DIRECTORY_SEPARATOR) && is_file($full)) {
+        return response()->file($full, [
+            'Cache-Control' => 'public, max-age=604800',
+        ]);
+    }
+
+    abort(404);
+})->where('path', '.*')->name('uploads.fallback');

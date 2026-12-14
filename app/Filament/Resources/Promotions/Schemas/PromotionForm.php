@@ -126,7 +126,7 @@ class PromotionForm
                     FileUpload::make('image')
                         ->label('Product image')
                         ->image()
-                        ->disk('public_uploads')
+                        ->disk('public_assets')
                         ->directory('promotions')
                         ->maxSize(25600)
                         ->imageEditor()

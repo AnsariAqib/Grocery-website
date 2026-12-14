@@ -15,7 +15,7 @@ use Intervention\Image\ImageManager;
 class ImageCompressor
 {
     /**
-     * Directories inside public/uploads that hold uploaded images.
+     * Directories inside public/assets that hold uploaded images.
      */
     private const UPLOAD_DIRS = [
         'hero',
@@ -50,15 +50,22 @@ class ImageCompressor
      *
      * @return array{path: string, bytes_saved: int}
      */
-    public function convertToWebp(string $path, string $disk = 'public_uploads'): array
+    public function convertToWebp(string $path, string $disk = 'public_assets'): array
     {
         $storage = Storage::disk($disk);
+        $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+
+        $dir = pathinfo($path, PATHINFO_DIRNAME);
+        $name = pathinfo($path, PATHINFO_FILENAME);
+        $targetRelative = ($dir !== '' && $dir !== '.') ? "{$dir}/{$name}.webp" : "{$name}.webp";
 
         if (! $storage->exists($path)) {
+            if (in_array($extension, ['jpg', 'jpeg', 'png'], true) && $storage->exists($targetRelative)) {
+                return ['path' => $targetRelative, 'bytes_saved' => 0];
+            }
+
             return ['path' => $path, 'bytes_saved' => 0];
         }
-
-        $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
 
         if (! in_array($extension, self::COMPRESSIBLE, true)) {
             return ['path' => $path, 'bytes_saved' => 0];
@@ -99,9 +106,6 @@ class ImageCompressor
                 return ['path' => $path, 'bytes_saved' => 0];
             }
 
-            $dir = pathinfo($path, PATHINFO_DIRNAME);
-            $name = pathinfo($path, PATHINFO_FILENAME);
-            $targetRelative = ($dir !== '' && $dir !== '.') ? "{$dir}/{$name}.webp" : "{$name}.webp";
             $targetFull = $storage->path($targetRelative);
 
             if (file_put_contents($targetFull, $encodedString) === false) {
@@ -144,7 +148,7 @@ class ImageCompressor
      *
      * @return int Bytes saved (0 if skipped / not compressible).
      */
-    public function compressFile(string $path, string $disk = 'public_uploads'): int
+    public function compressFile(string $path, string $disk = 'public_assets'): int
     {
         return $this->convertToWebp($path, $disk)['bytes_saved'];
     }
@@ -158,7 +162,7 @@ class ImageCompressor
     {
         $stats = ['compressed' => 0, 'skipped' => 0, 'bytes_saved' => 0];
 
-        $storage = Storage::disk('public_uploads');
+        $storage = Storage::disk('public_assets');
 
         foreach (self::UPLOAD_DIRS as $dir) {
             if (! $storage->exists($dir)) {
@@ -168,7 +172,7 @@ class ImageCompressor
             $files = $storage->allFiles($dir);
 
             foreach ($files as $file) {
-                $saved = $this->compressFile($file, 'public_uploads');
+                $saved = $this->compressFile($file, 'public_assets');
 
                 if ($saved > 0) {
                     $stats['compressed']++;

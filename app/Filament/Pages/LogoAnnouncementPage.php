@@ -77,7 +77,7 @@ class LogoAnnouncementPage extends Page
                         FileUpload::make('brand_logo')
                             ->label('Logo Image (Optional)')
                             ->image()
-                            ->disk('public_uploads')
+                            ->disk('public_assets')
                             ->directory('branding')
                             ->helperText('Recommended: transparent PNG or JPG.'),
 
@@ -120,7 +120,7 @@ class LogoAnnouncementPage extends Page
 
         $logoPath = $state['brand_logo'] ?? null;
         if (is_string($logoPath) && $logoPath !== '') {
-            $logoPath = app(\App\Services\ImageCompressor::class)->convertToWebp($logoPath, 'public_uploads')['path'];
+            $logoPath = app(\App\Services\ImageCompressor::class)->convertToWebp($logoPath, 'public_assets')['path'];
         }
 
         $entries = [

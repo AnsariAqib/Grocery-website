@@ -19,12 +19,12 @@ trait CompressesUploadedImages
     {
         static::saved(function ($model) {
             $columns = $model->compressibleImages ?? ['image'];
-            $disk = $model->compressibleDisk ?? 'public_uploads';
+            $disk = $model->compressibleDisk ?? 'public_assets';
             $compressor = app(ImageCompressor::class);
             $dirty = false;
 
             foreach ($columns as $column) {
-                if (! $model->wasChanged($column)) {
+                if (! $model->wasRecentlyCreated && ! $model->wasChanged($column)) {
                     continue;
                 }
 

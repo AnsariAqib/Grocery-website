@@ -48,7 +48,7 @@ class ProductImageLibrary
         }
 
         $path = self::DIRECTORY.'/'.self::normalise($reference);
-        $disk = Storage::disk('public_uploads');
+        $disk = Storage::disk('public_assets');
 
         if ($disk->exists($path)) {
             return $path;
@@ -98,7 +98,7 @@ class ProductImageLibrary
      */
     public static function page(int $limit, int $offset = 0): array
     {
-        $disk = Storage::disk('public_uploads');
+        $disk = Storage::disk('public_assets');
 
         $dated = [];
 
@@ -111,7 +111,7 @@ class ProductImageLibrary
         return array_map(
             fn (array $entry) => [
                 'name' => basename($entry[0]),
-                'url' => asset('uploads/'.$entry[0]),
+                'url' => asset('assets/'.$entry[0]),
             ],
             array_slice($dated, $offset, $limit),
         );
@@ -119,6 +119,6 @@ class ProductImageLibrary
 
     public static function count(): int
     {
-        return count(Storage::disk('public_uploads')->files(self::DIRECTORY));
+        return count(Storage::disk('public_assets')->files(self::DIRECTORY));
     }
 }

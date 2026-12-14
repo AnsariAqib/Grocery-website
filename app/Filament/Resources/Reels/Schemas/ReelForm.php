@@ -33,7 +33,7 @@ class ReelForm
 
                     FileUpload::make('video_file')
                         ->label('Upload Reel Video (MP4 / WebM)')
-                        ->disk('public_uploads')
+                        ->disk('public_assets')
                         ->directory('reels/videos')
                         ->acceptedFileTypes(['video/mp4', 'video/webm', 'video/quicktime'])
                         ->maxSize(51200)
@@ -74,7 +74,7 @@ class ReelForm
                     FileUpload::make('cover_image')
                         ->label('Cover / Poster Image (9:16 Portrait)')
                         ->image()
-                        ->disk('public_uploads')
+                        ->disk('public_assets')
                         ->directory('reels')
                         ->imagePreviewHeight('180')
                         ->maxSize(24000)

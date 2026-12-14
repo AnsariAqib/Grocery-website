@@ -272,9 +272,9 @@ class HomeOffersPage extends Page
         if ($this->photo) {
             $ext = strtolower($this->photo->getClientOriginalExtension() ?: 'jpg');
             $filename = 'offer-'.Str::random(10).'.'.$ext;
-            $stored = $this->photo->storeAs('offers', $filename, 'public_uploads');
-            $converted = app(\App\Services\ImageCompressor::class)->convertToWebp($stored, 'public_uploads')['path'];
-            $image = 'uploads/'.$converted;
+            $stored = $this->photo->storeAs('offers', $filename, 'public_assets');
+            $converted = app(\App\Services\ImageCompressor::class)->convertToWebp($stored, 'public_assets')['path'];
+            $image = 'assets/'.$converted;
         }
 
         $cleanButtonText = trim($this->buttonText) !== '' ? trim($this->buttonText) : 'Shop Now';

@@ -20,7 +20,7 @@ class LogosTable
         return $table
             ->columns([
                 ImageColumn::make('image')
-                    ->disk('public_uploads')
+                    ->disk('public_assets')
                     ->label('')
                     ->size(44),
 

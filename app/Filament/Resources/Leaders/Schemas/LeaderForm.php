@@ -37,7 +37,7 @@ class LeaderForm
                     FileUpload::make('photo')
                         ->label('Photo')
                         ->image()
-                        ->disk('public_uploads')
+                        ->disk('public_assets')
                         ->directory('leaders')
                         ->maxSize(25600)
                         ->imageEditor()

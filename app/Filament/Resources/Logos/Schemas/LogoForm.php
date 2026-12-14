@@ -33,7 +33,7 @@ class LogoForm
 
                     FileUpload::make('image')
                         ->image()
-                        ->disk('public_uploads')
+                        ->disk('public_assets')
                         ->directory('logos')
                         ->maxSize(25600)
                         ->imageEditor()

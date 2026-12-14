@@ -18,7 +18,7 @@ class Product extends Model
     // its other values are not file paths and the compressor skips them.
     protected array $compressibleImages = ['image', 'images', 'variants'];
 
-    protected string $compressibleDisk = 'public_uploads';
+    protected string $compressibleDisk = 'public_assets';
 
     /** The card's slider holds three photos; anything past that is ignored. */
     public const MAX_IMAGES = 3;

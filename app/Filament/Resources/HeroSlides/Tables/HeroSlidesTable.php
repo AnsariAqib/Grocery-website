@@ -19,7 +19,7 @@ class HeroSlidesTable
         return $table
             ->columns([
                 ImageColumn::make('image')
-                    ->disk('public_uploads')
+                    ->disk('public_assets')
                     ->label('')
                     ->width('1%')
                     ->size(56),

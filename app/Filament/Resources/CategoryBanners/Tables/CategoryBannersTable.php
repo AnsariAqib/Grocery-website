@@ -16,7 +16,7 @@ class CategoryBannersTable
         return $table
             ->columns([
                 ImageColumn::make('background_image')
-                    ->disk('public_uploads')
+                    ->disk('public_assets')
                     ->label('Image')
                     ->size(70)
                     ->extraImgAttributes(['class' => 'rounded-md object-cover'])

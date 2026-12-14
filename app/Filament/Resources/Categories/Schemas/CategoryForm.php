@@ -76,7 +76,7 @@ class CategoryForm
                 ->schema([
                     FileUpload::make('image')
                         ->image()
-                        ->disk('public_uploads')
+                        ->disk('public_assets')
                         ->directory('categories')
                         ->maxSize(25600)
                         ->imageEditor()

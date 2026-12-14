@@ -256,8 +256,8 @@ class HomeCategoriesPage extends Page
         if ($this->photo) {
             $ext = strtolower($this->photo->getClientOriginalExtension() ?: 'jpg');
             $filename = 'home-cat-'.Str::random(10).'.'.$ext;
-            $stored = $this->photo->storeAs('categories', $filename, 'public_uploads');
-            $imagePath = app(\App\Services\ImageCompressor::class)->convertToWebp($stored, 'public_uploads')['path'];
+            $stored = $this->photo->storeAs('categories', $filename, 'public_assets');
+            $imagePath = app(\App\Services\ImageCompressor::class)->convertToWebp($stored, 'public_assets')['path'];
         }
 
         $cleanName = trim($this->name);

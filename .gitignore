@@ -27,6 +27,7 @@
 /storage/app/imports
 /storage/app/public/livewire-tmp
 /public/uploads/livewire-tmp
+/public/assets/livewire-tmp
 /storage/*.key
 /storage/pail
 /vendor

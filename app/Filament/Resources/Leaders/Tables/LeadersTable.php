@@ -19,7 +19,7 @@ class LeadersTable
         return $table
             ->columns([
                 ImageColumn::make('photo')
-                    ->disk('public_uploads')
+                    ->disk('public_assets')
                     ->label('')
                     ->circular()
                     ->size(44)

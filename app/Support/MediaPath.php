@@ -3,9 +3,9 @@
 namespace App\Support;
 
 /**
- * Resolves any stored media reference (static /assets, /uploads, legacy /storage,
- * or relative disk path) to a public asset() URL, automatically falling back to
- * the converted .webp sibling when the legacy .jpg/.png has been converted.
+ * Resolves any stored media reference (relative disk path, /assets, /uploads,
+ * or legacy /storage) to a public asset() URL under public/assets/, falling
+ * back to the converted .webp sibling if the .jpg/.png was converted.
  */
 class MediaPath
 {
@@ -20,25 +20,10 @@ class MediaPath
             return $path;
         }
 
-        if (str_starts_with($path, '/storage/')) {
-            $rel = ltrim(substr($path, strlen('/storage/')), '/');
+        $rel = self::stripKnownPrefix($path);
 
-            return self::preferExisting($rel);
-        }
-
-        if (str_starts_with($path, '/')) {
-            $rel = ltrim($path, '/');
-
-            return asset(self::resolveRelativeOnDisk($rel));
-        }
-
-        return self::preferExisting(ltrim($path, '/'));
-    }
-
-    private static function preferExisting(string $rel): string
-    {
-        if (str_starts_with($rel, 'assets/') || str_starts_with($rel, 'uploads/')) {
-            return asset(self::resolveRelativeOnDisk($rel));
+        if ($rel === '') {
+            return null;
         }
 
         $assetCandidate = self::findExisting('assets/'.$rel);
@@ -51,12 +36,23 @@ class MediaPath
             return asset($uploadCandidate);
         }
 
-        return asset('uploads/'.$rel);
+        return asset('assets/'.$rel);
     }
 
-    private static function resolveRelativeOnDisk(string $rel): string
+    /**
+     * Normalize a stored DB path to a clean path relative to public/assets/.
+     */
+    public static function stripKnownPrefix(string $path): string
     {
-        return self::findExisting($rel) ?? $rel;
+        $rel = ltrim(trim($path), '/');
+
+        foreach (['storage/', 'uploads/', 'assets/'] as $prefix) {
+            if (str_starts_with($rel, $prefix)) {
+                $rel = ltrim(substr($rel, strlen($prefix)), '/');
+            }
+        }
+
+        return $rel;
     }
 
     private static function findExisting(string $rel): ?string

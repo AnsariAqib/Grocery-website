@@ -29,8 +29,17 @@ return [
 
         'public' => [
             'driver' => 'local',
-            'root' => public_path('uploads'),
-            'url' => rtrim((string) env('ASSET_URL'), '/').'/uploads',
+            'root' => public_path('assets'),
+            'url' => rtrim((string) env('ASSET_URL'), '/').'/assets',
+            'visibility' => 'public',
+            'throw' => false,
+            'report' => false,
+        ],
+
+        'public_assets' => [
+            'driver' => 'local',
+            'root' => public_path('assets'),
+            'url' => rtrim((string) env('ASSET_URL'), '/').'/assets',
             'visibility' => 'public',
             'throw' => false,
             'report' => false,
@@ -38,8 +47,8 @@ return [
 
         'public_uploads' => [
             'driver' => 'local',
-            'root' => public_path('uploads'),
-            'url' => rtrim((string) env('ASSET_URL'), '/').'/uploads',
+            'root' => public_path('assets'),
+            'url' => rtrim((string) env('ASSET_URL'), '/').'/assets',
             'visibility' => 'public',
             'throw' => false,
             'report' => false,

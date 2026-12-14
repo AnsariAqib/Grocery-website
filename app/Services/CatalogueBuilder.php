@@ -236,7 +236,7 @@ class CatalogueBuilder
         } elseif (is_file(public_path('assets/'.$trimmed))) {
             $file = public_path('assets/'.$trimmed);
         } else {
-            $file = Storage::disk('public_uploads')->path($trimmed);
+            $file = Storage::disk('public_assets')->path($trimmed);
         }
 
         if (! is_file($file) && preg_match('/\.(jpe?g|png)$/i', $file) === 1) {

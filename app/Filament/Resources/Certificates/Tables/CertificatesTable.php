@@ -19,7 +19,7 @@ class CertificatesTable
         return $table
             ->columns([
                 ImageColumn::make('logo_image')
-                    ->disk('public_uploads')
+                    ->disk('public_assets')
                     ->label('')
                     ->size(44),
 

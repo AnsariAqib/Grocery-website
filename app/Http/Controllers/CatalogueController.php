@@ -37,7 +37,7 @@ class CatalogueController extends Controller
             return response()->download($fullPath, $catalogue->download_name);
         }
 
-        $disk = Storage::disk('public_uploads');
+        $disk = Storage::disk('public_assets');
 
         abort_unless($disk->exists($catalogue->file), 404);
 

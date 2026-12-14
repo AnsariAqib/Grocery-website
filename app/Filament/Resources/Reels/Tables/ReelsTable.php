@@ -23,7 +23,7 @@ class ReelsTable
                 // may hand back a YouTube CDN address, which this column would
                 // try to resolve against the public disk.
                 ImageColumn::make('cover_image')
-                    ->disk('public_uploads')
+                    ->disk('public_assets')
                     ->label('')
                     ->placeholder('—')
                     ->width('1%')

@@ -23,14 +23,7 @@ class HeroSlideResource extends Resource
 
     protected static ?string $navigationLabel = 'Hero Slides';
 
-    protected static ?int $navigationSort = 1;
-
-    protected static bool $shouldRegisterNavigation = false;
-
-    public static function canAccess(): bool
-    {
-        return false;
-    }
+    protected static ?int $navigationSort = 3;
 
     protected static ?string $modelLabel = 'Hero Slide';
 

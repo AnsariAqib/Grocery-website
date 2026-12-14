@@ -32,18 +32,19 @@ class SettingResource extends Resource
 
     protected static ?int $navigationSort = 1;
 
-    private const VISIBLE_KEYS = [
-        'business_legal_name',
-        'business_gst',
-        'phone_primary',
-        'email_primary',
-        'address_short',
-        'store_hours',
+    private const EDITABLE_GROUPS = [
+        'contact',
+        'business',
+        'whatsapp',
+        'footer',
+        'images',
+        'typography',
+        'general',
     ];
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->whereIn('key', self::VISIBLE_KEYS);
+        return parent::getEloquentQuery()->whereIn('group', self::EDITABLE_GROUPS);
     }
 
     public static function form(Schema $schema): Schema
@@ -128,10 +129,12 @@ class SettingResource extends Resource
             ->columns([
                 TextColumn::make('label')
                     ->searchable()
+                    ->wrap()
                     ->weight('semibold'),
 
                 TextColumn::make('value')
                     ->limit(60)
+                    ->wrap()
                     ->formatStateUsing(fn ($state, Setting $record) => match ($record->type) {
                         'boolean' => filter_var($state, FILTER_VALIDATE_BOOLEAN) ? 'On' : 'Off',
                         // Stored value is a slug; the list should read like the dropdown.
@@ -145,13 +148,14 @@ class SettingResource extends Resource
 
                 TextColumn::make('group')
                     ->badge()
+                    ->width('1%')
                     ->color('gray'),
             ])
             ->defaultGroup('group')
             ->defaultSort('sort_order')
             ->paginated(false)
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()->iconButton()->tooltip('Edit setting'),
             ]);
     }
 

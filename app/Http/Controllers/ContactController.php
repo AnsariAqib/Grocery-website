@@ -37,11 +37,11 @@ class ContactController extends Controller
             // Facts that belong on a contact page but are not part of the
             // shared `site` prop.
             'business' => [
-                'legalName' => $settings['business_legal_name'] ?? 'Jay Tulsi Agency',
+                'legalName' => $settings['business_legal_name'] ?? ($settings['brand_name'] ?? ''),
                 'gstNumber' => $settings['business_gst'] ?? null,
-                'established' => $settings['business_established'] ?? '1984',
-                'serviceArea' => $settings['business_service_area'] ?? 'Surat, Hazira industrial belt & PAN India B2B supply',
-                'workingDays' => $settings['business_working_days'] ?? 'Monday to Sunday',
+                'established' => $settings['business_established'] ?? '',
+                'serviceArea' => $settings['business_service_area'] ?? '',
+                'workingDays' => $settings['business_working_days'] ?? '',
             ],
         ]);
     }

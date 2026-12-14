@@ -20,9 +20,13 @@
         <meta name="google-site-verification" content="{{ $seo['verification'] }}">
     @endif
 
+    @php
+        $brandLogoPath = trim((string) \App\Models\Setting::val('brand_logo', ''));
+        $brandIconUrl = $brandLogoPath !== '' ? asset('uploads/' . ltrim($brandLogoPath, '/')) : asset('assets/vizora-logo.jpg');
+    @endphp
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
-    <link rel="icon" href="{{ asset('assets/vizora-logo.jpg') }}" type="image/jpeg">
-    <link rel="apple-touch-icon" href="{{ asset('assets/vizora-logo.jpg') }}">
+    <link rel="icon" href="{{ $brandIconUrl }}">
+    <link rel="apple-touch-icon" href="{{ $brandIconUrl }}">
     <link rel="manifest" href="{{ asset('site.webmanifest') }}">
 
     {{-- Link previews: WhatsApp, Facebook and LinkedIn read these, X reads the

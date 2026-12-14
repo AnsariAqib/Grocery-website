@@ -58,7 +58,7 @@
                   <button type="button" aria-label="Decrease quantity" @click="updateQty(item.id, -1)">
                     <i class="fa-solid fa-minus"></i>
                   </button>
-                  <span>{{ item.qty }}{{ item.unitLabel ? ` ${item.unitLabel}` : '' }}</span>
+                  <span>{{ item.qty }}{{ (item.unitLabel || item.unit) ? ` ${item.unitLabel || item.unit}` : '' }}</span>
                   <button type="button" aria-label="Increase quantity" @click="updateQty(item.id, 1)">
                     <i class="fa-solid fa-plus"></i>
                   </button>
@@ -90,17 +90,60 @@
                 <strong class="fl-discount-text">− ₹{{ discountTotal }}</strong>
               </div>
 
+              <div v-if="couponDiscount > 0" class="fl-summary-line">
+                <span>Coupon ({{ appliedCoupon?.code }})</span>
+                <strong class="fl-discount-text">− ₹{{ couponDiscount }}</strong>
+              </div>
+
               <div class="fl-summary-divider"></div>
 
               <div class="fl-summary-line is-bold">
                 <span>Subtotal</span>
-                <strong>₹{{ subtotal }}</strong>
+                <strong>₹{{ netSubtotal }}</strong>
               </div>
               <div class="fl-summary-line">
-                <span>Delivery Fee <i class="fa-solid fa-circle-info fl-info-icon" title="Standard doorstep delivery charge"></i></span>
-                <strong>₹{{ deliveryFee }}</strong>
+                <span>
+                  Delivery Fee
+                  <i
+                    class="fa-solid fa-circle-info fl-info-icon"
+                    :title="pricingConfig.freeShippingThreshold > 0 ? `Free delivery on orders above ₹${pricingConfig.freeShippingThreshold}` : 'Standard doorstep delivery charge'"
+                  ></i>
+                </span>
+                <strong :class="{ 'fl-free-del': deliveryFee === 0 && netSubtotal > 0 }">
+                  {{ deliveryFee === 0 && netSubtotal > 0 ? 'FREE' : `₹${deliveryFee}` }}
+                </strong>
               </div>
             </div>
+
+            <p v-if="freeShippingRemaining > 0" class="fl-free-ship-note">
+              <i class="fa-solid fa-truck-fast"></i>
+              Add <strong>₹{{ freeShippingRemaining }}</strong> more for <strong>FREE Delivery</strong>!
+            </p>
+            <p v-else-if="deliveryFee === 0 && netSubtotal > 0 && pricingConfig.freeShippingThreshold > 0" class="fl-free-ship-note is-unlocked">
+              <i class="fa-solid fa-circle-check"></i>
+              Yay! You unlocked <strong>FREE Delivery</strong>!
+            </p>
+
+            <!-- Coupon Code Box -->
+            <div v-if="appliedCoupon" class="fl-applied-coupon-bar">
+              <div>
+                <strong><i class="fa-solid fa-ticket"></i> {{ appliedCoupon.code }}</strong>
+                <span v-if="couponDiscount > 0">Saved ₹{{ couponDiscount }}</span>
+                <span v-else style="color:#B45309;">Min order ₹{{ appliedCoupon.min_order_amount }} required</span>
+              </div>
+              <button type="button" class="fl-coupon-remove-btn" @click="handleRemoveCoupon">Remove</button>
+            </div>
+            <form v-else class="fl-coupon-form" @submit.prevent="handleApplyCoupon">
+              <div class="fl-coupon-input-wrap">
+                <i class="fa-solid fa-ticket"></i>
+                <input v-model="couponInput" type="text" placeholder="Have a coupon code?" autocomplete="off">
+              </div>
+              <button type="submit" class="fl-coupon-apply-btn" :disabled="applyingCoupon">
+                {{ applyingCoupon ? '...' : 'Apply' }}
+              </button>
+            </form>
+            <p v-if="couponError" class="fl-coupon-msg is-err">{{ couponError }}</p>
+            <p v-else-if="couponSuccess" class="fl-coupon-msg is-ok">{{ couponSuccess }}</p>
 
             <div class="fl-total-payable-bar">
               <span>Total Payable</span>
@@ -132,20 +175,53 @@ import { useCart } from '@/composables/useCart';
 
 const {
   cartItems,
+  pricingConfig,
+  appliedCoupon,
   totalCount,
   mrpTotal,
   subtotal,
   discountTotal,
+  couponDiscount,
+  netSubtotal,
   deliveryFee,
+  freeShippingRemaining,
+  calculateTaxSummary,
+  applyCoupon,
+  removeCoupon,
   updateQty,
   removeItem,
 } = useCart();
 
 const isModalOpen = ref(false);
+const couponInput = ref('');
+const applyingCoupon = ref(false);
+const couponError = ref('');
+const couponSuccess = ref('');
 
-const finalPayable = computed(() =>
-  Math.max(0, subtotal.value + deliveryFee.value),
-);
+const taxSummary = computed(() => calculateTaxSummary(''));
+const finalPayable = computed(() => taxSummary.value.grandTotal);
+
+async function handleApplyCoupon() {
+  if (applyingCoupon.value) return;
+  couponError.value = '';
+  couponSuccess.value = '';
+  applyingCoupon.value = true;
+  try {
+    const res = await applyCoupon(couponInput.value);
+    couponSuccess.value = res.message || 'Coupon applied!';
+    couponInput.value = '';
+  } catch (err) {
+    couponError.value = err?.response?.data?.errors?.coupon_code?.[0] || err?.response?.data?.message || err?.message || 'Invalid coupon code.';
+  } finally {
+    applyingCoupon.value = false;
+  }
+}
+
+function handleRemoveCoupon() {
+  removeCoupon();
+  couponError.value = '';
+  couponSuccess.value = '';
+}
 
 const checkoutPrefill = computed(() => {
   const lines = cartItems.value.map(
@@ -513,6 +589,63 @@ function proceedCheckout() {
 .fl-checkout-btn:hover {
   background: #2B160B;
 }
+
+.fl-free-del {
+  color: #15803D;
+}
+
+.fl-free-ship-note {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #FEF3C7;
+  color: #92400E;
+  font-size: 12.5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fl-free-ship-note.is-unlocked {
+  background: #DCFCE7;
+  color: #166534;
+}
+
+.fl-applied-coupon-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #ECFDF3;
+  border: 1px solid #ABEFC6;
+  margin-bottom: 12px;
+  font-size: 12.5px;
+}
+
+.fl-applied-coupon-bar strong {
+  color: #067647;
+  margin-right: 6px;
+}
+
+.fl-coupon-remove-btn {
+  border: none;
+  background: transparent;
+  color: #B42318;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.fl-coupon-msg {
+  margin: -10px 0 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.fl-coupon-msg.is-err { color: #DC2626; }
+.fl-coupon-msg.is-ok { color: #15803D; }
 
 .fl-cart-empty {
   background: #FFFFFF;

@@ -26,32 +26,32 @@ class PaymentsTable
                     ->searchable()
                     ->sortable()
                     ->weight('bold')
+                    ->width('1%')
                     ->url(fn (Payment $record): ?string => $record->order_id
                         ? OrderResource::getUrl('edit', ['record' => $record->order_id])
                         : null),
 
                 TextColumn::make('razorpay_order_id')
-                    ->label('Razorpay Order ID')
-                    ->searchable()
+                    ->label('Razorpay Order / Payment ID')
+                    ->searchable(['razorpay_order_id', 'razorpay_payment_id'])
                     ->copyable()
-                    ->fontFamily('mono'),
-
-                TextColumn::make('razorpay_payment_id')
-                    ->label('Razorpay Payment ID')
-                    ->searchable()
-                    ->copyable()
-                    ->placeholder('—')
-                    ->fontFamily('mono'),
+                    ->fontFamily('mono')
+                    ->wrap()
+                    ->description(fn (Payment $record): string => $record->razorpay_payment_id
+                        ? "Pay: {$record->razorpay_payment_id}"
+                        : 'Payment ID: —'),
 
                 TextColumn::make('amount')
                     ->label('Amount')
                     ->sortable()
+                    ->width('1%')
                     ->formatStateUsing(fn ($state) => '₹' . number_format(((int) $state) / 100, 2))
                     ->weight('bold'),
 
                 TextColumn::make('status')
                     ->label('Status')
                     ->badge()
+                    ->width('1%')
                     ->formatStateUsing(fn (?string $state) => Payment::STATUSES[$state] ?? ucfirst((string) $state))
                     ->color(fn (?string $state) => match ($state) {
                         Payment::STATUS_CREATED => 'warning',
@@ -65,13 +65,15 @@ class PaymentsTable
                 TextColumn::make('failure_reason')
                     ->label('Notes / Reason')
                     ->placeholder('—')
-                    ->limit(40)
+                    ->limit(36)
                     ->wrap()
                     ->color('gray'),
 
                 TextColumn::make('created_at')
                     ->label('Created')
                     ->dateTime('d M Y, h:i A')
+                    ->wrap()
+                    ->width('1%')
                     ->sortable(),
             ])
             ->defaultSort('created_at', 'desc')
@@ -99,7 +101,8 @@ class PaymentsTable
             ])
             ->recordActions([
                 Action::make('syncStatus')
-                    ->label('Sync Status')
+                    ->iconButton()
+                    ->tooltip('Sync payment status from Razorpay')
                     ->icon('heroicon-o-arrow-path')
                     ->color('warning')
                     ->visible(fn (Payment $record): bool => in_array($record->status, [Payment::STATUS_CREATED, Payment::STATUS_FAILED], true))
@@ -122,7 +125,8 @@ class PaymentsTable
                     }),
 
                 Action::make('refund')
-                    ->label('Refund')
+                    ->iconButton()
+                    ->tooltip('Issue Razorpay refund')
                     ->icon('heroicon-o-arrow-uturn-left')
                     ->color('danger')
                     ->requiresConfirmation()

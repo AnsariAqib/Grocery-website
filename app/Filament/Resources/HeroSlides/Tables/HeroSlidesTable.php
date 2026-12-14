@@ -21,7 +21,8 @@ class HeroSlidesTable
                 ImageColumn::make('image')
                     ->disk('public_uploads')
                     ->label('')
-                    ->size(60),
+                    ->width('1%')
+                    ->size(56),
 
                 // title_html carries markup for the gradient words, so it is
                 // stripped here rather than rendered inside a table cell.
@@ -34,13 +35,15 @@ class HeroSlidesTable
 
                 TextColumn::make('btn_primary_text')
                     ->label('Buttons')
+                    ->wrap()
                     ->formatStateUsing(fn (?string $state) => strip_tags((string) $state))
                     ->description(fn ($record) => strip_tags((string) $record->btn_navy_text))
                     ->color('gray')
                     ->toggleable(),
 
                 ToggleColumn::make('is_active')
-                    ->label('Live'),
+                    ->label('Live')
+                    ->width('1%'),
             ])
             ->defaultSort('sort_order')
             ->reorderable('sort_order')
@@ -54,8 +57,8 @@ class HeroSlidesTable
             ->emptyStateDescription('The homepage hero rotates through these in order.')
             ->paginated(false)
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()->iconButton()->tooltip('Edit slide'),
+                DeleteAction::make()->iconButton()->tooltip('Delete slide'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

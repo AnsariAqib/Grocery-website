@@ -28,6 +28,16 @@
             <strong>#{{ orderId }}</strong> has been confirmed and is being prepared for dispatch.
           </p>
           <div class="fl-success-actions">
+            <a
+              v-if="invoiceUrl"
+              :href="invoiceUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="fl-place-btn"
+              style="width:auto; padding:0 24px; text-decoration:none; background:#EB6B24;"
+            >
+              <i class="fa-solid fa-file-invoice"></i> Download Invoice (PDF)
+            </a>
             <Link href="/account" class="fl-place-btn" style="width:auto; padding:0 28px; text-decoration:none;">
               View My Orders <i class="fa-solid fa-arrow-right"></i>
             </Link>
@@ -68,19 +78,25 @@
                 <span>Item Discount</span>
                 <strong class="fl-discount-text">− ₹{{ discountTotal }}</strong>
               </div>
+              <div v-if="couponDiscount > 0" class="fl-summary-line">
+                <span>Coupon ({{ appliedCoupon?.code }})</span>
+                <strong class="fl-discount-text">− ₹{{ couponDiscount }}</strong>
+              </div>
               <div class="fl-summary-divider"></div>
               <div class="fl-summary-line is-bold">
                 <span>Subtotal</span>
-                <strong>₹{{ subtotal }}</strong>
+                <strong>₹{{ netSubtotal }}</strong>
               </div>
               <div class="fl-summary-line">
                 <span>Delivery Fee</span>
-                <strong>₹{{ deliveryFee }}</strong>
+                <strong :class="{ 'fl-free-del': taxSummary.deliveryFee === 0 && netSubtotal > 0 }">
+                  {{ taxSummary.deliveryFee === 0 && netSubtotal > 0 ? 'FREE' : `₹${taxSummary.deliveryFee}` }}
+                </strong>
               </div>
             </div>
             <div class="fl-total-payable-bar">
               <span>Total Payable</span>
-              <strong>₹{{ subtotal + deliveryFee }}</strong>
+              <strong>₹{{ taxSummary.grandTotal }}</strong>
             </div>
           </aside>
         </div>
@@ -99,33 +115,85 @@
               <div class="fl-form-grid">
                 <label class="fl-field">
                   <span>Full Name *</span>
-                  <input v-model="form.name" type="text" required placeholder="e.g. Aarav Patel">
+                  <input v-model="form.name" type="text" required placeholder="e.g. Aarav Patel" @input="fieldErrors.name = ''">
+                  <small v-if="fieldErrors.name" class="fl-field-error">{{ fieldErrors.name }}</small>
                 </label>
 
                 <label class="fl-field">
                   <span>Phone Number *</span>
-                  <input v-model="form.phone" type="tel" required placeholder="10-digit mobile number" pattern="[6-9][0-9]{9}">
+                  <input v-model="form.phone" type="tel" required placeholder="10-digit mobile number" pattern="[6-9][0-9]{9}" @input="fieldErrors.phone = ''">
+                  <small v-if="fieldErrors.phone" class="fl-field-error">{{ fieldErrors.phone }}</small>
                 </label>
 
                 <label class="fl-field fl-span-2">
                   <span>Street Address / House No. *</span>
-                  <input v-model="form.address" type="text" required placeholder="Flat / House No., Building, Street">
+                  <input v-model="form.address" type="text" required placeholder="Flat / House No., Building, Street" @input="fieldErrors.address = ''">
+                  <small v-if="fieldErrors.address" class="fl-field-error">{{ fieldErrors.address }}</small>
                 </label>
 
                 <label class="fl-field">
                   <span>Landmark *</span>
-                  <input v-model="form.landmark" type="text" required placeholder="Near school, temple, main road...">
+                  <input v-model="form.landmark" type="text" required placeholder="Near school, temple, main road..." @input="fieldErrors.landmark = ''">
+                  <small v-if="fieldErrors.landmark" class="fl-field-error">{{ fieldErrors.landmark }}</small>
                 </label>
 
-                <label class="fl-field">
-                  <span>City *</span>
-                  <input v-model="form.city" type="text" required placeholder="e.g. Surat">
-                </label>
-
-                <label class="fl-field">
+                <div class="fl-field">
                   <span>State *</span>
-                  <input v-model="form.state" type="text" required placeholder="e.g. Gujarat">
-                </label>
+                  <select
+                    v-model="selectedState"
+                    required
+                    @change="onStateChange"
+                  >
+                    <option value="" disabled>Select State</option>
+                    <option v-for="st in INDIAN_STATES" :key="st" :value="st">{{ st }}</option>
+                    <option :value="CUSTOM_LOCATION_VALUE">Other / Custom State...</option>
+                  </select>
+                  <input
+                    v-if="selectedState === CUSTOM_LOCATION_VALUE"
+                    v-model="customState"
+                    type="text"
+                    required
+                    placeholder="Enter custom state name"
+                    class="fl-custom-loc-input"
+                    @input="syncCustomLocation"
+                  >
+                  <small v-if="fieldErrors.state" class="fl-field-error">{{ fieldErrors.state }}</small>
+                </div>
+
+                <div class="fl-field">
+                  <span>City *</span>
+                  <template v-if="selectedState === CUSTOM_LOCATION_VALUE">
+                    <input
+                      v-model="customCity"
+                      type="text"
+                      required
+                      placeholder="Enter custom city name"
+                      @input="syncCustomLocation"
+                    >
+                  </template>
+                  <template v-else>
+                    <select
+                      v-model="selectedCity"
+                      required
+                      :disabled="!selectedState"
+                      @change="onCityChange"
+                    >
+                      <option value="" disabled>{{ selectedState ? 'Select City' : 'Select State first' }}</option>
+                      <option v-for="ct in availableCities" :key="ct" :value="ct">{{ ct }}</option>
+                      <option v-if="selectedState" :value="CUSTOM_LOCATION_VALUE">Other / Custom City...</option>
+                    </select>
+                    <input
+                      v-if="selectedCity === CUSTOM_LOCATION_VALUE"
+                      v-model="customCity"
+                      type="text"
+                      required
+                      placeholder="Enter custom city name"
+                      class="fl-custom-loc-input"
+                      @input="syncCustomLocation"
+                    >
+                  </template>
+                  <small v-if="fieldErrors.city" class="fl-field-error">{{ fieldErrors.city }}</small>
+                </div>
 
                 <label class="fl-field">
                   <span>Pincode *</span>
@@ -135,9 +203,14 @@
                     required
                     placeholder="6-digit pincode"
                     pattern="[0-9]{6}"
-                    @input="fieldErrors.pincode = ''"
+                    maxlength="6"
+                    @input="onPincodeInput"
                   >
                   <small v-if="fieldErrors.pincode" class="fl-field-error">{{ fieldErrors.pincode }}</small>
+                  <small v-else-if="pincodeStatus.checking" class="fl-pin-status">Checking delivery availability...</small>
+                  <small v-else-if="pincodeStatus.checked && pincodeStatus.serviceable" class="fl-pin-status is-ok">
+                    Delivery available{{ !pincodeStatus.cod && !pincodeStatus.fail_open ? ' (Prepaid only — COD unavailable)' : ' (COD & Online available)' }}
+                  </small>
                 </label>
               </div>
             </section>
@@ -154,9 +227,9 @@
                   v-for="method in paymentMethods"
                   :key="method.id"
                   class="fl-pay-option"
-                  :class="{ active: form.payment === method.id }"
+                  :class="{ active: form.payment === method.id, 'is-disabled': method.disabled }"
                 >
-                  <input type="radio" name="payment" :value="method.id" v-model="form.payment">
+                  <input type="radio" name="payment" :value="method.id" v-model="form.payment" :disabled="method.disabled">
                   <i class="fa-solid" :class="method.icon"></i>
                   <div class="fl-pay-copy">
                     <strong>{{ method.title }}</strong>
@@ -178,7 +251,7 @@
                 </div>
                 <div class="fl-co-mini-info">
                   <strong>{{ item.name }}</strong>
-                  <span>Qty: {{ item.qty }}{{ item.unitLabel ? ` ${item.unitLabel}` : '' }}</span>
+                  <span>Qty: {{ item.qty }}{{ (item.unitLabel || item.unit) ? ` ${item.unitLabel || item.unit}` : '' }}</span>
                 </div>
                 <span class="fl-co-mini-price">₹{{ item.price * item.qty }}</span>
               </div>
@@ -186,24 +259,88 @@
 
             <div class="fl-summary-divider"></div>
 
+            <!-- Coupon Input -->
+            <div v-if="appliedCoupon" class="fl-applied-coupon-bar">
+              <div>
+                <strong><i class="fa-solid fa-ticket"></i> {{ appliedCoupon.code }}</strong>
+                <span v-if="couponDiscount > 0">− ₹{{ couponDiscount }}</span>
+                <span v-else style="color:#B45309;">Min ₹{{ appliedCoupon.min_order_amount }} required</span>
+              </div>
+              <button type="button" class="fl-coupon-remove-btn" @click="handleRemoveCoupon">Remove</button>
+            </div>
+            <div v-else class="fl-co-coupon-row">
+              <input v-model="couponInput" type="text" placeholder="Coupon code" @keyup.enter.prevent="handleApplyCoupon">
+              <button type="button" :disabled="applyingCoupon" @click="handleApplyCoupon">
+                {{ applyingCoupon ? '...' : 'Apply' }}
+              </button>
+            </div>
+            <p v-if="couponError" class="fl-field-error" style="margin: 4px 0 8px;">{{ couponError }}</p>
+            <p v-else-if="couponSuccess" class="fl-pin-status is-ok" style="margin: 4px 0 8px;">{{ couponSuccess }}</p>
+
             <div class="fl-summary-rows">
               <div class="fl-summary-line">
-                <span>Items Total</span>
+                <span>Items Total (MRP)</span>
                 <strong>₹{{ mrpTotal }}</strong>
               </div>
               <div class="fl-summary-line">
                 <span>Item Discount</span>
                 <strong class="fl-discount-text">− ₹{{ discountTotal }}</strong>
               </div>
+              <div v-if="couponDiscount > 0" class="fl-summary-line">
+                <span>Coupon ({{ appliedCoupon?.code }})</span>
+                <strong class="fl-discount-text">− ₹{{ couponDiscount }}</strong>
+              </div>
+              <div class="fl-summary-line is-bold">
+                <span>Subtotal</span>
+                <strong>₹{{ netSubtotal }}</strong>
+              </div>
+
+              <!-- GST Breakdown (Intra-State CGST+SGST vs Inter-State IGST) -->
+              <template v-if="taxSummary.gstEnabled && taxSummary.gstTotal > 0">
+                <div class="fl-summary-line fl-gst-sub">
+                  <span>Taxable Value</span>
+                  <strong>₹{{ taxSummary.taxableAmount.toFixed(2) }}</strong>
+                </div>
+                <template v-if="taxSummary.gstType === 'intra'">
+                  <div class="fl-summary-line fl-gst-sub">
+                    <span>CGST ({{ Number(taxSummary.cgstRate ?? (taxSummary.gstRate / 2)).toFixed(2).replace(/\.?0+$/, '') }}%)</span>
+                    <strong>₹{{ taxSummary.cgstAmount.toFixed(2) }}</strong>
+                  </div>
+                  <div class="fl-summary-line fl-gst-sub">
+                    <span>SGST ({{ Number(taxSummary.sgstRate ?? (taxSummary.gstRate / 2)).toFixed(2).replace(/\.?0+$/, '') }}%)</span>
+                    <strong>₹{{ taxSummary.sgstAmount.toFixed(2) }}</strong>
+                  </div>
+                </template>
+                <div v-else-if="taxSummary.gstType === 'inter'" class="fl-summary-line fl-gst-sub">
+                  <span>IGST ({{ Number(taxSummary.igstRate ?? taxSummary.gstRate).toFixed(2).replace(/\.?0+$/, '') }}%)</span>
+                  <strong>₹{{ taxSummary.igstAmount.toFixed(2) }}</strong>
+                </div>
+                <div v-else class="fl-summary-line fl-gst-sub">
+                  <span>Est. GST ({{ taxSummary.gstPriceInclusive ? 'Included' : 'Extra' }})</span>
+                  <strong>₹{{ taxSummary.gstTotal.toFixed(2) }}</strong>
+                </div>
+              </template>
+
               <div class="fl-summary-line">
-                <span>Delivery Fee</span>
-                <strong>₹{{ deliveryFee }}</strong>
+                <span>
+                  Delivery Fee
+                  <small v-if="taxSummary.deliveryZone === 'intra'" style="color:#6B7280;">(Intra-State)</small>
+                  <small v-else-if="taxSummary.deliveryZone === 'inter'" style="color:#6B7280;">(Inter-State)</small>
+                  <small v-if="taxSummary.freeShippingThreshold > 0" style="color:#6B7280;"> · Free ≥ ₹{{ taxSummary.freeShippingThreshold }}</small>
+                </span>
+                <strong :class="{ 'fl-free-del': taxSummary.deliveryFee === 0 && netSubtotal > 0 }">
+                  {{ taxSummary.deliveryFee === 0 && netSubtotal > 0 ? 'FREE' : `₹${taxSummary.deliveryFee}` }}
+                </strong>
               </div>
             </div>
 
+            <p v-if="taxSummary.freeShippingRemaining > 0" class="fl-free-ship-note">
+              Add <strong>₹{{ taxSummary.freeShippingRemaining }}</strong> more for FREE delivery!
+            </p>
+
             <div class="fl-total-payable-bar">
               <span>Total Payable</span>
-              <strong>₹{{ subtotal + deliveryFee }}</strong>
+              <strong>₹{{ taxSummary.grandTotal }}</strong>
             </div>
 
             <p v-if="orderError" style="color: #DC2626; font-size: 13px; font-weight: 600; margin: 10px 0 0; line-height: 1.45;">
@@ -267,14 +404,23 @@ import Navbar from '@/Components/Navbar.vue';
 import Footer from '@/Components/Footer.vue';
 import { useCart } from '@/composables/useCart';
 import { useAuthModal } from '@/composables/useAuthModal';
+import { CUSTOM_LOCATION_VALUE, INDIAN_STATES, INDIAN_STATES_CITIES } from '@/constants/indianLocations';
 
 const {
   cartItems,
+  pricingConfig,
+  appliedCoupon,
   totalCount,
   mrpTotal,
   subtotal,
   discountTotal,
+  couponDiscount,
+  netSubtotal,
   deliveryFee,
+  freeShippingRemaining,
+  calculateTaxSummary,
+  applyCoupon,
+  removeCoupon,
   clearCart,
 } = useCart();
 
@@ -293,21 +439,90 @@ const isModalOpen = ref(false);
 const submitting = ref(false);
 const orderPlaced = ref(false);
 const orderId = ref('');
+const invoiceUrl = ref('');
 const orderError = ref('');
-const fieldErrors = reactive({ pincode: '' });
+const couponInput = ref('');
+const applyingCoupon = ref(false);
+const couponError = ref('');
+const couponSuccess = ref('');
+const pincodeStatus = reactive({
+  checking: false,
+  checked: false,
+  serviceable: true,
+  cod: true,
+  prepaid: true,
+  fail_open: false,
+  reason: '',
+});
+let pincodeTimer = null;
+const fieldErrors = reactive({
+  name: '',
+  phone: '',
+  address: '',
+  landmark: '',
+  city: '',
+  state: '',
+  pincode: '',
+});
 const pendingRazorpayOrder = ref(null);
 let razorpayScriptPromise = null;
+
+const selectedState = ref('');
+const selectedCity = ref('');
+const customState = ref('');
+const customCity = ref('');
+
+const availableCities = computed(() => {
+  if (!selectedState.value || selectedState.value === CUSTOM_LOCATION_VALUE) return [];
+  return INDIAN_STATES_CITIES[selectedState.value] || [];
+});
 
 const form = reactive({
   name: currentUser.value?.name || '',
   phone: '',
   address: '',
   landmark: '',
-  city: 'Surat',
+  city: '',
   state: '',
   pincode: '',
   payment: 'cod',
 });
+
+function onStateChange() {
+  fieldErrors.state = '';
+  fieldErrors.city = '';
+  selectedCity.value = '';
+  customCity.value = '';
+  if (selectedState.value === CUSTOM_LOCATION_VALUE) {
+    form.state = customState.value.trim();
+    form.city = '';
+  } else {
+    customState.value = '';
+    form.state = selectedState.value;
+    form.city = '';
+  }
+}
+
+function onCityChange() {
+  fieldErrors.city = '';
+  if (selectedCity.value === CUSTOM_LOCATION_VALUE) {
+    form.city = customCity.value.trim();
+  } else {
+    customCity.value = '';
+    form.city = selectedCity.value;
+  }
+}
+
+function syncCustomLocation() {
+  fieldErrors.state = '';
+  fieldErrors.city = '';
+  if (selectedState.value === CUSTOM_LOCATION_VALUE) {
+    form.state = customState.value.trim();
+    form.city = customCity.value.trim();
+  } else if (selectedCity.value === CUSTOM_LOCATION_VALUE) {
+    form.city = customCity.value.trim();
+  }
+}
 
 watch(currentUser, (u) => {
   if (u && !form.name) {
@@ -315,9 +530,18 @@ watch(currentUser, (u) => {
   }
 });
 
+const taxSummary = computed(() => calculateTaxSummary(form.state));
+
 const paymentMethods = computed(() => {
+  const codDisabled = pincodeStatus.checked && !pincodeStatus.fail_open && (!pincodeStatus.serviceable || !pincodeStatus.cod);
   const methods = [
-    { id: 'cod', title: 'Cash on Delivery', sub: 'Pay with cash at your doorstep', icon: 'fa-money-bill-wave' },
+    {
+      id: 'cod',
+      title: 'Cash on Delivery',
+      sub: codDisabled ? 'Not available for this pincode' : 'Pay with cash at your doorstep',
+      icon: 'fa-money-bill-wave',
+      disabled: codDisabled,
+    },
   ];
 
   if (props.razorpayEnabled) {
@@ -326,20 +550,84 @@ const paymentMethods = computed(() => {
       title: 'Online Payment (Razorpay)',
       sub: 'UPI, Cards, NetBanking & Wallets',
       icon: 'fa-credit-card',
+      disabled: false,
     });
   }
 
   return methods;
 });
 
+function onPincodeInput() {
+  fieldErrors.pincode = '';
+  const pin = String(form.pincode || '').replace(/\D+/g, '');
+  if (pin !== form.pincode) form.pincode = pin;
+  pincodeStatus.checked = false;
+  pincodeStatus.reason = '';
+  if (pincodeTimer) clearTimeout(pincodeTimer);
+  if (pin.length !== 6) return;
+
+  pincodeTimer = setTimeout(async () => {
+    pincodeStatus.checking = true;
+    try {
+      const { data } = await axios.get('/checkout/pincode-check', { params: { pincode: pin } });
+      pincodeStatus.checked = true;
+      pincodeStatus.serviceable = Boolean(data.serviceable);
+      pincodeStatus.cod = Boolean(data.cod);
+      pincodeStatus.prepaid = Boolean(data.prepaid);
+      pincodeStatus.fail_open = Boolean(data.fail_open);
+      pincodeStatus.reason = data.reason || '';
+      if (!pincodeStatus.serviceable && pincodeStatus.reason) {
+        fieldErrors.pincode = pincodeStatus.reason;
+      } else if (!pincodeStatus.cod && !pincodeStatus.fail_open && form.payment === 'cod' && props.razorpayEnabled) {
+        form.payment = 'razorpay';
+      }
+    } catch {
+      pincodeStatus.checked = false;
+    } finally {
+      pincodeStatus.checking = false;
+    }
+  }, 350);
+}
+
+async function handleApplyCoupon() {
+  if (applyingCoupon.value) return;
+  couponError.value = '';
+  couponSuccess.value = '';
+  applyingCoupon.value = true;
+  try {
+    const res = await applyCoupon(couponInput.value, form.phone);
+    couponSuccess.value = res.message || 'Coupon applied!';
+    couponInput.value = '';
+    pendingRazorpayOrder.value = null;
+  } catch (err) {
+    couponError.value = err?.response?.data?.errors?.coupon_code?.[0] || err?.response?.data?.message || err?.message || 'Invalid coupon code.';
+  } finally {
+    applyingCoupon.value = false;
+  }
+}
+
+function handleRemoveCoupon() {
+  removeCoupon();
+  couponError.value = '';
+  couponSuccess.value = '';
+  pendingRazorpayOrder.value = null;
+}
+
 const cartSignature = computed(() =>
-  JSON.stringify(
-    cartItems.value.map((item) => ({
+  JSON.stringify({
+    items: cartItems.value.map((item) => ({
       id: item.id,
       qty: item.qty,
-      unit: item.unit || '',
-    }))
-  )
+      unit: item.unit || item.unitLabel || '',
+    })),
+    address: form.address,
+    city: form.city,
+    state: form.state,
+    pincode: form.pincode,
+    payment: form.payment,
+    coupon: appliedCoupon.value?.code || '',
+    total: taxSummary.value.grandTotal,
+  })
 );
 
 watch(cartSignature, () => {
@@ -430,6 +718,7 @@ async function openRazorpayCheckout(paymentPayload) {
 
           pendingRazorpayOrder.value = null;
           orderId.value = verifyData.order_number || paymentPayload.order_number;
+          invoiceUrl.value = verifyData.invoice_url || paymentPayload.invoice_url || '';
           orderPlaced.value = true;
           clearCart();
         } catch (err) {
@@ -487,7 +776,8 @@ async function placeOrder() {
   if (submitting.value) return;
   submitting.value = true;
   orderError.value = '';
-  fieldErrors.pincode = '';
+  Object.keys(fieldErrors).forEach((k) => { fieldErrors[k] = ''; });
+  syncCustomLocation();
 
   try {
     // Reuse existing Razorpay order if cart has not changed
@@ -509,10 +799,11 @@ async function placeOrder() {
       state: form.state,
       pincode: form.pincode,
       payment: form.payment,
+      coupon_code: appliedCoupon.value?.code || null,
       items: cartItems.value.map((item) => ({
         id: Number(item.productId) || parseInt(String(item.id), 10),
         name: item.name,
-        unit: item.unit || '',
+        unit: item.unit || item.unitLabel || '',
         qty: item.qty || 1,
         price: Number(item.price || 0),
         image: item.image || '',
@@ -520,8 +811,9 @@ async function placeOrder() {
       mrp_total: mrpTotal.value,
       subtotal: subtotal.value,
       discount_total: discountTotal.value,
-      delivery_fee: deliveryFee.value,
-      total_amount: subtotal.value + deliveryFee.value,
+      coupon_discount: couponDiscount.value,
+      delivery_fee: taxSummary.value.deliveryFee,
+      total_amount: taxSummary.value.grandTotal,
     });
 
     if (data.payment_required) {
@@ -533,8 +825,9 @@ async function placeOrder() {
       return;
     }
 
-    // COD flow (untouched)
+    // COD flow
     orderId.value = data.order_number;
+    invoiceUrl.value = data.invoice_url || '';
     orderPlaced.value = true;
     clearCart();
   } catch (err) {
@@ -543,11 +836,14 @@ async function placeOrder() {
       openAuthModal('login');
       return;
     }
-    const pincodeErr = err?.response?.data?.errors?.pincode?.[0];
-    if (pincodeErr) {
-      fieldErrors.pincode = pincodeErr;
-    }
-    orderError.value = pincodeErr || err?.response?.data?.message || err?.message || 'Unable to place order right now. Please check your details and try again.';
+    const errors = err?.response?.data?.errors || {};
+    Object.keys(fieldErrors).forEach((key) => {
+      if (errors[key]?.[0]) {
+        fieldErrors[key] = errors[key][0];
+      }
+    });
+    const firstFieldErr = Object.values(fieldErrors).find(Boolean);
+    orderError.value = firstFieldErr || err?.response?.data?.message || err?.message || 'Unable to place order right now. Please check your details and try again.';
   } finally {
     submitting.value = false;
   }
@@ -678,20 +974,128 @@ async function placeOrder() {
   color: #374151;
 }
 
-.fl-field input {
+.fl-field input,
+.fl-field select {
   height: 42px;
   border: 1px solid #D5E4CE;
   border-radius: 10px;
   padding: 0 14px;
   font-size: 14px;
   color: #111827;
+  background: #FFFFFF;
   font-family: inherit;
   outline: none;
   transition: border-color 0.2s ease;
+  width: 100%;
+  box-sizing: border-box;
 }
 
-.fl-field input:focus {
+.fl-field input:focus,
+.fl-field select:focus {
   border-color: #1A0E07;
+}
+
+.fl-field select:disabled {
+  background: #F4EFE6;
+  color: #7C6A5B;
+  cursor: not-allowed;
+}
+
+.fl-custom-loc-input {
+  margin-top: 6px;
+}
+
+.fl-field-error {
+  color: #DC2626;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.fl-pin-status {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6B7280;
+}
+
+.fl-pin-status.is-ok {
+  color: #15803D;
+}
+
+.fl-pay-option.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.fl-co-coupon-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.fl-co-coupon-row input {
+  flex: 1;
+  height: 36px;
+  border: 1px solid #D5E4CE;
+  border-radius: 8px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.fl-co-coupon-row button {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid #EAE0D0;
+  background: #EBF7E3;
+  color: #1A0E07;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fl-applied-coupon-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #ECFDF3;
+  border: 1px solid #ABEFC6;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+}
+
+.fl-applied-coupon-bar strong {
+  color: #067647;
+  margin-right: 6px;
+}
+
+.fl-coupon-remove-btn {
+  border: none;
+  background: transparent;
+  color: #B42318;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.fl-gst-sub {
+  font-size: 12.5px;
+  color: #6B7280;
+}
+
+.fl-free-del {
+  color: #15803D;
+}
+
+.fl-free-ship-note {
+  margin: 8px 0 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #FEF3C7;
+  color: #92400E;
+  font-size: 12px;
 }
 
 /* Payment Options */

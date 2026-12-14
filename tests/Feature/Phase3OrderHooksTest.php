@@ -284,50 +284,12 @@ class Phase3OrderHooksTest extends TestCase
         $this->assertSame(0, Order::count());
     }
 
-    public function test_customer_cancel_with_awb_handles_delhivery_accept_and_reject(): void
+    public function test_customer_cancel_endpoint_is_disabled(): void
     {
         $user = $this->makeUser();
         $this->seedDelhivery();
 
-        // 1. Accepted cancel on packed prepaid order -> cancelled + needs_refund_review=true
-        $prepaidOrder = Order::create([
-            'order_number' => Order::generateOrderNumber(),
-            'user_id' => $user->id,
-            'customer_name' => 'Aarav',
-            'phone' => '9876543210',
-            'address' => '12 Ring Road',
-            'landmark' => 'Near Mall',
-            'city' => 'Surat',
-            'state' => 'Gujarat',
-            'pincode' => '395003',
-            'payment_method' => 'razorpay',
-            'payment_status' => Order::PAYMENT_STATUS_PAID,
-            'items' => [['id' => 1, 'name' => 'Spices', 'unit' => '500g', 'qty' => 1, 'price' => 200]],
-            'total_amount' => 220,
-            'status' => Order::STATUS_PACKED,
-            'awb_number' => 'AWB-CANCEL-OK',
-        ]);
-
-        Http::fake([
-            'staging-express.delhivery.com/api/p/edit' => Http::response(['status' => true], 200),
-        ]);
-
-        $this->actingAs($user)
-            ->postJson("/account/orders/{$prepaidOrder->id}/cancel")
-            ->assertStatus(200)
-            ->assertJson([
-                'ok' => true,
-                'order' => [
-                    'status' => Order::STATUS_CANCELLED,
-                    'refund_message' => 'Refund will be processed by our team.',
-                ],
-            ]);
-
-        $this->assertSame(Order::STATUS_CANCELLED, $prepaidOrder->fresh()->status);
-
-        // 2. Rejected cancel from Delhivery -> order stays packed with friendly message
-        Http::swap(new \Illuminate\Http\Client\Factory());
-        $packedOrder2 = Order::create([
+        $order = Order::create([
             'order_number' => Order::generateOrderNumber(),
             'user_id' => $user->id,
             'customer_name' => 'Aarav',
@@ -339,28 +301,16 @@ class Phase3OrderHooksTest extends TestCase
             'pincode' => '395003',
             'payment_method' => 'cod',
             'payment_status' => Order::PAYMENT_STATUS_UNPAID,
-            'items' => [],
+            'items' => [['id' => 1, 'name' => 'Spices', 'unit' => '500g', 'qty' => 1, 'price' => 200]],
             'total_amount' => 220,
             'status' => Order::STATUS_PACKED,
-            'awb_number' => 'AWB-CANCEL-FAIL',
-        ]);
-
-        Http::fake([
-            'staging-express.delhivery.com/api/p/edit' => Http::response([
-                'status' => false,
-                'error' => 'Cannot cancel picked up shipment',
-            ], 400),
         ]);
 
         $this->actingAs($user)
-            ->postJson("/account/orders/{$packedOrder2->id}/cancel")
-            ->assertStatus(422)
-            ->assertJson([
-                'ok' => false,
-                'message' => 'Order ab dispatch ho chuka hai, cancel nahi ho sakta.',
-            ]);
+            ->postJson("/account/orders/{$order->id}/cancel")
+            ->assertStatus(404);
 
-        $this->assertSame(Order::STATUS_PACKED, $packedOrder2->fresh()->status);
+        $this->assertSame(Order::STATUS_PACKED, $order->fresh()->status);
     }
 
     public function test_account_page_shows_trashed_orders_runs_lazy_sync_and_hides_admin_notes(): void

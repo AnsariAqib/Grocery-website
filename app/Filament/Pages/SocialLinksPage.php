@@ -4,7 +4,9 @@ namespace App\Filament\Pages;
 
 use App\Models\Setting;
 use BackedEnum;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
@@ -41,7 +43,10 @@ class SocialLinksPage extends Page
             'social_instagram' => (string) (Setting::val('social_instagram') ?? ''),
             'social_youtube' => (string) (Setting::val('social_youtube') ?? ''),
             'social_facebook' => (string) (Setting::val('social_facebook') ?? ''),
+            'social_linkedin' => (string) (Setting::val('social_linkedin') ?? ''),
+            'whatsapp_enabled' => Setting::bool('whatsapp_enabled', false),
             'whatsapp_number' => (string) (Setting::val('whatsapp_number') ?? ''),
+            'whatsapp_message' => (string) (Setting::val('whatsapp_message') ?? ''),
         ]);
     }
 
@@ -74,12 +79,30 @@ class SocialLinksPage extends Page
                             ->placeholder('https://www.facebook.com/yourpage')
                             ->helperText('Leave empty to hide Facebook icon.'),
 
+                        TextInput::make('social_linkedin')
+                            ->label('LinkedIn URL')
+                            ->url()
+                            ->maxLength(255)
+                            ->placeholder('https://www.linkedin.com/company/yourcompany')
+                            ->helperText('Leave empty to hide LinkedIn icon.'),
+
+                        Toggle::make('whatsapp_enabled')
+                            ->label('Enable WhatsApp Floating Button')
+                            ->inline(false)
+                            ->helperText('Show/hide the WhatsApp quick chat button on the storefront.'),
+
                         TextInput::make('whatsapp_number')
                             ->label('WhatsApp Number')
                             ->maxLength(20)
                             ->placeholder('9879197739 or 919879197739')
                             ->rules(['nullable', 'regex:/^[0-9+\s\-()]+$/'])
                             ->helperText('Enter digits only — WhatsApp link (wa.me/...) is generated automatically. Leave empty to hide icon.'),
+
+                        Textarea::make('whatsapp_message')
+                            ->label('Pre-filled WhatsApp Message')
+                            ->rows(2)
+                            ->maxLength(500)
+                            ->columnSpanFull(),
                     ])
                     ->columns(2),
             ])
@@ -94,14 +117,21 @@ class SocialLinksPage extends Page
             'social_instagram' => ['label' => 'Instagram URL', 'group' => 'social', 'type' => 'url', 'sort' => 1],
             'social_youtube' => ['label' => 'YouTube URL', 'group' => 'social', 'type' => 'url', 'sort' => 2],
             'social_facebook' => ['label' => 'Facebook URL', 'group' => 'social', 'type' => 'url', 'sort' => 3],
-            'whatsapp_number' => ['label' => 'WhatsApp number', 'group' => 'whatsapp', 'type' => 'phone', 'sort' => 1],
+            'social_linkedin' => ['label' => 'LinkedIn URL', 'group' => 'social', 'type' => 'url', 'sort' => 4],
+            'whatsapp_enabled' => ['label' => 'Show WhatsApp button', 'group' => 'whatsapp', 'type' => 'boolean', 'sort' => 1],
+            'whatsapp_number' => ['label' => 'WhatsApp number', 'group' => 'whatsapp', 'type' => 'phone', 'sort' => 2],
+            'whatsapp_message' => ['label' => 'Pre-filled message', 'group' => 'whatsapp', 'type' => 'textarea', 'sort' => 3],
         ];
 
         foreach ($fields as $key => $meta) {
+            $value = $meta['type'] === 'boolean'
+                ? (($state[$key] ?? false) ? '1' : '0')
+                : trim((string) ($state[$key] ?? ''));
+
             Setting::updateOrCreate(
                 ['key' => $key],
                 [
-                    'value' => trim((string) ($state[$key] ?? '')),
+                    'value' => $value,
                     'group' => $meta['group'],
                     'type' => $meta['type'],
                     'label' => $meta['label'],

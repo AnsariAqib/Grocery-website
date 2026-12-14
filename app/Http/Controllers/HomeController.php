@@ -148,8 +148,15 @@ class HomeController extends Controller
                 continue;
             }
 
-            $priceNum = $this->parseNumericPrice($product->price);
-            $oldPriceNum = $this->parseNumericPrice($product->old_price);
+            $priceNum = Product::parseNumericPrice($product->price);
+            $oldPriceNum = Product::parseNumericPrice($product->old_price);
+            $variants = is_array($product->variants) ? $product->variants : [];
+            $firstActiveVariant = collect($variants)->first(fn ($v) => is_array($v) && ($v['is_active'] ?? true));
+            if ($priceNum <= 0 && is_array($firstActiveVariant)) {
+                $priceNum = Product::parseNumericPrice($firstActiveVariant['price'] ?? null);
+                $oldPriceNum = Product::parseNumericPrice($firstActiveVariant['old_price'] ?? $product->old_price);
+            }
+
             $offLabel = '';
             if ($priceNum > 0 && $oldPriceNum > $priceNum) {
                 $pct = (int) round((($oldPriceNum - $priceNum) / $oldPriceNum) * 100);
@@ -160,21 +167,23 @@ class HomeController extends Controller
                 $offLabel = (string) $product->badge;
             }
 
-            $firstVariantSize = is_array($product->variants) && isset($product->variants[0]['size'])
-                ? (string) $product->variants[0]['size']
+            $firstVariantSize = is_array($firstActiveVariant) && isset($firstActiveVariant['size'])
+                ? (string) $firstActiveVariant['size']
                 : '';
+            $unit = $product->pack_size ?: ($firstVariantSize ?: 'Standard');
 
             $card = [
                 'id' => $product->id,
                 'slug' => $product->slug,
+                'href' => '/products/'.$product->slug,
                 'name' => $product->name,
-                'unit' => $product->pack_size ?: ($firstVariantSize ?: 'Standard'),
-                'rating' => '4.8',
-                'reviews' => '120',
+                'unit' => $unit,
                 'price' => $product->price_on_request ? 0 : $priceNum,
                 'oldPrice' => ($oldPriceNum > $priceNum) ? $oldPriceNum : null,
+                'mrp' => ($oldPriceNum > $priceNum) ? $oldPriceNum : $priceNum,
+                'priceOnRequest' => (bool) $product->price_on_request,
                 'off' => $offLabel,
-                'image' => $product->image_url ?: '/assets/vizora-garam-masala.webp',
+                'image' => $product->image_url,
                 'contain' => true,
                 'category' => $product->subcategory?->category?->name,
                 'description' => $product->description,
@@ -188,17 +197,6 @@ class HomeController extends Controller
         }
 
         return $grouped;
-    }
-
-    private function parseNumericPrice(?string $value): int
-    {
-        if (! is_string($value) || trim($value) === '') {
-            return 0;
-        }
-
-        $cleaned = preg_replace('/[^0-9.]/', '', $value);
-
-        return $cleaned !== '' ? (int) round((float) $cleaned) : 0;
     }
 
     private function logos(string $type): Collection

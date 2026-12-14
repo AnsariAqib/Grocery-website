@@ -10,6 +10,7 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\URL;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -200,6 +201,7 @@ class RazorpayService
                     'status' => 200,
                     'message' => 'Payment already verified.',
                     'order_number' => $payment->order->order_number,
+                    'invoice_url' => URL::temporarySignedRoute('orders.invoice.signed', now()->addDays(7), ['order' => $payment->order->id]),
                 ];
             }
 
@@ -225,6 +227,7 @@ class RazorpayService
                 'status' => 200,
                 'message' => 'Payment verified successfully.',
                 'order_number' => $payment->order->order_number,
+                'invoice_url' => URL::temporarySignedRoute('orders.invoice.signed', now()->addDays(7), ['order' => $payment->order->id]),
             ];
         });
     }

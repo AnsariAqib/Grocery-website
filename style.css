@@ -114,6 +114,7 @@ body {
 #app, .home-page-root, main, section, header, footer {
   width: 100%;
   max-width: 100%;
+  overflow-x: clip;
 }
 
 .container,

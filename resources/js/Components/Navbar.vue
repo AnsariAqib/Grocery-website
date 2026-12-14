@@ -5,12 +5,12 @@
       <Link href="/" class="fl-logo-block">
         <img
           :src="(site.showLogoImage && site.logoUrl) ? site.logoUrl : '/assets/vizora-logo.jpg'"
-          :alt="site.brandName || 'VIZORA - Crafted for Flavour'"
+          :alt="site.brandName || site.businessLegalName || 'Store Logo'"
           class="fl-logo-img fl-logo-desktop"
         >
         <img
-          src="/assets/vizora-logo-white.png"
-          :alt="site.brandName || 'VIZORA - Crafted for Flavour'"
+          :src="(site.showLogoImage && site.logoUrl) ? site.logoUrl : '/assets/vizora-logo-white.png'"
+          :alt="site.brandName || site.businessLegalName || 'Store Logo'"
           class="fl-logo-img fl-logo-mobile"
         >
       </Link>

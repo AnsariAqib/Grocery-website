@@ -106,33 +106,33 @@
 
           <!-- Bottom 3-Column Contact Info Strip -->
           <div class="vc-bottom-info">
-            <div class="vc-info-item">
+            <div v-if="site.addressShort || site.addressFull" class="vc-info-item">
               <div class="vc-info-icon">
                 <i class="fa-solid fa-location-dot"></i>
               </div>
               <div class="vc-info-text">
                 <strong>Our Address</strong>
-                <span>{{ site.addressShort || business.address || site.address || 'Surat, Gujarat, India' }}</span>
+                <span>{{ site.addressShort || site.addressFull }}</span>
               </div>
             </div>
 
-            <a :href="`tel:${primaryPhoneLink}`" class="vc-info-item vc-info-link">
+            <a v-if="site.phoneDisplay || site.phonePrimary" :href="`tel:${primaryPhoneLink}`" class="vc-info-item vc-info-link">
               <div class="vc-info-icon">
                 <i class="fa-solid fa-phone"></i>
               </div>
               <div class="vc-info-text">
                 <strong>Call Us</strong>
-                <span>{{ site.phoneDisplay || '+91 9879197739 / 9090081417' }}</span>
+                <span>{{ site.phoneDisplay || site.phonePrimary }}</span>
               </div>
             </a>
 
-            <a :href="`mailto:${site.emailPrimary || 'jaytulsi.info@gmail.com'}`" class="vc-info-item vc-info-link">
+            <a v-if="site.emailPrimary" :href="`mailto:${site.emailPrimary}`" class="vc-info-item vc-info-link">
               <div class="vc-info-icon">
                 <i class="fa-solid fa-envelope"></i>
               </div>
               <div class="vc-info-text">
                 <strong>Email Us</strong>
-                <span>{{ site.emailPrimary || 'jaytulsi.info@gmail.com' }}</span>
+                <span>{{ site.emailPrimary }}</span>
               </div>
             </a>
           </div>

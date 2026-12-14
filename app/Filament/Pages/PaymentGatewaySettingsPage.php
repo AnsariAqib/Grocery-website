@@ -30,7 +30,7 @@ class PaymentGatewaySettingsPage extends Page
 
     protected static ?string $navigationLabel = 'Payment Gateway';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 5;
 
     protected static ?string $title = 'Payment Gateway Settings (Razorpay)';
 

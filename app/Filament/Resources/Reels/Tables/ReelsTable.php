@@ -26,7 +26,8 @@ class ReelsTable
                     ->disk('public_uploads')
                     ->label('')
                     ->placeholder('—')
-                    ->size(60),
+                    ->width('1%')
+                    ->size(56),
 
                 TextColumn::make('title')
                     ->label('Heading')
@@ -39,11 +40,13 @@ class ReelsTable
                 TextColumn::make('source_type')
                     ->label('Source')
                     ->badge()
+                    ->width('1%')
                     ->formatStateUsing(fn (?string $state) => $state === 'upload' ? 'Uploaded Video' : 'YouTube')
                     ->color(fn (?string $state) => $state === 'upload' ? 'success' : 'info'),
 
                 ToggleColumn::make('is_active')
-                    ->label('Live'),
+                    ->label('Live')
+                    ->width('1%'),
             ])
             ->defaultSort('sort_order')
             ->reorderable('sort_order')
@@ -58,12 +61,13 @@ class ReelsTable
             ->paginated(false)
             ->recordActions([
                 Action::make('open')
-                    ->label('View')
+                    ->iconButton()
+                    ->tooltip('View on YouTube')
                     ->icon('heroicon-o-arrow-top-right-on-square')
                     ->url(fn ($record) => $record->permalink, shouldOpenInNewTab: true)
                     ->visible(fn ($record) => filled($record->youtube_id)),
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()->iconButton()->tooltip('Edit'),
+                DeleteAction::make()->iconButton()->tooltip('Delete'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

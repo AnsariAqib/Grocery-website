@@ -2,24 +2,50 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\OrderStatusLog;
 use App\Models\Product;
+use App\Services\CouponService;
 use App\Services\DelhiveryService;
+use App\Services\OrderPricingService;
 use App\Services\RazorpayService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
-    private const DELIVERY_FEE = 20;
-
-    public function store(Request $request, RazorpayService $razorpay, DelhiveryService $delhivery): JsonResponse
+    public function checkPincode(Request $request, DelhiveryService $delhivery): JsonResponse
     {
+        $validated = $request->validate([
+            'pincode' => ['required', 'string', 'regex:/^[0-9]{6}$/'],
+        ]);
+
+        $serviceability = $delhivery->checkPincodeServiceability($validated['pincode']);
+
+        return response()->json([
+            'ok' => true,
+            'pincode' => $validated['pincode'],
+            'serviceable' => (bool) ($serviceability['serviceable'] ?? true),
+            'cod' => (bool) ($serviceability['cod'] ?? true),
+            'prepaid' => (bool) ($serviceability['prepaid'] ?? true),
+            'fail_open' => (bool) ($serviceability['fail_open'] ?? false),
+            'reason' => $serviceability['reason'] ?? null,
+        ]);
+    }
+
+    public function store(
+        Request $request,
+        RazorpayService $razorpay,
+        DelhiveryService $delhivery,
+        CouponService $coupons,
+        OrderPricingService $pricing
+    ): JsonResponse {
         $user = $request->user();
         if (! $user) {
             return response()->json([
@@ -32,10 +58,11 @@ class OrderController extends Controller
             'phone' => ['required', 'string', 'regex:/^[0-9+\s\-()]{7,20}$/'],
             'address' => ['required', 'string', 'min:5', 'max:500'],
             'landmark' => ['required', 'string', 'min:2', 'max:255'],
-            'city' => ['required', 'string', 'max:100'],
+            'city' => ['required', 'string', 'min:2', 'max:100'],
             'state' => ['required', 'string', 'min:2', 'max:100'],
-            'pincode' => ['required', 'string', 'regex:/^[0-9]{4,10}$/'],
+            'pincode' => ['required', 'string', 'regex:/^[0-9]{6}$/'],
             'payment' => ['required', 'string', 'in:cod,razorpay'],
+            'coupon_code' => ['nullable', 'string', 'max:50'],
             'items' => ['required', 'array', 'min:1', 'max:50'],
             'items.*.id' => ['required', 'integer', 'exists:products,id'],
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:99'],
@@ -51,6 +78,7 @@ class OrderController extends Controller
             ->keyBy('id');
 
         $resolvedItems = [];
+        $gstLines = [];
         $mrpTotal = 0;
         $subtotal = 0;
 
@@ -73,12 +101,17 @@ class OrderController extends Controller
             $qty = (int) $entry['qty'];
             $requestedUnit = trim((string) ($entry['unit'] ?? ''));
 
-            [$unitPrice, $unitLabel] = $this->resolvePriceAndUnit($product, $requestedUnit);
-            $oldUnitPrice = $this->parsePrice($product->old_price);
+            [$unitPrice, $unitLabel, $oldUnitPrice] = $this->resolvePriceAndUnit($product, $requestedUnit);
             $effectiveMrp = $oldUnitPrice > $unitPrice ? $oldUnitPrice : $unitPrice;
 
+            $lineSubtotal = $unitPrice * $qty;
             $mrpTotal += $effectiveMrp * $qty;
-            $subtotal += $unitPrice * $qty;
+            $subtotal += $lineSubtotal;
+
+            $gstLines[] = [
+                'line_subtotal' => $lineSubtotal,
+                'gst_rate' => $product->gst_rate !== null ? (float) $product->gst_rate : null,
+            ];
 
             $resolvedItems[] = [
                 'id' => $product->id,
@@ -86,13 +119,13 @@ class OrderController extends Controller
                 'unit' => $unitLabel,
                 'qty' => $qty,
                 'price' => $unitPrice,
+                'mrp' => $effectiveMrp,
+                'gst_rate' => $product->gst_rate !== null ? (float) $product->gst_rate : null,
                 'image' => $product->image_url ?: '',
             ];
         }
 
         $discountTotal = max(0, $mrpTotal - $subtotal);
-        $deliveryFee = $subtotal === 0 ? 0 : self::DELIVERY_FEE;
-        $totalAmount = $subtotal + $deliveryFee;
 
         // Pincode serviceability check (24h cached, fail-open if Delhivery API is down)
         $serviceability = $delhivery->checkPincodeServiceability($validated['pincode']);
@@ -112,6 +145,19 @@ class OrderController extends Controller
             ]);
         }
 
+        if (
+            $validated['payment'] === 'razorpay'
+            && ! ($serviceability['fail_open'] ?? false)
+            && ! ($serviceability['prepaid'] ?? true)
+        ) {
+            throw ValidationException::withMessages([
+                'pincode' => ['Online prepaid delivery is not available for this pincode.'],
+            ]);
+        }
+
+        $pricingConfig = $pricing->getConfig();
+        $rawCouponCode = trim((string) ($validated['coupon_code'] ?? ''));
+
         if ($validated['payment'] === 'razorpay') {
             if (! $razorpay->isEnabled()) {
                 return response()->json([
@@ -120,7 +166,36 @@ class OrderController extends Controller
             }
 
             try {
-                [$order, $payment, $keyId] = DB::transaction(function () use ($user, $validated, $resolvedItems, $mrpTotal, $subtotal, $discountTotal, $deliveryFee, $totalAmount, $razorpay): array {
+                [$order, $payment, $keyId] = DB::transaction(function () use (
+                    $user,
+                    $validated,
+                    $resolvedItems,
+                    $gstLines,
+                    $mrpTotal,
+                    $subtotal,
+                    $discountTotal,
+                    $rawCouponCode,
+                    $pricingConfig,
+                    $pricing,
+                    $coupons,
+                    $razorpay
+                ): array {
+                    $coupon = null;
+                    $couponDiscount = 0;
+                    if ($rawCouponCode !== '') {
+                        $res = $coupons->validateForOrder($rawCouponCode, $subtotal, $user->id, $validated['phone'], true);
+                        $coupon = $res['coupon'];
+                        $couponDiscount = $res['discount'];
+                    }
+
+                    $taxAndShipping = $pricing->calculateTotals(
+                        $gstLines,
+                        $subtotal,
+                        $couponDiscount,
+                        $validated['state'],
+                        $pricingConfig
+                    );
+
                     $order = Order::create($this->buildOrderPayload(
                         $user->id,
                         $validated,
@@ -128,16 +203,23 @@ class OrderController extends Controller
                         $mrpTotal,
                         $subtotal,
                         $discountTotal,
-                        $deliveryFee,
-                        $totalAmount,
+                        $coupon,
+                        $couponDiscount,
+                        $taxAndShipping,
                         'razorpay'
                     ));
+
+                    if ($coupon) {
+                        $coupons->redeem($coupon, $order, $couponDiscount);
+                    }
 
                     $payment = $razorpay->createOrder($order);
                     [$keyId] = $razorpay->resolveActiveCredentials();
 
                     return [$order, $payment, $keyId];
                 });
+            } catch (ValidationException $e) {
+                throw $e;
             } catch (\Throwable $e) {
                 Log::error('Online payment initiation failed', [
                     'user_id' => $user->id,
@@ -159,6 +241,7 @@ class OrderController extends Controller
                 'ok' => true,
                 'payment_required' => true,
                 'order_number' => $order->order_number,
+                'invoice_url' => URL::temporarySignedRoute('orders.invoice.signed', now()->addDays(7), ['order' => $order->id]),
                 'razorpay_order_id' => $payment->razorpay_order_id,
                 'amount' => $payment->amount,
                 'currency' => $payment->currency,
@@ -166,7 +249,35 @@ class OrderController extends Controller
             ], 201);
         }
 
-        $order = DB::transaction(function () use ($user, $validated, $resolvedItems, $mrpTotal, $subtotal, $discountTotal, $deliveryFee, $totalAmount): Order {
+        $order = DB::transaction(function () use (
+            $user,
+            $validated,
+            $resolvedItems,
+            $gstLines,
+            $mrpTotal,
+            $subtotal,
+            $discountTotal,
+            $rawCouponCode,
+            $pricingConfig,
+            $pricing,
+            $coupons
+        ): Order {
+            $coupon = null;
+            $couponDiscount = 0;
+            if ($rawCouponCode !== '') {
+                $res = $coupons->validateForOrder($rawCouponCode, $subtotal, $user->id, $validated['phone'], true);
+                $coupon = $res['coupon'];
+                $couponDiscount = $res['discount'];
+            }
+
+            $taxAndShipping = $pricing->calculateTotals(
+                $gstLines,
+                $subtotal,
+                $couponDiscount,
+                $validated['state'],
+                $pricingConfig
+            );
+
             $order = Order::create($this->buildOrderPayload(
                 $user->id,
                 $validated,
@@ -174,10 +285,15 @@ class OrderController extends Controller
                 $mrpTotal,
                 $subtotal,
                 $discountTotal,
-                $deliveryFee,
-                $totalAmount,
+                $coupon,
+                $couponDiscount,
+                $taxAndShipping,
                 $validated['payment']
             ));
+
+            if ($coupon) {
+                $coupons->redeem($coupon, $order, $couponDiscount);
+            }
 
             $order->transitionTo(
                 Order::STATUS_CONFIRMED,
@@ -203,6 +319,7 @@ class OrderController extends Controller
             'order_number' => $order->order_number,
             'total_amount' => $order->total_amount,
             'status' => $order->status,
+            'invoice_url' => URL::temporarySignedRoute('orders.invoice.signed', now()->addDays(7), ['order' => $order->id]),
         ], 201);
     }
 
@@ -216,8 +333,9 @@ class OrderController extends Controller
         int $mrpTotal,
         int $subtotal,
         int $discountTotal,
-        int $deliveryFee,
-        int $totalAmount,
+        ?Coupon $coupon,
+        int $couponDiscount,
+        array $taxAndShipping,
         string $paymentMethod
     ): array {
         $phone = trim($validated['phone']);
@@ -231,6 +349,7 @@ class OrderController extends Controller
             'landmark' => trim($validated['landmark']),
             'city' => trim($validated['city']),
             'state' => trim($validated['state']),
+            'seller_state' => $taxAndShipping['seller_state'],
             'pincode' => trim($validated['pincode']),
             'payment_method' => $paymentMethod,
             'payment_status' => Order::PAYMENT_STATUS_UNPAID,
@@ -238,8 +357,18 @@ class OrderController extends Controller
             'mrp_total' => $mrpTotal,
             'subtotal' => $subtotal,
             'discount_total' => $discountTotal,
-            'delivery_fee' => $deliveryFee,
-            'total_amount' => $totalAmount,
+            'coupon_id' => $coupon?->id,
+            'coupon_code' => $coupon?->code,
+            'coupon_discount' => $couponDiscount,
+            'gst_type' => $taxAndShipping['gst_type'],
+            'gst_rate' => $taxAndShipping['gst_rate'],
+            'taxable_amount' => $taxAndShipping['taxable_amount'],
+            'cgst_amount' => $taxAndShipping['cgst_amount'],
+            'sgst_amount' => $taxAndShipping['sgst_amount'],
+            'igst_amount' => $taxAndShipping['igst_amount'],
+            'gst_total' => $taxAndShipping['gst_total'],
+            'delivery_fee' => $taxAndShipping['delivery_fee'],
+            'total_amount' => $taxAndShipping['total_amount'],
             'status' => Order::STATUS_PENDING,
         ];
 
@@ -251,7 +380,7 @@ class OrderController extends Controller
     }
 
     /**
-     * @return array{0: int, 1: string}
+     * @return array{0: int, 1: string, 2: int}
      */
     private function resolvePriceAndUnit(Product $product, string $requestedUnit): array
     {
@@ -259,29 +388,52 @@ class OrderController extends Controller
 
         if ($requestedUnit !== '' && $variants !== []) {
             foreach ($variants as $variant) {
+                if (! is_array($variant)) {
+                    continue;
+                }
                 if (($variant['is_active'] ?? true) && strcasecmp(trim((string) ($variant['size'] ?? '')), $requestedUnit) === 0) {
-                    $variantPrice = $this->parsePrice($variant['price'] ?? null);
-                    if ($variantPrice > 0) {
-                        return [$variantPrice, (string) $variant['size']];
+                    if ($variant['price_on_request'] ?? false) {
+                        throw ValidationException::withMessages([
+                            'items' => ["{$product->name} ({$variant['size']}) is priced on request and cannot be ordered online."],
+                        ]);
                     }
+                    $variantPrice = Product::parseNumericPrice($variant['price'] ?? null);
+                    if ($variantPrice <= 0) {
+                        throw ValidationException::withMessages([
+                            'items' => ["{$product->name} ({$variant['size']}) has an unavailable price."],
+                        ]);
+                    }
+                    $variantOld = Product::parseNumericPrice($variant['old_price'] ?? $product->old_price);
+
+                    return [$variantPrice, (string) $variant['size'], $variantOld];
                 }
             }
         }
 
-        $basePrice = $this->parsePrice($product->price);
-        $unit = $product->pack_size ?: ($variants[0]['size'] ?? 'Standard');
+        $basePrice = Product::parseNumericPrice($product->price);
+        if ($basePrice <= 0 && $variants !== []) {
+            foreach ($variants as $variant) {
+                if (! is_array($variant) || ! ($variant['is_active'] ?? true) || ($variant['price_on_request'] ?? false)) {
+                    continue;
+                }
+                $variantPrice = Product::parseNumericPrice($variant['price'] ?? null);
+                if ($variantPrice > 0) {
+                    $variantOld = Product::parseNumericPrice($variant['old_price'] ?? $product->old_price);
 
-        return [$basePrice, (string) $unit];
-    }
-
-    private function parsePrice(?string $value): int
-    {
-        if (! is_string($value) || trim($value) === '') {
-            return 0;
+                    return [$variantPrice, (string) ($variant['size'] ?? 'Standard'), $variantOld];
+                }
+            }
         }
 
-        $cleaned = preg_replace('/[^0-9.]/', '', $value);
+        if ($basePrice <= 0) {
+            throw ValidationException::withMessages([
+                'items' => ["{$product->name} does not have a valid online selling price."],
+            ]);
+        }
 
-        return $cleaned !== '' ? (int) round((float) $cleaned) : 0;
+        $unit = $product->pack_size ?: ($variants[0]['size'] ?? 'Standard');
+        $baseOld = Product::parseNumericPrice($product->old_price);
+
+        return [$basePrice, (string) $unit, $baseOld];
     }
 }

@@ -32,7 +32,7 @@ class Product extends Model
 
     protected $fillable = [
         'subcategory_id', 'name', 'slug', 'sku', 'brand', 'description', 'search_keywords',
-        'image', 'images', 'price', 'old_price', 'price_on_request', 'pack_size', 'variants',
+        'image', 'images', 'price', 'old_price', 'price_on_request', 'gst_rate', 'pack_size', 'variants',
         'badge', 'badge_bg', 'sort_order', 'is_active', 'is_featured', 'home_sections',
     ];
 
@@ -40,6 +40,7 @@ class Product extends Model
         'is_active' => 'boolean',
         'is_featured' => 'boolean',
         'price_on_request' => 'boolean',
+        'gst_rate' => 'float',
         'images' => 'array',
         'variants' => 'array',
         'home_sections' => 'array',
@@ -130,11 +131,16 @@ class Product extends Model
             }
 
             $own = $this->resolveImages($variant['images'] ?? null);
+            $variantOldPrice = filled($variant['old_price'] ?? null) ? $variant['old_price'] : $this->old_price;
+            $numericPrice = self::parseNumericPrice($variant['price'] ?? null);
+            $numericMrp = self::parseNumericPrice($variantOldPrice);
 
             $cards[] = [
                 'sku' => $variant['sku'] ?? null,
                 'size' => $variant['size'],
                 'price' => self::formatCurrency($variant['price'] ?? null),
+                'oldPrice' => self::formatCurrency($variantOldPrice),
+                'mrp' => $numericMrp > $numericPrice ? $numericMrp : $numericPrice,
                 'priceOnRequest' => (bool) ($variant['price_on_request'] ?? false),
                 'images' => $own !== [] ? $own : $productImages,
             ];
@@ -180,6 +186,9 @@ class Product extends Model
         // the home page rail, the price filter, the sorts — working unchanged.
         $default = $variants[0] ?? null;
 
+        $defaultPrice = $default ? self::parseNumericPrice($default['price']) : self::parseNumericPrice($this->price);
+        $defaultMrp = $default ? (int) ($default['mrp'] ?? $defaultPrice) : self::parseNumericPrice($this->old_price);
+
         return [
             'id' => $this->id,
             'name' => $this->name,
@@ -198,6 +207,9 @@ class Product extends Model
             // tells the card to print "Price on Request" instead, and keeps the
             // product out of price-range filtering and price sorting.
             'price' => $default ? $default['price'] : self::formatCurrency($this->price),
+            'oldPrice' => $default ? $default['oldPrice'] : self::formatCurrency($this->old_price),
+            'mrp' => $defaultMrp > $defaultPrice ? $defaultMrp : $defaultPrice,
+            'gstRate' => $this->gst_rate !== null ? (float) $this->gst_rate : null,
             'priceOnRequest' => $default ? $default['priceOnRequest'] : (bool) $this->price_on_request,
             'packSize' => $default ? $default['size'] : $this->pack_size,
             'badge' => $this->badge,
@@ -205,6 +217,22 @@ class Product extends Model
             // Which inquiry type the "Ask Now" form should preselect.
             'segment' => $this->subcategory?->category?->type === Category::TYPE_B2B ? 'b2b' : 'retail',
         ];
+    }
+
+    public static function parseNumericPrice(mixed $value): int
+    {
+        if (! is_string($value) && ! is_numeric($value)) {
+            return 0;
+        }
+
+        $trimmed = trim((string) $value);
+        if ($trimmed === '') {
+            return 0;
+        }
+
+        $cleaned = preg_replace('/[^0-9.]/', '', $trimmed);
+
+        return $cleaned !== '' ? (int) round((float) $cleaned) : 0;
     }
 
     /**

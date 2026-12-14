@@ -113,51 +113,6 @@ class AccountController extends Controller
         ]);
     }
 
-    public function cancelOrder(Request $request, Order $order, DelhiveryService $delhivery): JsonResponse
-    {
-        if ((int) $order->user_id !== (int) $request->user()->id) {
-            abort(403, 'You are not allowed to cancel this order.');
-        }
-
-        if (! in_array($order->status, [Order::STATUS_PENDING, Order::STATUS_CONFIRMED, Order::STATUS_PACKED], true)) {
-            $message = in_array($order->status, [Order::STATUS_SHIPPED, Order::STATUS_DELIVERY_FAILED], true)
-                ? 'Order ab dispatch ho chuka hai, cancel nahi ho sakta.'
-                : 'This order can no longer be cancelled.';
-
-            return response()->json([
-                'ok' => false,
-                'message' => $message,
-            ], 422);
-        }
-
-        if (filled($order->awb_number)) {
-            $cancel = $delhivery->cancelShipment($order);
-            if (! ($cancel['ok'] ?? false)) {
-                return response()->json([
-                    'ok' => false,
-                    'message' => 'Order ab dispatch ho chuka hai, cancel nahi ho sakta.',
-                ], 422);
-            }
-        }
-
-        $order->transitionTo(
-            Order::STATUS_CANCELLED,
-            OrderStatusLog::SOURCE_CUSTOMER_CANCEL,
-            'Cancelled by customer',
-            array_filter(['awb' => $order->awb_number]),
-            [],
-            $request->user()->id
-        );
-
-        $order->refresh();
-
-        return response()->json([
-            'ok' => true,
-            'message' => 'Order cancelled successfully.',
-            'order' => $this->serializeOrder($order),
-        ]);
-    }
-
     public function syncOrder(Request $request, Order $order, DelhiveryService $delhivery): JsonResponse
     {
         if ((int) $order->user_id !== (int) $request->user()->id) {
@@ -245,8 +200,18 @@ class AccountController extends Controller
             'mrp_total' => (int) $order->mrp_total,
             'subtotal' => (int) $order->subtotal,
             'discount_total' => (int) $order->discount_total,
+            'coupon_code' => $order->coupon_code,
+            'coupon_discount' => (int) $order->coupon_discount,
+            'gst_type' => $order->gst_type,
+            'gst_rate' => (float) $order->gst_rate,
+            'taxable_amount' => (float) $order->taxable_amount,
+            'cgst_amount' => (float) $order->cgst_amount,
+            'sgst_amount' => (float) $order->sgst_amount,
+            'igst_amount' => (float) $order->igst_amount,
+            'gst_total' => (float) $order->gst_total,
             'delivery_fee' => (int) $order->delivery_fee,
             'total_amount' => (int) $order->total_amount,
+            'invoice_url' => route('account.orders.invoice', ['order' => $order->id]),
             'status' => $order->status,
             'status_label' => $order->status_label,
             'status_reason' => $order->status_reason,
@@ -264,11 +229,6 @@ class AccountController extends Controller
             'delivered_at' => $order->delivered_at?->format('d M Y, h:i A'),
             'cancelled_at' => $order->cancelled_at?->format('d M Y, h:i A'),
             'is_archived' => $order->trashed(),
-            'can_cancel' => in_array($order->status, [
-                Order::STATUS_PENDING,
-                Order::STATUS_CONFIRMED,
-                Order::STATUS_PACKED,
-            ], true) && ! $order->trashed(),
             'can_refresh' => ! $order->trashed()
                 && $hasAwb
                 && in_array($order->status, [

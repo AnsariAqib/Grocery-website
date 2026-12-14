@@ -322,27 +322,25 @@
                       {{ order.payment_status_label }}
                     </span>
                   </div>
+                  <div class="fl-order-breakdown">
+                    <span>Subtotal: ₹{{ formatPrice(order.subtotal) }}</span>
+                    <span v-if="order.coupon_discount > 0">· Coupon ({{ order.coupon_code }}): −₹{{ formatPrice(order.coupon_discount) }}</span>
+                    <span v-if="order.gst_type === 'intra' && order.gst_total > 0">· CGST ₹{{ Number(order.cgst_amount).toFixed(2) }} + SGST ₹{{ Number(order.sgst_amount).toFixed(2) }}</span>
+                    <span v-else-if="order.gst_type === 'inter' && order.gst_total > 0">· IGST ₹{{ Number(order.igst_amount).toFixed(2) }}</span>
+                    <span>· Delivery: {{ order.delivery_fee > 0 ? `₹${formatPrice(order.delivery_fee)}` : 'FREE' }}</span>
+                  </div>
                 </div>
 
                 <div class="fl-order-actions">
-                  <button
-                    type="button"
-                    class="fl-order-btn is-reorder"
-                    @click="reorder(order)"
+                  <a
+                    v-if="order.invoice_url"
+                    :href="order.invoice_url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="fl-order-btn is-invoice"
                   >
-                    <i class="fa-solid fa-rotate-right"></i> Reorder
-                  </button>
-
-                  <button
-                    v-if="order.can_cancel"
-                    type="button"
-                    class="fl-order-btn is-cancel"
-                    :disabled="cancellingId === order.id"
-                    @click="cancelOrder(order)"
-                  >
-                    <i :class="cancellingId === order.id ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-xmark'"></i>
-                    <span>{{ cancellingId === order.id ? 'Cancelling...' : 'Cancel Order' }}</span>
-                  </button>
+                    <i class="fa-solid fa-file-invoice"></i> Download Invoice
+                  </a>
                 </div>
               </div>
             </article>
@@ -443,7 +441,6 @@ import Navbar from '@/Components/Navbar.vue';
 import Footer from '@/Components/Footer.vue';
 import WhatsAppFloat from '@/Components/WhatsAppFloat.vue';
 import CatalogueModal from '@/Components/CatalogueModal.vue';
-import { useCart } from '@/composables/useCart';
 
 const props = defineProps({
   user: { type: Object, required: true },
@@ -451,12 +448,9 @@ const props = defineProps({
   stats: { type: Object, required: true },
 });
 
-const { addItem } = useCart();
-
 const isCatalogueOpen = ref(false);
 const activeTab = ref('orders');
 const loggingOut = ref(false);
-const cancellingId = ref(null);
 const syncingId = ref(null);
 const copiedAwbId = ref(null);
 const orderNotice = ref('');
@@ -640,49 +634,6 @@ async function refreshOrderStatus(order) {
   }
 }
 
-async function cancelOrder(order) {
-  if (!order.can_cancel || cancellingId.value) return;
-  if (!window.confirm(`Cancel Order #${order.order_number}? If a courier shipment has been booked, we will cancel it automatically.`)) {
-    return;
-  }
-
-  orderNotice.value = '';
-  orderError.value = '';
-  cancellingId.value = order.id;
-
-  try {
-    const { data } = await axios.post(`/account/orders/${order.id}/cancel`);
-    if (data.order) {
-      replaceOrderInList(data.order);
-    }
-    orderNotice.value = `Order #${order.order_number} has been cancelled.`;
-  } catch (err) {
-    orderError.value = firstError(err, 'Could not cancel this order.');
-  } finally {
-    cancellingId.value = null;
-  }
-}
-
-function reorder(order) {
-  if (!Array.isArray(order.items)) return;
-  order.items.forEach((item) => {
-    const pid = item.id || item.product_id;
-    const unitLabel = item.unit || item.weight || '';
-    addItem({
-      id: pid ? `${pid}-${unitLabel || 'pack'}` : `reorder-${item.name}`,
-      productId: pid ? Number(pid) : null,
-      name: item.name,
-      subtitle: unitLabel ? `VIZORA FOODS • ${unitLabel}` : 'VIZORA FOODS',
-      unitLabel,
-      price: Number(item.price) || 99,
-      oldPrice: Number(item.mrp) || Number(item.price) || 99,
-      qty: Number(item.qty) || 1,
-      image: item.image || '/assets/fruits and veggies.webp',
-    });
-  });
-  router.visit('/cart');
-}
-
 async function saveProfile() {
   profileSuccess.value = '';
   profileError.value = '';
@@ -731,6 +682,9 @@ async function handleLogout() {
 <style scoped>
 .fl-account-page {
   min-height: 100vh;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
   background: var(--bg-cream, #FAF5EE);
   display: flex;
   flex-direction: column;
@@ -738,7 +692,17 @@ async function handleLogout() {
 
 .fl-acc-main {
   flex: 1;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
   padding: 28px 0 64px;
+}
+
+.fl-orders-wrap {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
 }
 
 .fl-acc-hero {
@@ -751,6 +715,7 @@ async function handleLogout() {
   justify-content: space-between;
   gap: 20px;
   flex-wrap: wrap;
+  max-width: 100%;
   box-shadow: 0 8px 28px rgba(43, 24, 16, 0.05);
 }
 
@@ -758,6 +723,13 @@ async function handleLogout() {
   display: flex;
   align-items: center;
   gap: 18px;
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 280px;
+}
+
+.fl-acc-hero-left > div {
+  min-width: 0;
 }
 
 .fl-acc-avatar {
@@ -812,6 +784,9 @@ async function handleLogout() {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .fl-acc-hero-actions {
@@ -874,6 +849,12 @@ async function handleLogout() {
   display: flex;
   align-items: center;
   gap: 14px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.fl-stat-card > div {
+  min-width: 0;
 }
 
 .fl-stat-icon {
@@ -906,10 +887,12 @@ async function handleLogout() {
 
 .fl-acc-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   margin: 24px 0 18px;
   border-bottom: 1px solid #E6D9CA;
   padding-bottom: 12px;
+  max-width: 100%;
 }
 
 .fl-acc-tab {
@@ -989,6 +972,9 @@ async function handleLogout() {
   border: 1px solid #EAE0D5;
   border-radius: 18px;
   padding: 20px 22px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   box-shadow: 0 4px 16px rgba(43, 24, 16, 0.03);
 }
 
@@ -1255,6 +1241,9 @@ async function handleLogout() {
   font-size: 12px;
   font-weight: 700;
   color: #0F172A;
+  max-width: 100%;
+  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 
 .fl-copy-awb-btn {
@@ -1466,13 +1455,24 @@ async function handleLogout() {
   gap: 6px;
   font-size: 12.5px;
   color: #6E5A49;
-  max-width: 680px;
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 280px;
+  overflow-wrap: anywhere;
 }
 
 .fl-order-meta > div {
   display: flex;
   align-items: flex-start;
   gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.fl-order-meta > div > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .fl-order-meta i {
@@ -1502,6 +1502,7 @@ async function handleLogout() {
 .fl-order-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -1514,24 +1515,35 @@ async function handleLogout() {
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
+  text-decoration: none;
 }
 
-.fl-order-btn.is-reorder {
+.fl-order-btn.is-invoice {
   background: #FAF5EE;
   border: 1px solid #E0D3C3;
   color: #2B1810;
 }
 
-.fl-order-btn.is-cancel {
-  background: #FFF1F0;
-  border: 1px solid #FECDCA;
-  color: #B42318;
+.fl-order-btn.is-invoice:hover {
+  background: #F5A60A;
+  border-color: #F5A60A;
+  color: #1A0E07;
+}
+
+.fl-order-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  color: #7C6A5B;
 }
 
 .fl-profile-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
+  width: 100%;
+  max-width: 100%;
 }
 
 .fl-acc-card {
@@ -1539,6 +1551,9 @@ async function handleLogout() {
   border: 1px solid #EAE0D5;
   border-radius: 18px;
   padding: 24px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .fl-acc-card-title {
@@ -1562,6 +1577,13 @@ async function handleLogout() {
   flex-direction: column;
   gap: 14px;
   margin-bottom: 18px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.fl-acc-field {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .fl-acc-field span {
@@ -1592,11 +1614,21 @@ async function handleLogout() {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .fl-profile-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 640px) {
+  .fl-acc-tabs {
+    gap: 8px;
+  }
+  .fl-acc-tab {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  .fl-acc-card {
+    padding: 18px;
+  }
   .fl-stepper {
     grid-template-columns: 1fr;
     gap: 10px;

@@ -1,6 +1,6 @@
 <template>
   <div
-    v-if="announcement.enabled"
+    v-if="announcement.enabled && announcement.items.length"
     class="fl-top-bar"
     :style="{ backgroundColor: announcement.bgColor }"
   >
@@ -22,9 +22,7 @@ const { site } = useSite();
 
 const announcement = computed(() => {
   const cfg = site.value?.announcement || {};
-  const items = Array.isArray(cfg.items) && cfg.items.length
-    ? cfg.items
-    : ['Fresh from Local Farmers', 'Naturally Grown', 'Farm to Home'];
+  const items = Array.isArray(cfg.items) ? cfg.items : [];
 
   return {
     enabled: cfg.enabled !== false,
@@ -42,6 +40,8 @@ const announcement = computed(() => {
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
+  max-width: 100%;
   font-family: 'Plus Jakarta Sans', var(--font-main), sans-serif;
   font-size: 12.5px;
   font-weight: 500;
@@ -53,6 +53,9 @@ const announcement = computed(() => {
   justify-content: center;
   gap: 12px;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .fl-top-leaf {

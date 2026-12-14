@@ -28,7 +28,8 @@ class FaqsTable
                     ->wrap(),
 
                 ToggleColumn::make('is_active')
-                    ->label('Live'),
+                    ->label('Live')
+                    ->width('1%'),
             ])
             ->defaultSort('sort_order')
             ->reorderable('sort_order')
@@ -41,8 +42,8 @@ class FaqsTable
             ->emptyStateHeading('No FAQs yet')
             ->emptyStateDescription('Add your first FAQ and the FAQ section appears on the Home Page.')
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()->iconButton()->tooltip('Edit FAQ'),
+                DeleteAction::make()->iconButton()->tooltip('Delete FAQ'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

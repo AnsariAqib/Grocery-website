@@ -23,7 +23,7 @@ class FaqResource extends Resource
 
     protected static ?string $navigationLabel = 'Edit FAQ';
 
-    protected static ?int $navigationSort = 7;
+    protected static ?int $navigationSort = 6;
 
     protected static ?string $modelLabel = 'FAQ';
 

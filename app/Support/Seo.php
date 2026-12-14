@@ -106,7 +106,7 @@ class Seo
                 trim((string) ($meta['image'] ?? '')) ?: $configuredOg
             ),
             'robots' => self::robots($request, $component),
-            'siteName' => self::SITE_NAME,
+            'siteName' => self::setting('brand_name', '') ?: self::setting('business_legal_name', self::SITE_NAME),
             'verification' => self::setting('seo_google_verification', ''),
             'jsonLd' => self::jsonLd($page, $request),
         ];
@@ -342,14 +342,18 @@ class Seo
             $settings['social_linkedin'] ?? '',
         ], fn ($url) => filled($url) && $url !== '#'));
 
+        $brandName = trim((string) ($settings['brand_name'] ?? '')) ?: trim((string) ($settings['business_legal_name'] ?? '')) ?: self::SITE_NAME;
+        $logoPath = trim((string) ($settings['brand_logo'] ?? ''));
+        $logoUrl = $logoPath !== '' ? asset('uploads/'.ltrim($logoPath, '/')) : asset(self::DEFAULT_IMAGE);
+
         $data = [
             '@context' => 'https://schema.org',
             '@type' => 'Organization',
             '@id' => url('/').'#organization',
-            'name' => $settings['business_legal_name'] ?? self::SITE_NAME,
-            'alternateName' => self::SITE_NAME,
+            'name' => $settings['business_legal_name'] ?? $brandName,
+            'alternateName' => $brandName,
             'url' => url('/'),
-            'logo' => asset(self::DEFAULT_IMAGE),
+            'logo' => $logoUrl,
             'image' => asset(self::DEFAULT_IMAGE),
             'description' => self::setting('seo_default_description', self::DEFAULT_DESCRIPTION),
             'foundingDate' => $settings['business_established'] ?? null,
@@ -358,9 +362,8 @@ class Seo
             'areaServed' => $settings['business_service_area'] ?? null,
             'address' => [
                 '@type' => 'PostalAddress',
-                'streetAddress' => $settings['address_full'] ?? null,
-                'addressLocality' => 'Surat',
-                'addressRegion' => 'Gujarat',
+                'streetAddress' => $settings['address_full'] ?? ($settings['address_short'] ?? null),
+                'addressLocality' => $settings['address_footer'] ?? ($settings['address_short'] ?? null),
                 'addressCountry' => 'IN',
             ],
         ];

@@ -17,7 +17,7 @@ class ImageCompressorPage extends Page
 
     protected static ?string $navigationLabel = 'Image Compressor';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 7;
 
     protected static ?string $title = 'Image Compressor';
 

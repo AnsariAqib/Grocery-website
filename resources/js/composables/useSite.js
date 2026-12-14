@@ -2,16 +2,22 @@ import { computed } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 
 /**
- * Site-wide content shared by HandleInertiaRequests: contact details, socials
- * and the WhatsApp config. Every page gets these, so chrome components read
- * them here instead of taking props through each page.
- *
- * The fallbacks keep components rendering if a setting is ever deleted.
+ * Site-wide content shared by HandleInertiaRequests: brand identity, contact
+ * details, socials, and WhatsApp config.
  */
 export function useSite() {
   const page = usePage();
 
   const site = computed(() => ({
+    brandName: '',
+    brandTagline: '',
+    logoUrl: '',
+    showLogoImage: false,
+    businessLegalName: '',
+    businessGst: '',
+    businessEstablished: '',
+    businessServiceArea: '',
+    businessWorkingDays: '',
     phonePrimary: '',
     phoneSecondary: '',
     phoneDisplay: '',
@@ -23,7 +29,6 @@ export function useSite() {
     storeHours: '',
     footerTagline: '',
     ...(page.props.site || {}),
-    // Null, not '#': a social icon with nowhere to go is not rendered at all.
     social: {
       facebook: null,
       instagram: null,

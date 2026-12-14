@@ -6,15 +6,18 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CatalogueController;
 use App\Http\Controllers\CategoriesController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\CouponController;
 use App\Http\Controllers\DelhiveryWebhookController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InquiryController;
+use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductsController;
 use App\Http\Controllers\PromotionsController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\StoresController;
+use App\Http\Controllers\TrackOrderController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -35,10 +38,20 @@ Route::get('/products', [ProductsController::class, 'index'])->name('products');
 Route::get('/products/{slug}', [ProductController::class, 'show'])->name('product');
 Route::get('/b2b-categories', [CategoriesController::class, 'b2bIndex'])->name('b2b-categories');
 Route::get('/contact', [ContactController::class, 'index'])->name('contact');
+Route::get('/track-order', [TrackOrderController::class, 'index'])->name('track-order');
+Route::post('/track-order/lookup', [TrackOrderController::class, 'lookup'])
+    ->middleware('throttle:20,1')
+    ->name('track-order.lookup');
 Route::get('/cart', fn () => \Inertia\Inertia::render('Cart'))->name('cart');
 Route::get('/checkout', fn (\App\Services\RazorpayService $razorpay) => \Inertia\Inertia::render('Checkout', [
     'razorpayEnabled' => $razorpay->isEnabled(),
 ]))->name('checkout');
+Route::get('/checkout/pincode-check', [\App\Http\Controllers\OrderController::class, 'checkPincode'])
+    ->middleware('throttle:30,1')
+    ->name('checkout.pincode-check');
+Route::post('/checkout/coupon/apply', [CouponController::class, 'apply'])
+    ->middleware('throttle:20,1')
+    ->name('checkout.coupon.apply');
 Route::post('/checkout/order', [\App\Http\Controllers\OrderController::class, 'store'])
     ->middleware(['auth', 'throttle:10,1'])
     ->name('checkout.store');
@@ -48,6 +61,9 @@ Route::post('/checkout/payment/verify', [\App\Http\Controllers\PaymentController
 Route::post('/checkout/payment/failed', [\App\Http\Controllers\PaymentController::class, 'recordFailure'])
     ->middleware(['auth', 'throttle:10,1'])
     ->name('checkout.payment.failed');
+Route::get('/orders/{order}/invoice', [InvoiceController::class, 'downloadSigned'])
+    ->middleware('signed')
+    ->name('orders.invoice.signed');
 Route::post('/webhooks/delhivery/{token}', [DelhiveryWebhookController::class, 'handle'])
     ->middleware('throttle:120,1')
     ->name('webhooks.delhivery');
@@ -82,9 +98,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/account', [AccountController::class, 'index'])->name('account');
     Route::patch('/account/profile', [AccountController::class, 'updateProfile'])->name('account.profile');
     Route::patch('/account/password', [AccountController::class, 'updatePassword'])->name('account.password');
-    Route::post('/account/orders/{order}/cancel', [AccountController::class, 'cancelOrder'])
-        ->middleware('throttle:20,1')
-        ->name('account.orders.cancel');
+    Route::get('/account/orders/{order}/invoice', [InvoiceController::class, 'downloadForAccount'])
+        ->middleware('throttle:30,1')
+        ->name('account.orders.invoice');
     Route::post('/account/orders/{order}/sync', [AccountController::class, 'syncOrder'])
         ->middleware('throttle:20,1')
         ->name('account.orders.sync');

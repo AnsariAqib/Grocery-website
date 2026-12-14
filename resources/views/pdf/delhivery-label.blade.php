@@ -6,7 +6,8 @@
     <style>
         body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #1F2937; margin: 18px; }
         .box { border: 2px solid #111827; padding: 14px; }
-        .header { display: flex; justify-content: space-between; border-bottom: 1px solid #D1D5DB; padding-bottom: 10px; margin-bottom: 10px; }
+        .header-table { width: 100%; border-collapse: collapse; border-bottom: 1px solid #D1D5DB; margin-bottom: 10px; }
+        .header-table td { vertical-align: top; padding-bottom: 10px; }
         .brand { font-size: 16px; font-weight: bold; color: #111827; }
         .awb { font-family: monospace; font-size: 15px; font-weight: bold; margin-top: 4px; }
         .badge { display: inline-block; padding: 3px 8px; border: 1px solid #111827; font-weight: bold; font-size: 11px; }
@@ -19,24 +20,29 @@
     </style>
 </head>
 <body>
+    @php
+        $brand = $setting?->seller_name ?: (\App\Models\Setting::val('brand_name') ?: \App\Models\Setting::val('business_legal_name') ?: 'Store');
+    @endphp
     <div class="box">
-        <div class="header">
-            <div>
-                <div class="brand">VIZORA FOODS — DELHIVERY</div>
-                <div class="awb">AWB: {{ $order->awb_number }}</div>
-                @if(!empty($label['sort_code']))
-                    <div class="muted">Sort Code: <strong>{{ $label['sort_code'] }}</strong></div>
-                @endif
-                @if(!empty($label['barcode']) && str_starts_with((string) $label['barcode'], 'data:image'))
-                    <img src="{{ $label['barcode'] }}" class="barcode-img" alt="AWB Barcode">
-                @endif
-            </div>
-            <div style="text-align: right;">
-                <span class="badge">{{ $order->payment_method === 'cod' ? 'COD: Rs. ' . $order->total_amount : 'PREPAID' }}</span>
-                <div class="muted" style="margin-top: 6px;">Order: <strong>{{ $order->order_number }}</strong></div>
-                <div class="muted">Date: {{ $order->created_at?->format('d M Y') }}</div>
-            </div>
-        </div>
+        <table class="header-table">
+            <tr>
+                <td style="width: 65%;">
+                    <div class="brand">{{ strtoupper($brand) }} — DELHIVERY</div>
+                    <div class="awb">AWB: {{ $order->awb_number }}</div>
+                    @if(!empty($label['sort_code']))
+                        <div class="muted">Sort Code: <strong>{{ $label['sort_code'] }}</strong></div>
+                    @endif
+                    @if(!empty($label['barcode']) && str_starts_with((string) $label['barcode'], 'data:image'))
+                        <img src="{{ $label['barcode'] }}" class="barcode-img" alt="AWB Barcode">
+                    @endif
+                </td>
+                <td style="width: 35%; text-align: right;">
+                    <span class="badge">{{ $order->payment_method === 'cod' ? 'COD: Rs. ' . $order->total_amount : 'PREPAID' }}</span>
+                    <div class="muted" style="margin-top: 6px;">Order: <strong>{{ $order->order_number }}</strong></div>
+                    <div class="muted">Date: {{ $order->created_at?->format('d M Y') }}</div>
+                </td>
+            </tr>
+        </table>
 
         <table style="width: 100%; border-collapse: collapse; margin-bottom: 10px;">
             <tr>
@@ -49,7 +55,7 @@
                 </td>
                 <td style="width: 45%; vertical-align: top; border-left: 1px solid #E5E7EB; padding-left: 12px;">
                     <div class="section-title">Shipped From</div>
-                    <div><strong>{{ $setting?->seller_name ?? 'VIZORA FOODS' }}</strong></div>
+                    <div><strong>{{ $brand }}</strong></div>
                     @if($setting?->pickup_location_name)
                         <div class="muted">Warehouse: {{ $setting->pickup_location_name }}</div>
                     @endif
@@ -93,4 +99,3 @@
     </div>
 </body>
 </html>
-

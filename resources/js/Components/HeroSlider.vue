@@ -1,5 +1,5 @@
 <template>
-  <section class="hero-section">
+  <section v-if="displaySlides.length" class="hero-section">
     <div class="container">
       <div
         class="hero-slider-wrapper"
@@ -8,10 +8,10 @@
       >
         <div class="hero-banner-card hero-banner-card--image">
           <img
-            v-for="(slide, idx) in heroSlides"
-            :key="slide.image"
+            v-for="(slide, idx) in displaySlides"
+            :key="slide.image || idx"
             :src="slide.image"
-            :alt="slide.alt"
+            :alt="stripHtml(slide.title) || 'Hero Banner'"
             width="1440"
             height="540"
             :loading="idx === 0 ? 'eager' : 'lazy'"
@@ -20,37 +20,30 @@
             class="hero-bg-img"
             :class="{
               'is-active': activeIndex === idx,
-              'hero-bg-img--top': slide.alignTop,
             }"
           >
 
           <div class="hero-content hero-masala-content">
-            <span class="hero-masala-eyebrow">
-              <span class="hero-eyebrow-part">{{ eyebrowParts[0] }}</span>
-              <span v-if="eyebrowParts[1]" class="hero-eyebrow-sep"> &bull; </span>
-              <span v-if="eyebrowParts[1]" class="hero-eyebrow-part">{{ eyebrowParts[1] }}</span>
-            </span>
-            <h1 class="hero-masala-title">
-              <span class="hero-title-desktop">
-                {{ currentSlide.titleLine1 }}<br>
-                {{ currentSlide.titleLine2 }} <span class="hero-masala-accent">{{ currentSlide.titleAccent }}</span>
-              </span>
-              <span class="hero-title-mobile">
-                <span
-                  v-for="(word, wIdx) in currentSlide.mobileWords"
-                  :key="wIdx"
-                  class="hero-word-row"
-                  :class="{ 'hero-masala-accent': wIdx === currentSlide.mobileWords.length - 1 }"
-                >{{ word }}</span>
-              </span>
-            </h1>
-            <p class="hero-masala-subtext">
-              {{ currentSlide.subtextLine1 }}<br>
-              {{ currentSlide.subtextLine2 }}
+            <h1 v-if="currentSlide?.title" class="hero-masala-title" v-html="currentSlide.title"></h1>
+            <p v-if="currentSlide?.subtext" class="hero-masala-subtext">
+              {{ currentSlide.subtext }}
             </p>
-            <div class="hero-cta-group">
-              <Link href="/products" class="hero-btn-primary hero-masala-btn">
-                {{ currentSlide.cta }} <i class="fa-solid fa-arrow-right"></i>
+            <div v-if="currentSlide?.btnPrimaryText || currentSlide?.btnNavyText" class="hero-cta-group">
+              <Link
+                v-if="currentSlide.btnPrimaryText"
+                :href="currentSlide.btnPrimaryLink || '/products'"
+                class="hero-btn-primary hero-masala-btn"
+              >
+                {{ currentSlide.btnPrimaryText }}
+                <i v-if="currentSlide.btnPrimaryHasArrow !== false" class="fa-solid fa-arrow-right"></i>
+              </Link>
+              <Link
+                v-if="currentSlide.btnNavyText"
+                :href="currentSlide.btnNavyLink || '/categories'"
+                class="hero-btn-navy"
+              >
+                {{ currentSlide.btnNavyText }}
+                <i v-if="currentSlide.btnNavyHasArrow" class="fa-solid fa-arrow-right"></i>
               </Link>
             </div>
           </div>
@@ -58,6 +51,7 @@
 
         <!-- Prev / Next Arrows -->
         <button
+          v-if="displaySlides.length > 1"
           type="button"
           class="hero-edge-btn prev"
           aria-label="Previous slide"
@@ -66,6 +60,7 @@
           <i class="fa-solid fa-chevron-left"></i>
         </button>
         <button
+          v-if="displaySlides.length > 1"
           type="button"
           class="hero-edge-btn next"
           aria-label="Next slide"
@@ -75,10 +70,10 @@
         </button>
 
         <!-- Bottom Pagination Dashes -->
-        <div class="hero-pagination-bar">
+        <div v-if="displaySlides.length > 1" class="hero-pagination-bar">
           <div class="hero-dashes-track">
             <button
-              v-for="(_, idx) in heroSlides"
+              v-for="(_, idx) in displaySlides"
               :key="idx"
               type="button"
               class="hero-dash-pill"
@@ -97,68 +92,35 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { Link } from '@inertiajs/vue3';
 
-defineProps({
+const props = defineProps({
   slides: {
     type: Array,
-    default: () => []
-  }
+    default: () => [],
+  },
 });
 
-const heroSlides = [
-  {
-    image: '/assets/hero/vizora-mirch-e-azam.webp',
-    alt: 'VIZORA Mirch E Azam',
-    eyebrow: 'Pure Indian Spices • Crafted for Flavour',
-    titleLine1: 'Authentic Spices.',
-    titleLine2: 'Unforgettable',
-    titleAccent: 'Taste.',
-    mobileWords: ['Authentic', 'Spices.', 'Unforgettable', 'Taste.'],
-    subtextLine1: 'Slow-roasted, aromatic masalas & signature spice blends',
-    subtextLine2: 'crafted to elevate every meal.',
-    cta: 'Explore Masalas',
-  },
-  {
-    image: '/assets/hero/section 2.webp',
-    alt: 'VIZORA Chicken Masala',
-    eyebrow: 'Signature Chicken Masala • Bold Indian Flavour',
-    titleLine1: 'Rich Chicken Masala.',
-    titleLine2: 'Crafted for',
-    titleAccent: 'Perfection.',
-    mobileWords: ['Rich &', 'Bold Chicken', 'Crafted Masala.', 'Perfection.'],
-    subtextLine1: 'Aromatic roasted spices & slow-ground blends made',
-    subtextLine2: 'for juicy, smoky, restaurant-style chicken dishes.',
-    cta: 'Shop Chicken Masala',
-  },
-  {
-    image: '/assets/hero/section 3.webp?v=2',
-    alt: 'VIZORA Whole Spices & Dehydrated Powders',
-    eyebrow: '100% Pure & Natural • Farm to Kitchen',
-    titleLine1: 'Pure Whole Spices.',
-    titleLine2: 'Sealed in',
-    titleAccent: 'Freshness.',
-    mobileWords: ['Pure', 'Whole Spices.', 'Sealed in', 'Freshness.'],
-    subtextLine1: 'Sun-dried dehydrated powders & handpicked whole masalas',
-    subtextLine2: 'for authentic aroma in every Indian kitchen.',
-    cta: 'Explore All Spices',
-  },
-];
+const displaySlides = computed(() =>
+  (Array.isArray(props.slides) ? props.slides : []).filter((s) => s && (s.image || s.title)),
+);
 
 const activeIndex = ref(0);
-const currentSlide = computed(() => heroSlides[activeIndex.value]);
-const eyebrowParts = computed(() =>
-  String(currentSlide.value?.eyebrow || '')
-    .split('•')
-    .map((s) => s.trim())
-    .filter(Boolean)
-);
+const currentSlide = computed(() => displaySlides.value[activeIndex.value] || null);
 let autoplayTimer = null;
 
+function stripHtml(value) {
+  return String(value || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
 function nextSlide() {
-  activeIndex.value = (activeIndex.value + 1) % heroSlides.length;
+  const len = displaySlides.value.length;
+  if (!len) return;
+  activeIndex.value = (activeIndex.value + 1) % len;
 }
 
 function prevSlide() {
-  activeIndex.value = (activeIndex.value - 1 + heroSlides.length) % heroSlides.length;
+  const len = displaySlides.value.length;
+  if (!len) return;
+  activeIndex.value = (activeIndex.value - 1 + len) % len;
 }
 
 function goToSlide(index) {
@@ -167,7 +129,9 @@ function goToSlide(index) {
 
 function startAutoplay() {
   pauseAutoplay();
-  autoplayTimer = setInterval(nextSlide, 3000);
+  if (displaySlides.value.length > 1) {
+    autoplayTimer = setInterval(nextSlide, 4000);
+  }
 }
 
 function pauseAutoplay() {
@@ -188,6 +152,17 @@ onUnmounted(pauseAutoplay);
 
 .hero-banner-card--image {
   background: #190d06;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-banner-card--image::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(90deg, rgba(18, 9, 4, 0.82) 0%, rgba(18, 9, 4, 0.52) 52%, rgba(18, 9, 4, 0.14) 100%);
+  pointer-events: none;
 }
 
 .hero-bg-img {

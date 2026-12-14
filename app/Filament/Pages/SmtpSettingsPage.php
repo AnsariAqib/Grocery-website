@@ -27,7 +27,7 @@ class SmtpSettingsPage extends Page
 
     protected static ?string $navigationLabel = 'SMTP Configuration';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 3;
 
     protected static ?string $title = 'SMTP & Email Delivery Configuration';
 

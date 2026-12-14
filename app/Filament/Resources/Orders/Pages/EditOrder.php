@@ -6,6 +6,7 @@ use App\Filament\Resources\Orders\OrderResource;
 use App\Models\Order;
 use App\Models\ShippingSetting;
 use App\Services\DelhiveryService;
+use App\Services\InvoiceService;
 use App\Services\OrderNotificationService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Actions\Action;
@@ -88,6 +89,13 @@ class EditOrder extends EditRecord
                             ->send();
                     }
                 }),
+
+            Action::make('downloadInvoice')
+                ->label('Download Invoice')
+                ->icon('heroicon-o-document-text')
+                ->color('gray')
+                ->visible(fn (): bool => $this->record instanceof Order)
+                ->action(fn (InvoiceService $invoices): StreamedResponse => $invoices->downloadStream($this->record)),
 
             Action::make('downloadLabel')
                 ->label('Download Label')

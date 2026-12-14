@@ -2,10 +2,13 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Resources\Users\UserResource;
 use App\Models\Category;
 use App\Models\Inquiry;
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\Promotion;
+use App\Models\User;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
@@ -29,7 +32,30 @@ class StatsOverview extends BaseWidget
 
         $newInquiries = Inquiry::query()->where('created_at', '>=', now()->subDays(7))->count();
 
+        $customerUsers = User::query()
+            ->where('is_admin', false)
+            ->where('is_super_admin', false)
+            ->count();
+        $newCustomers = User::query()
+            ->where('is_admin', false)
+            ->where('is_super_admin', false)
+            ->where('created_at', '>=', now()->subDays(7))
+            ->count();
+
+        $totalOrders = Order::query()->count();
+
         return [
+            Stat::make('Registered Customers', $customerUsers)
+                ->description($newCustomers > 0 ? "{$newCustomers} joined this week (admins excluded)" : 'Admins excluded')
+                ->descriptionIcon('heroicon-m-users')
+                ->color('primary')
+                ->url(UserResource::getUrl('index')),
+
+            Stat::make('Total Orders', $totalOrders)
+                ->description('All storefront orders')
+                ->descriptionIcon('heroicon-m-shopping-cart')
+                ->color('success'),
+
             Stat::make('Live products', $liveProducts)
                 ->description($hiddenProducts > 0
                     ? $hiddenProducts.' hidden from the catalogue'

@@ -115,7 +115,7 @@ class Phase6AccountTrackingUiTest extends TestCase
                 // Newest first: VZ-P6-002 (RTO paid -> friendly refund message, no internal flag)
                 ->where('orders.0.order_number', 'VZ-P6-002')
                 ->where('orders.0.refund_message', 'Refund will be processed by our team.')
-                ->where('orders.0.can_cancel', false)
+                ->missing('orders.0.can_cancel')
                 ->missing('orders.0.needs_refund_review')
                 ->missing('orders.0.admin_notes')
                 // VZ-P6-001 (Shipped -> stepper timestamps + newest-first scans + no leaks)
@@ -124,7 +124,7 @@ class Phase6AccountTrackingUiTest extends TestCase
                 ->where('orders.1.awb_number', 'AWB-P6-100')
                 ->where('orders.1.tracking_url', 'https://www.delhivery.com/track-v2/package/AWB-P6-100')
                 ->where('orders.1.can_refresh', true)
-                ->where('orders.1.can_cancel', false)
+                ->missing('orders.1.can_cancel')
                 ->where('orders.1.tracking_scans.0.scan', 'Out for Delivery')
                 ->where('orders.1.tracking_scans.2.scan', 'Manifested')
                 ->has('orders.1.confirmed_at')
@@ -168,13 +168,9 @@ class Phase6AccountTrackingUiTest extends TestCase
             'last_tracked_at' => now()->subMinutes(15),
         ]);
 
-        // Another user gets 403 on sync and cancel
+        // Another user gets 403 on sync
         $this->actingAs($other)
             ->postJson("/account/orders/{$order->id}/sync")
-            ->assertStatus(403);
-
-        $this->actingAs($other)
-            ->postJson("/account/orders/{$order->id}/cancel")
             ->assertStatus(403);
 
         // Non-existent / archived order returns 404 on sync

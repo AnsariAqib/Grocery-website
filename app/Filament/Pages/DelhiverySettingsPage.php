@@ -31,7 +31,7 @@ class DelhiverySettingsPage extends Page
 
     protected static ?string $navigationLabel = 'Delhivery Shipping';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 6;
 
     protected static ?string $title = 'Delhivery Shipping Settings';
 
@@ -71,6 +71,8 @@ class DelhiverySettingsPage extends Page
             'seller_name' => (string) ($setting?->seller_name ?? 'VIZORA FOODS'),
             'seller_gst_tin' => (string) ($setting?->seller_gst_tin ?? ''),
             'default_weight_grams' => (int) ($setting?->default_weight_grams ?? 500),
+            'shipping_fee' => (int) ($setting?->shipping_fee ?? 20),
+            'free_shipping_threshold' => $setting?->free_shipping_threshold !== null ? (int) $setting->free_shipping_threshold : 499,
             'webhook_token' => $webhookToken,
         ]);
     }
@@ -122,6 +124,29 @@ class DelhiverySettingsPage extends Page
                             ->default(500)
                             ->required()
                             ->helperText('Used when item units do not specify weight.'),
+                    ])
+                    ->columns(2),
+
+                Section::make('Delivery Charges & Free Shipping')
+                    ->description('Default delivery charges (used as fallback). For separate Intra-State vs Inter-State delivery fees use System -> Delivery Charges; for GST rules use GST & Tax -> GST Settings.')
+                    ->columnSpanFull()
+                    ->schema([
+                        TextInput::make('shipping_fee')
+                            ->label('Standard Delivery Charge (₹)')
+                            ->numeric()
+                            ->minValue(0)
+                            ->maxValue(5000)
+                            ->default(20)
+                            ->required()
+                            ->helperText('Charged when the net order subtotal is below the free-delivery threshold.'),
+
+                        TextInput::make('free_shipping_threshold')
+                            ->label('Free Delivery Above (₹)')
+                            ->numeric()
+                            ->minValue(0)
+                            ->maxValue(100000)
+                            ->default(499)
+                            ->helperText('Orders at or above this net subtotal get FREE delivery. Leave blank or 0 to always charge the delivery fee.'),
                     ])
                     ->columns(2),
 
@@ -274,6 +299,10 @@ class DelhiverySettingsPage extends Page
             'seller_name' => trim((string) ($state['seller_name'] ?? '')) ?: null,
             'seller_gst_tin' => trim((string) ($state['seller_gst_tin'] ?? '')) ?: null,
             'default_weight_grams' => max(50, (int) ($state['default_weight_grams'] ?? 500)),
+            'shipping_fee' => max(0, (int) ($state['shipping_fee'] ?? 20)),
+            'free_shipping_threshold' => filled($state['free_shipping_threshold'] ?? null) && (int) $state['free_shipping_threshold'] > 0
+                ? (int) $state['free_shipping_threshold']
+                : null,
             'webhook_token' => $webhookToken,
             'updated_by' => auth('admin')->id(),
         ];

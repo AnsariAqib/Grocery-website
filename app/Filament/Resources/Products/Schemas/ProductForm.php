@@ -97,6 +97,15 @@ class ProductForm
                                     ->placeholder('₹179')
                                     ->helperText('Optional strike-through price; % OFF auto-calculates.'),
 
+                                TextInput::make('gst_rate')
+                                    ->label('GST Rate (%) — Optional')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->maxValue(28)
+                                    ->step('0.01')
+                                    ->placeholder('Default from Site Settings')
+                                    ->helperText('Leave blank to use default GST % from Site Settings.'),
+
                                 Textarea::make('description')
                                     ->label('Short description')
                                     ->maxLength(255)
@@ -158,6 +167,11 @@ class ProductForm
                                         TextInput::make('price')
                                             ->maxLength(255)
                                             ->placeholder('₹193'),
+
+                                        TextInput::make('old_price')
+                                            ->label('Old / MRP Price')
+                                            ->maxLength(255)
+                                            ->placeholder('₹229'),
 
                                         Toggle::make('is_active')
                                             ->label('Active')

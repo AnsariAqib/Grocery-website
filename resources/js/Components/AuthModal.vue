@@ -45,7 +45,7 @@
                 </div>
                 <div class="fl-account-row">
                   <span>Storefront</span>
-                  <strong>{{ siteName }}</strong>
+                  <strong>{{ site.brandName || site.businessLegalName || 'Store' }}</strong>
                 </div>
               </div>
 
@@ -360,7 +360,7 @@
 
               <div class="fl-auth-footer">
                 <template v-if="activeTab === 'login'">
-                  <span>New to {{ siteName }}?</span>
+                  <span>New to {{ site.brandName || site.businessLegalName || 'us' }}?</span>
                   <button type="button" @click="switchTab('register')">Create Account &rarr;</button>
                 </template>
                 <template v-else-if="activeTab === 'register'">
@@ -388,7 +388,7 @@ import { useAuthModal } from '@/composables/useAuthModal';
 import { useSite } from '@/composables/useSite';
 
 const page = usePage();
-const { siteName } = useSite();
+const { site } = useSite();
 const { isAuthModalOpen, initialTab, openAuthModal, closeAuthModal } = useAuthModal();
 
 const activeTab = ref('login');
@@ -650,6 +650,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown));
   width: 100%;
   max-width: 440px;
   max-height: 92vh;
+  overflow-x: hidden;
   overflow-y: auto;
   background: #FBF6EE;
   border-radius: 26px;

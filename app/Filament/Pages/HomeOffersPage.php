@@ -128,7 +128,7 @@ class HomeOffersPage extends Page
     public static function getConfig(): array
     {
         $raw = Setting::val('home_offers');
-        $config = self::defaults();
+        $config = ['enabled' => true, 'cards' => []];
 
         if (is_string($raw) && $raw !== '') {
             $decoded = json_decode($raw, true);

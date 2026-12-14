@@ -7,8 +7,7 @@
                 type="button"
                 wire:click="testConnection"
                 wire:loading.attr="disabled"
-                class="fi-btn fi-color-gray"
-                style="padding: 0.6rem 1.25rem; border: 1px solid #D1D5DB; background: #F9FAFB; color: #111827; border-radius: 8px; font-weight: 600; cursor: pointer;"
+                class="jt-btn-secondary"
             >
                 <span wire:loading.remove wire:target="testConnection">Test Connection</span>
                 <span wire:loading wire:target="testConnection">Testing…</span>

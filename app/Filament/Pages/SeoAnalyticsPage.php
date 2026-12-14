@@ -27,7 +27,7 @@ class SeoAnalyticsPage extends Page
 
     protected static ?string $navigationLabel = 'SEO & Analytics';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 4;
 
     protected static ?string $title = 'SEO & Analytics';
 

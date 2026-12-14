@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Events\OrderStatusChanged;
+use App\Services\CouponService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -111,6 +112,7 @@ class Order extends Model
         'landmark',
         'city',
         'state',
+        'seller_state',
         'pincode',
         'payment_method',
         'payment_status',
@@ -118,6 +120,16 @@ class Order extends Model
         'mrp_total',
         'subtotal',
         'discount_total',
+        'coupon_id',
+        'coupon_code',
+        'coupon_discount',
+        'gst_type',
+        'gst_rate',
+        'taxable_amount',
+        'cgst_amount',
+        'sgst_amount',
+        'igst_amount',
+        'gst_total',
         'delivery_fee',
         'total_amount',
         'status',
@@ -144,6 +156,13 @@ class Order extends Model
         'mrp_total' => 'integer',
         'subtotal' => 'integer',
         'discount_total' => 'integer',
+        'coupon_discount' => 'integer',
+        'gst_rate' => 'float',
+        'taxable_amount' => 'float',
+        'cgst_amount' => 'float',
+        'sgst_amount' => 'float',
+        'igst_amount' => 'float',
+        'gst_total' => 'float',
         'delivery_fee' => 'integer',
         'total_amount' => 'integer',
         'confirmed_at' => 'datetime',
@@ -157,6 +176,11 @@ class Order extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function coupon(): BelongsTo
+    {
+        return $this->belongsTo(Coupon::class);
     }
 
     public function payments(): HasMany
@@ -266,6 +290,10 @@ class Order extends Model
             ]);
 
             $this->syncFromLocked($locked);
+
+            if ($status === self::STATUS_CANCELLED) {
+                app(CouponService::class)->releaseForOrder($locked);
+            }
 
             $orderId = $locked->id;
             $logId = $log->id;

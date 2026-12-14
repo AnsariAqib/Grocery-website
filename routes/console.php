@@ -11,3 +11,7 @@ Artisan::command('inspire', function () {
 Schedule::command('payments:sync-pending')
     ->everyFifteenMinutes()
     ->withoutOverlapping();
+
+Schedule::command('orders:sync-delhivery')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping();

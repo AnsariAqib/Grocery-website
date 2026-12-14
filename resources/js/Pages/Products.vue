@@ -317,13 +317,33 @@
                     </span>
                   </div>
 
+                  <div v-if="!needsPrice(item) && cardCartQty(item) > 0" class="fl-shop-qty-stepper">
+                    <button
+                      type="button"
+                      class="fl-shop-step-btn"
+                      aria-label="Decrease quantity"
+                      @click="changeShopQty(item, -1)"
+                    >
+                      <i class="fa-solid fa-minus"></i>
+                    </button>
+                    <span class="fl-shop-step-val">{{ cardCartQty(item) }}</span>
+                    <button
+                      type="button"
+                      class="fl-shop-step-btn"
+                      aria-label="Increase quantity"
+                      @click="changeShopQty(item, 1)"
+                    >
+                      <i class="fa-solid fa-plus"></i>
+                    </button>
+                  </div>
                   <button
+                    v-else
                     type="button"
                     class="fl-shop-cart-btn"
                     @click="handleCardCart(item)"
                   >
                     <i class="fa-solid fa-cart-shopping"></i>
-                    {{ needsPrice(item) ? 'Ask for Price' : (addedCardId === item.id ? 'Added!' : 'Add to Cart') }}
+                    {{ needsPrice(item) ? 'Ask for Price' : 'Add to Cart' }}
                   </button>
                 </div>
               </article>
@@ -406,7 +426,7 @@ import { useCatalogues } from '@/composables/useCatalogues';
 import { useCart } from '@/composables/useCart';
 import { useCustomAlert } from '@/composables/useCustomAlert';
 
-const { addItem } = useCart();
+const { addItem, getItemQty, updateItemQty } = useCart();
 const { showSuccess } = useCustomAlert();
 const addedCardId = ref(null);
 const isMobileFilterOpen = ref(false);
@@ -1089,6 +1109,18 @@ watch(filteredProducts, () => {
 
 /* --------------------------------------------------------------- inquiries */
 
+function cardCartQty(item) {
+  const variant = currentVariant(item);
+  const packSize = variant?.size || item.packSize || '1 pack';
+  return getItemQty(item.id, packSize);
+}
+
+function changeShopQty(item, delta) {
+  const variant = currentVariant(item);
+  const packSize = variant?.size || item.packSize || '1 pack';
+  updateItemQty(item.id, packSize, delta);
+}
+
 function handleCardCart(item) {
   if (needsPrice(item)) {
     openInquiryModal(item);
@@ -1097,19 +1129,31 @@ function handleCardCart(item) {
   const variant = currentVariant(item);
   const packSize = variant?.size || item.packSize || '1 pack';
   const rawPrice = priceOf(item);
-  const numericPrice = Number(String(rawPrice ?? '').replace(/[^0-9.]/g, '')) || 99;
-  addItem({
+  const numericPrice = Number(String(rawPrice ?? '').replace(/[^0-9.]/g, ''));
+  if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
+    openInquiryModal(item);
+    return;
+  }
+  const rawMrp = variant?.mrp ?? variant?.oldPrice ?? item.mrp ?? item.oldPrice ?? numericPrice;
+  const numericMrp = Number(String(rawMrp ?? '').replace(/[^0-9.]/g, ''));
+  const oldPrice = Number.isFinite(numericMrp) && numericMrp > numericPrice ? Math.round(numericMrp) : Math.round(numericPrice);
+  const added = addItem({
     id: `${item.id}-${packSize}`,
     productId: Number(item.id),
     name: item.name,
     unit: packSize,
-    subtitle: `${item.brand || 'VIZORA FOODS'} • ${packSize}`,
-    price: numericPrice,
-    oldPrice: Number(item.mrp) || numericPrice,
+    unitLabel: packSize,
+    subtitle: `${item.brand || ''} • ${packSize}`.replace(/^\s*•\s*/, ''),
+    price: Math.round(numericPrice),
+    oldPrice,
     off: item.badge || '',
     qty: 1,
     image: item.image,
   });
+  if (!added) {
+    openInquiryModal(item);
+    return;
+  }
   addedCardId.value = item.id;
   setTimeout(() => {
     if (addedCardId.value === item.id) addedCardId.value = null;
@@ -1707,6 +1751,43 @@ onMounted(() => {
   background-color: #2B160B;
 }
 
+.fl-shop-qty-stepper {
+  width: 100%;
+  height: 38px;
+  border-radius: 8px;
+  background-color: #1A0E07;
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.fl-shop-step-btn {
+  width: 40px;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: #F5A60A;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease;
+}
+
+.fl-shop-step-btn:hover {
+  background-color: rgba(245, 166, 10, 0.16);
+}
+
+.fl-shop-step-val {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #FFFFFF;
+}
+
 .fl-empty-state {
   text-align: center;
   padding: 56px 20px;
@@ -1932,7 +2013,8 @@ onMounted(() => {
     font-size: 9.5px;
     padding: 3px 7px;
   }
-  .fl-shop-cart-btn {
+  .fl-shop-cart-btn,
+  .fl-shop-qty-stepper {
     height: 34px;
     font-size: 12px;
     border-radius: 8px;

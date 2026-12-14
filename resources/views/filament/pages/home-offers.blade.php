@@ -34,16 +34,16 @@
         </button>
     </div>
 
-    <div class="fi-ta-ctn">
-        <table style="width: 100%; border-collapse: collapse; text-align: left;">
+    <div class="jt-admin-table-wrap">
+        <table class="jt-admin-table">
             <thead>
                 <tr>
-                    <th class="fi-ta-header-cell" style="padding: 0.75rem 1rem;">Order</th>
-                    <th class="fi-ta-header-cell" style="padding: 0.75rem 1rem;">1:1 Image</th>
-                    <th class="fi-ta-header-cell" style="padding: 0.75rem 1rem;">Offer Details</th>
-                    <th class="fi-ta-header-cell" style="padding: 0.75rem 1rem;">Auto Theme</th>
-                    <th class="fi-ta-header-cell" style="padding: 0.75rem 1rem;">Status</th>
-                    <th class="fi-ta-header-cell" style="padding: 0.75rem 1rem; text-align: right;">Actions</th>
+                    <th style="width: 11%;">Order</th>
+                    <th style="width: 10%;">1:1 Image</th>
+                    <th>Offer Details</th>
+                    <th style="width: 14%;">Auto Theme</th>
+                    <th style="width: 10%;">Status</th>
+                    <th style="width: 1%; white-space: nowrap; text-align: right;">Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -56,8 +56,8 @@
                             $activePos++;
                         }
                     @endphp
-                    <tr class="fi-ta-row" style="border-top: 1px solid #E8DFD3; {{ $isOn ? '' : 'opacity: 0.6;' }}">
-                        <td class="fi-ta-cell" style="padding: 0.75rem 1rem; white-space: nowrap;">
+                    <tr style="{{ $isOn ? '' : 'opacity: 0.6;' }}">
+                        <td data-label="Order" style="white-space: nowrap;">
                             <div style="display: inline-flex; align-items: center; gap: 0.25rem;">
                                 <button
                                     type="button"
@@ -79,18 +79,18 @@
                                 </button>
                             </div>
                         </td>
-                        <td class="fi-ta-cell" style="padding: 0.75rem 1rem;">
-                            <div style="width: 56px; height: 56px; border-radius: 10px; overflow: hidden; border: 1px solid #E8DFD3; background: #FAF5EE;">
+                        <td data-label="Image">
+                            <div style="width: 52px; height: 52px; border-radius: 10px; overflow: hidden; border: 1px solid #E8DFD3; background: #FAF5EE;">
                                 <img src="{{ $card['image'] }}" alt="{{ $card['title'] }}" style="width: 100%; height: 100%; object-fit: cover; display: block;">
                             </div>
                         </td>
-                        <td class="fi-ta-cell" style="padding: 0.75rem 1rem;">
+                        <td data-label="Offer Details">
                             @if(!empty($card['badge']))
-                                <div style="font-size: 0.72rem; font-weight: 700; color: #7C6A5B; text-transform: uppercase; letter-spacing: 0.04em;">
+                                <div style="font-size: 0.7rem; font-weight: 700; color: #7C6A5B; text-transform: uppercase; letter-spacing: 0.04em;">
                                     {{ $card['badge'] }}
                                 </div>
                             @endif
-                            <div style="font-weight: 700; color: #2B1810; font-size: 0.95rem;">
+                            <div style="font-weight: 700; color: #2B1810; font-size: 0.92rem;">
                                 {{ $card['title'] }}
                             </div>
                             @if(!empty($card['subtitle']))
@@ -98,35 +98,37 @@
                                     {{ $card['subtitle'] }}
                                 </div>
                             @endif
-                            <div style="font-size: 0.74rem; color: #8C7A6B; margin-top: 2px;">
+                            <div style="font-size: 0.74rem; color: #8C7A6B; margin-top: 2px; overflow-wrap: anywhere;">
                                 Button: <strong>{{ $card['buttonText'] ?? 'Shop Now' }}</strong> · {{ $card['href'] ?? '/products' }}
                             </div>
                         </td>
-                        <td class="fi-ta-cell" style="padding: 0.75rem 1rem;">
+                        <td data-label="Theme">
                             @if($palette)
-                                <span style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.25rem 0.65rem; border-radius: 9999px; border: 1px solid #E8DFD3; background: {{ $palette['bg'] }}; font-size: 0.75rem; font-weight: 700; color: #2B1810;">
+                                <span style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.25rem 0.65rem; border-radius: 9999px; border: 1px solid #E8DFD3; background: {{ $palette['bg'] }}; font-size: 0.74rem; font-weight: 700; color: #2B1810;">
                                     {{ $palette['label'] }}
                                 </span>
                             @else
                                 <span style="font-size: 0.75rem; color: #9CA3AF;">Inactive</span>
                             @endif
                         </td>
-                        <td class="fi-ta-cell" style="padding: 0.75rem 1rem;">
+                        <td data-label="Status">
                             <button
                                 type="button"
                                 wire:click="toggleCard('{{ $card['id'] }}')"
-                                style="padding: 0.3rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; border: 1px solid {{ $isOn ? '#BBF7D0' : '#E5E7EB' }}; background: {{ $isOn ? '#F0FDF4' : '#F3F4F6' }}; color: {{ $isOn ? '#15803D' : '#6B7280' }}; cursor: pointer;"
+                                style="padding: 0.3rem 0.72rem; border-radius: 9999px; font-size: 0.74rem; font-weight: 700; border: 1px solid {{ $isOn ? '#BBF7D0' : '#E5E7EB' }}; background: {{ $isOn ? '#F0FDF4' : '#F3F4F6' }}; color: {{ $isOn ? '#15803D' : '#6B7280' }}; cursor: pointer;"
                             >
                                 {{ $isOn ? 'ON' : 'OFF' }}
                             </button>
                         </td>
-                        <td class="fi-ta-cell" style="padding: 0.75rem 1rem; text-align: right; white-space: nowrap;">
-                            <button type="button" wire:click="openEdit('{{ $card['id'] }}')" class="fi-btn" style="padding: 0.4rem 0.85rem; border: 1px solid #E8DFD3; background: #FAF5EE; color: #2B1810; margin-right: 0.4rem;">
-                                Edit
-                            </button>
-                            <button type="button" wire:click="removeCard('{{ $card['id'] }}')" wire:confirm="Remove {{ $card['title'] }}?" class="fi-btn" style="padding: 0.4rem 0.85rem; border: 1px solid #FECACA; background: #FEF2F2; color: #DC2626;">
-                                Remove
-                            </button>
+                        <td data-label="Actions" class="jt-actions-cell">
+                            <div class="jt-actions-row">
+                                <button type="button" wire:click="openEdit('{{ $card['id'] }}')" class="fi-btn" style="padding: 0.36rem 0.78rem; border: 1px solid #E8DFD3; background: #FAF5EE; color: #2B1810; font-size: 0.78rem;">
+                                    Edit
+                                </button>
+                                <button type="button" wire:click="removeCard('{{ $card['id'] }}')" wire:confirm="Remove {{ $card['title'] }}?" class="fi-btn" style="padding: 0.36rem 0.78rem; border: 1px solid #FECACA; background: #FEF2F2; color: #DC2626; font-size: 0.78rem;">
+                                    Remove
+                                </button>
+                            </div>
                         </td>
                     </tr>
                 @empty
@@ -141,7 +143,7 @@
     </div>
 
     @if($modalOpen)
-        <div style="position: fixed; inset: 0; z-index: 50; background: rgba(43,24,16,0.55); display: flex; align-items: center; justify-content: center; padding: 1rem;">
+        <div wire:keydown.escape.window="$set('modalOpen', false)" style="position: fixed; inset: 0; z-index: 50; background: rgba(43,24,16,0.55); display: flex; align-items: center; justify-content: center; padding: 1rem;">
             <div style="width: 100%; max-width: 480px; max-height: 92vh; overflow-y: auto; background: #FFFFFF; border-radius: 14px; padding: 1.5rem; border: 1px solid #E8DFD3; box-shadow: 0 24px 48px rgba(43,24,16,0.24);">
                 <h3 style="font-family: 'Playfair Display', Georgia, serif; font-size: 1.25rem; font-weight: 700; color: #2B1810; margin: 0 0 1rem;">
                     {{ $editingId ? 'Edit Offer Card' : 'Add Offer Card' }}
@@ -168,7 +170,7 @@
                         <input type="text" wire:model="subtitle" placeholder="e.g. on Fresh Fruits" style="width: 100%; height: 40px; border: 1px solid #E0D5C5; border-radius: 8px; padding: 0 0.75rem;">
                     </div>
 
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                    <div class="jt-modal-grid-2">
                         <div>
                             <label style="display: block; font-size: 0.8rem; font-weight: 700; color: #4A372B; margin-bottom: 0.3rem;">Button Text</label>
                             <input type="text" wire:model="buttonText" placeholder="Shop Now" style="width: 100%; height: 40px; border: 1px solid #E0D5C5; border-radius: 8px; padding: 0 0.75rem;">

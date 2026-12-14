@@ -110,8 +110,8 @@
               </div>
             </div>
 
-            <!-- Quantity Stepper -->
-            <div class="fl-pd-qty-block">
+            <!-- Quantity Stepper (before adding) -->
+            <div v-if="needsPrice || activeCartQty === 0" class="fl-pd-qty-block">
               <span class="fl-pd-label">Quantity</span>
               <div class="fl-pd-stepper">
                 <button type="button" @click="qty = Math.max(1, qty - 1)" aria-label="Decrease quantity">
@@ -124,11 +124,25 @@
               </div>
             </div>
 
-            <!-- Action Button -->
+            <!-- Action Button or Live Cart Stepper -->
             <div class="fl-pd-actions">
-              <button type="button" class="fl-pd-btn-primary" @click="handleAddToCart">
+              <template v-if="!needsPrice && activeCartQty > 0">
+                <div class="fl-pd-cart-stepper">
+                  <button type="button" aria-label="Decrease cart quantity" @click="changeActiveCartQty(-1)">
+                    <i class="fa-solid fa-minus"></i>
+                  </button>
+                  <span>{{ activeCartQty }} in Cart</span>
+                  <button type="button" aria-label="Increase cart quantity" @click="changeActiveCartQty(1)">
+                    <i class="fa-solid fa-plus"></i>
+                  </button>
+                </div>
+                <Link href="/cart" class="fl-pd-btn-outline" style="text-decoration:none;">
+                  Go to Cart <i class="fa-solid fa-arrow-right"></i>
+                </Link>
+              </template>
+              <button v-else type="button" class="fl-pd-btn-primary" @click="handleAddToCart">
                 <i class="fa-solid fa-cart-shopping"></i>
-                {{ needsPrice ? 'Ask for Price' : (addedToCart ? 'Added to Cart!' : 'Add to Cart') }}
+                {{ needsPrice ? 'Ask for Price' : 'Add to Cart' }}
               </button>
             </div>
 
@@ -239,7 +253,7 @@ const props = defineProps({
 useParallax();
 
 const { showSuccess } = useCustomAlert();
-const { addItem } = useCart();
+const { addItem, getItemQty, updateItemQty } = useCart();
 
 const isModalOpen = ref(false);
 const inquiryPrefill = ref(null);
@@ -319,29 +333,38 @@ const needsPrice = computed(() => {
 });
 
 const activePrice = computed(() => activeVariant.value?.price ?? props.product.price);
+const activeOldPrice = computed(() => activeVariant.value?.mrp ?? activeVariant.value?.oldPrice ?? props.product.mrp ?? props.product.oldPrice);
 const activePack = computed(() => activeVariant.value?.size ?? props.product.packSize);
 const activeSku = computed(() => activeVariant.value?.sku ?? props.product.sku);
 
 function parsePriceNumber(raw) {
   const num = Number(String(raw ?? '').replace(/[^0-9.]/g, ''));
-  return Number.isFinite(num) && num > 0 ? num : 99;
+  return Number.isFinite(num) && num > 0 ? Math.round(num) : 0;
 }
 
 function buildCartPayload() {
   const numericPrice = parsePriceNumber(activePrice.value);
+  const numericOld = parsePriceNumber(activeOldPrice.value);
   const pack = activePack.value || '1 pack';
   return {
     id: `${props.product.id || props.product.slug}-${pack}`,
     productId: Number(props.product.id) || null,
     name: props.product.name,
     unit: pack,
-    subtitle: `${props.product.brand || 'VIZORA FOODS'} • ${pack}`,
+    unitLabel: pack,
+    subtitle: `${props.product.brand || ''} • ${pack}`.replace(/^\s*•\s*/, ''),
     price: numericPrice,
-    oldPrice: Number(props.product.mrp) || numericPrice,
+    oldPrice: numericOld > numericPrice ? numericOld : numericPrice,
     off: props.product.badge || '',
     qty: qty.value || 1,
     image: displayedImage.value || props.product.image,
   };
+}
+
+const activeCartQty = computed(() => getItemQty(props.product.id, activePack.value || '1 pack'));
+
+function changeActiveCartQty(delta) {
+  updateItemQty(props.product.id, activePack.value || '1 pack', delta);
 }
 
 function handleAddToCart() {
@@ -349,7 +372,11 @@ function handleAddToCart() {
     openInquiryModal(props.product);
     return;
   }
-  addItem(buildCartPayload());
+  const payload = buildCartPayload();
+  if (!payload.price || !addItem(payload)) {
+    openInquiryModal(props.product);
+    return;
+  }
   addedToCart.value = true;
   setTimeout(() => {
     addedToCart.value = false;
@@ -848,6 +875,37 @@ onUnmounted(() => {
 
 .fl-pd-btn-primary:hover {
   background: #2B160B;
+}
+
+.fl-pd-cart-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  height: 46px;
+  padding: 0 8px;
+  border-radius: 9999px;
+  background: #1A0E07;
+  color: #FFFFFF;
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.fl-pd-cart-stepper button {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(245, 166, 10, 0.18);
+  color: #F5A60A;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fl-pd-cart-stepper button:hover {
+  background: #F5A60A;
+  color: #1A0E07;
 }
 
 .fl-pd-btn-outline {

@@ -6,6 +6,7 @@ use App\Models\Catalogue;
 use App\Models\Category;
 use App\Models\PromoPopup;
 use App\Models\Setting;
+use App\Services\OrderPricingService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -30,16 +31,21 @@ class HandleInertiaRequests extends Middleware
                 // went on showing the old one — a white square behind the
                 // emblem, which is plain to see against the navy footer.
                 'logoUrl' => $this->resolveBrandLogo($settings['brand_logo'] ?? null) ?: $this->logoUrl(),
-                'brandName' => $settings['brand_name'] ?? 'VIZORA',
-                'brandTagline' => $settings['brand_tagline'] ?? 'Fresh • Local • Organic',
+                'brandName' => $settings['brand_name'] ?? ($settings['business_legal_name'] ?? 'VIZORA'),
+                'brandTagline' => $settings['brand_tagline'] ?? '',
                 'showLogoImage' => Setting::bool('show_logo_image', false),
+                'businessLegalName' => $settings['business_legal_name'] ?? '',
+                'businessGst' => $settings['business_gst'] ?? '',
+                'businessEstablished' => $settings['business_established'] ?? '',
+                'businessServiceArea' => $settings['business_service_area'] ?? '',
+                'businessWorkingDays' => $settings['business_working_days'] ?? '',
                 'announcement' => [
                     'enabled' => Setting::bool('announcement_enabled', true),
                     'bgColor' => $settings['announcement_bg_color'] ?? '#1A0E07',
                     'items' => array_values(array_filter([
-                        $settings['announcement_item_1'] ?? 'Fresh from Local Farmers',
-                        $settings['announcement_item_2'] ?? 'Naturally Grown',
-                        $settings['announcement_item_3'] ?? 'Farm to Home',
+                        $settings['announcement_item_1'] ?? '',
+                        $settings['announcement_item_2'] ?? '',
+                        $settings['announcement_item_3'] ?? '',
                     ], fn ($v) => trim((string) $v) !== '')),
                 ],
                 'phonePrimary' => $primary,
@@ -81,6 +87,7 @@ class HandleInertiaRequests extends Middleware
             // page, and PromoPopup::forPage() already decides whether this one
             // qualifies. Null on every page it does not apply to.
             'promoPopup' => $this->promoPopup($request),
+            'pricing' => app(OrderPricingService::class)->getConfig(),
             'auth' => [
                 'user' => $request->user() ? [
                     'id' => $request->user()->id,

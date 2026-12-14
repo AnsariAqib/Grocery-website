@@ -6,14 +6,16 @@
         <div class="fl-footer-brand">
           <Link href="/" class="fl-footer-logo">
             <img
-              src="/assets/vizora-logo.jpg"
-              alt="VIZORA - Crafted for Flavour"
+              v-if="site.logoUrl"
+              :src="site.logoUrl"
+              :alt="brandLabel"
               class="fl-footer-logo-img"
             >
+            <span v-else class="fl-footer-brand-text">{{ brandLabel }}</span>
           </Link>
 
-          <p class="fl-footer-desc">
-            Fresh groceries, daily essentials and farm-fresh produce, straight from trusted sources to your home.
+          <p v-if="site.footerTagline" class="fl-footer-desc">
+            {{ site.footerTagline }}
           </p>
 
           <div class="fl-social-row">
@@ -45,13 +47,23 @@
               <i class="fa-brands fa-whatsapp"></i>
             </a>
             <a
-              href="https://www.instagram.com/vizora_club/"
+              v-if="site.social?.instagram"
+              :href="site.social.instagram"
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Instagram @vizora_club"
-              title="Instagram - @vizora_club"
+              aria-label="Instagram"
+              title="Instagram"
             >
               <i class="fa-brands fa-instagram"></i>
+            </a>
+            <a
+              v-if="site.social?.linkedin"
+              :href="site.social.linkedin"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="LinkedIn"
+            >
+              <i class="fa-brands fa-linkedin-in"></i>
             </a>
           </div>
         </div>
@@ -60,8 +72,9 @@
         <div class="fl-footer-col">
           <h2 class="fl-footer-heading">About Us</h2>
           <ul class="fl-footer-links">
-            <li><Link href="/about">VIZORA FOODS</Link></li>
+            <li v-if="brandLabel"><Link href="/about">{{ brandLabel }}</Link></li>
             <li><Link href="/contact">Contact Us</Link></li>
+            <li><Link href="/track-order">Track Order</Link></li>
             <li><Link href="/about">About Us</Link></li>
           </ul>
         </div>
@@ -72,8 +85,9 @@
           <ul class="fl-footer-links">
             <li><Link href="/categories">All Categories</Link></li>
             <li><Link href="/products">Shop Products</Link></li>
-            <li><a href="/#marination-masala">Marination Masala</a></li>
-            <li><a href="/#dehydrated-masala">Dehydrated Masala</a></li>
+            <li v-for="cat in footerCategories.store.slice(0, 4)" :key="cat.name">
+              <Link :href="cat.href">{{ cat.name }}</Link>
+            </li>
           </ul>
         </div>
 
@@ -81,28 +95,28 @@
         <div class="fl-footer-col">
           <h2 class="fl-footer-heading">Contact &amp; Visit</h2>
           <ul class="fl-footer-contact-list">
-            <li>
-              <a href="mailto:Vizoraenterprises00@gmail.com" class="fl-footer-contact-item">
+            <li v-if="site.emailPrimary">
+              <a :href="`mailto:${site.emailPrimary}`" class="fl-footer-contact-item">
                 <span class="fl-footer-contact-icon" aria-hidden="true">
                   <i class="fa-solid fa-envelope"></i>
                 </span>
-                <span class="fl-footer-contact-text">Vizoraenterprises00@gmail.com</span>
+                <span class="fl-footer-contact-text">{{ site.emailPrimary }}</span>
               </a>
             </li>
-            <li>
+            <li v-if="displayAddress">
               <div class="fl-footer-contact-item">
                 <span class="fl-footer-contact-icon fl-footer-contact-icon--address" aria-hidden="true">
                   <i class="fa-solid fa-location-dot"></i>
                 </span>
-                <span class="fl-footer-contact-text">Plot-10, Shikarpura Road, Sanganer, Jaipur, Rajasthan</span>
+                <span class="fl-footer-contact-text">{{ displayAddress }}</span>
               </div>
             </li>
-            <li>
-              <a href="tel:+919660888234" class="fl-footer-contact-item">
+            <li v-if="displayPhone">
+              <a :href="phoneHref" class="fl-footer-contact-item">
                 <span class="fl-footer-contact-icon" aria-hidden="true">
                   <i class="fa-solid fa-phone"></i>
                 </span>
-                <span class="fl-footer-contact-text">+91-9660888234</span>
+                <span class="fl-footer-contact-text">{{ displayPhone }}</span>
               </a>
             </li>
           </ul>
@@ -111,7 +125,7 @@
 
       <!-- Bottom Legal Bar -->
       <div class="fl-footer-bottom">
-        <p>&copy; {{ year }} VIZORA FOODS. All rights reserved.</p>
+        <p>&copy; {{ year }} {{ site.businessLegalName || brandLabel || 'Store' }}. All rights reserved.</p>
         <div class="fl-footer-legal">
           <Link href="/privacy-policy">Privacy Policy</Link>
           <span>|</span>
@@ -136,13 +150,22 @@
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { useSite } from '@/composables/useSite';
 import MobileBottomNav from '@/Components/MobileBottomNav.vue';
 import { AGENCY_NAME, AGENCY_CREDIT_TEXT, AGENCY_URL } from '@/constants/BrandingConstants';
 
-const { site, whatsapp } = useSite();
+const { site, whatsapp, footerCategories } = useSite();
 const year = new Date().getFullYear();
+
+const brandLabel = computed(() => site.value.brandName || site.value.businessLegalName || '');
+const displayAddress = computed(() => site.value.addressFooter || site.value.addressShort || site.value.addressFull || '');
+const displayPhone = computed(() => site.value.phoneDisplay || site.value.phonePrimary || '');
+const phoneHref = computed(() => {
+  const digits = String(site.value.phonePrimary || displayPhone.value).replace(/[^0-9+]/g, '');
+  return digits ? `tel:${digits}` : '#';
+});
 </script>
 
 <style scoped>
@@ -175,6 +198,13 @@ const year = new Date().getFullYear();
   width: auto;
   object-fit: contain;
   display: block;
+}
+
+.fl-footer-brand-text {
+  font-size: 18px;
+  font-weight: 800;
+  color: #1A0E07;
+  letter-spacing: 0.02em;
 }
 
 .fl-footer-desc {

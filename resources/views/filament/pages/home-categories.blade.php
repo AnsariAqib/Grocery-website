@@ -8,90 +8,90 @@
         </button>
     </div>
 
-    <div style="background: #FFFFFF; border: 1px solid #E8DFD3; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 14px rgba(43,24,16,0.05);">
-        <div style="overflow-x: auto;">
-            <table style="width: 100%; border-collapse: collapse; text-align: left;">
-                <thead>
-                    <tr style="background: #F4EDE3; border-bottom: 1px solid #E8DFD3;">
-                        <th style="padding: 0.8rem 1rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; color: #6E5A49; text-transform: uppercase;">Order</th>
-                        <th style="padding: 0.8rem 1rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; color: #6E5A49; text-transform: uppercase;">Image</th>
-                        <th style="padding: 0.8rem 1rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; color: #6E5A49; text-transform: uppercase;">Category &amp; Subcategories</th>
-                        <th style="padding: 0.8rem 1rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; color: #6E5A49; text-transform: uppercase;">Show on Home</th>
-                        <th style="padding: 0.8rem 1rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; color: #6E5A49; text-transform: uppercase;">Status</th>
-                        <th style="padding: 0.8rem 1rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; color: #6E5A49; text-transform: uppercase; text-align: right;">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($items as $idx => $cat)
-                        <tr style="border-top: 1px solid #EFE7DC; {{ $cat['is_active'] ? '' : 'opacity: 0.6;' }}">
-                            <td style="padding: 0.75rem 1rem; white-space: nowrap;">
-                                <div style="display: inline-flex; align-items: center; gap: 0.25rem;">
-                                    <button
-                                        type="button"
-                                        wire:click="moveUp({{ $cat['id'] }})"
-                                        @disabled($idx === 0)
-                                        style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid #E8DFD3; background: #FAF5EE; color: #2B1810; cursor: {{ $idx === 0 ? 'not-allowed' : 'pointer' }}; opacity: {{ $idx === 0 ? '0.4' : '1' }};"
-                                    >
-                                        ↑
-                                    </button>
-                                    <button
-                                        type="button"
-                                        wire:click="moveDown({{ $cat['id'] }})"
-                                        @disabled($idx === count($items) - 1)
-                                        style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid #E8DFD3; background: #FAF5EE; color: #2B1810; cursor: {{ $idx === count($items) - 1 ? 'not-allowed' : 'pointer' }}; opacity: {{ $idx === count($items) - 1 ? '0.4' : '1' }};"
-                                    >
-                                        ↓
-                                    </button>
-                                </div>
-                            </td>
-                            <td style="padding: 0.75rem 1rem;">
-                                <img src="{{ $cat['image'] }}" alt="{{ $cat['name'] }}" style="width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 1.5px solid #E8DFD3; display: block;">
-                            </td>
-                            <td style="padding: 0.75rem 1rem;">
-                                <div style="font-weight: 700; color: #2B1810; font-size: 0.95rem;">
-                                    {{ $cat['name'] }}
-                                </div>
-                                <div style="font-size: 0.78rem; color: #7C6A5B; margin-top: 2px;">
-                                    Subcategories: {{ !empty($cat['subcategories']) ? implode(', ', $cat['subcategories']) : 'General' }}
-                                </div>
-                            </td>
-                            <td style="padding: 0.75rem 1rem;">
+    <div class="jt-admin-table-wrap">
+        <table class="jt-admin-table">
+            <thead>
+                <tr>
+                    <th style="width: 11%;">Order</th>
+                    <th style="width: 9%;">Image</th>
+                    <th>Category &amp; Subcategories</th>
+                    <th style="width: 14%;">Show on Home</th>
+                    <th style="width: 11%;">Status</th>
+                    <th style="width: 1%; white-space: nowrap; text-align: right;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($items as $idx => $cat)
+                    <tr style="{{ $cat['is_active'] ? '' : 'opacity: 0.6;' }}">
+                        <td data-label="Order" style="white-space: nowrap;">
+                            <div style="display: inline-flex; align-items: center; gap: 0.25rem;">
                                 <button
                                     type="button"
-                                    wire:click="toggleFeatured({{ $cat['id'] }})"
-                                    style="padding: 0.3rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; border: 1px solid {{ $cat['is_featured'] ? '#FDE68A' : '#E5E7EB' }}; background: {{ $cat['is_featured'] ? '#FFFBEB' : '#F3F4F6' }}; color: {{ $cat['is_featured'] ? '#B45309' : '#6B7280' }}; cursor: pointer;"
+                                    wire:click="moveUp({{ $cat['id'] }})"
+                                    @disabled($idx === 0)
+                                    style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid #E8DFD3; background: #FAF5EE; color: #2B1810; cursor: {{ $idx === 0 ? 'not-allowed' : 'pointer' }}; opacity: {{ $idx === 0 ? '0.4' : '1' }};"
                                 >
-                                    {{ $cat['is_featured'] ? 'Home ON' : 'Home OFF' }}
+                                    ↑
                                 </button>
-                            </td>
-                            <td style="padding: 0.75rem 1rem;">
                                 <button
                                     type="button"
-                                    wire:click="toggleActive({{ $cat['id'] }})"
-                                    style="padding: 0.3rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; border: 1px solid {{ $cat['is_active'] ? '#BBF7D0' : '#E5E7EB' }}; background: {{ $cat['is_active'] ? '#F0FDF4' : '#F3F4F6' }}; color: {{ $cat['is_active'] ? '#15803D' : '#6B7280' }}; cursor: pointer;"
+                                    wire:click="moveDown({{ $cat['id'] }})"
+                                    @disabled($idx === count($items) - 1)
+                                    style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid #E8DFD3; background: #FAF5EE; color: #2B1810; cursor: {{ $idx === count($items) - 1 ? 'not-allowed' : 'pointer' }}; opacity: {{ $idx === count($items) - 1 ? '0.4' : '1' }};"
                                 >
-                                    {{ $cat['is_active'] ? 'Live' : 'Hidden' }}
+                                    ↓
                                 </button>
-                            </td>
-                            <td style="padding: 0.75rem 1rem; text-align: right; white-space: nowrap;">
-                                <button type="button" wire:click="openEdit({{ $cat['id'] }})" class="fi-btn" style="padding: 0.4rem 0.85rem; border: 1px solid #E8DFD3; background: #FAF5EE; color: #2B1810; margin-right: 0.4rem;">
+                            </div>
+                        </td>
+                        <td data-label="Image">
+                            <img src="{{ $cat['image'] }}" alt="{{ $cat['name'] }}" style="width: 46px; height: 46px; border-radius: 50%; object-fit: cover; border: 1.5px solid #E8DFD3; display: block;">
+                        </td>
+                        <td data-label="Category">
+                            <div style="font-weight: 700; color: #2B1810; font-size: 0.92rem;">
+                                {{ $cat['name'] }}
+                            </div>
+                            <div style="font-size: 0.78rem; color: #7C6A5B; margin-top: 2px; overflow-wrap: anywhere;">
+                                Subcategories: {{ !empty($cat['subcategories']) ? implode(', ', $cat['subcategories']) : 'General' }}
+                            </div>
+                        </td>
+                        <td data-label="Show on Home">
+                            <button
+                                type="button"
+                                wire:click="toggleFeatured({{ $cat['id'] }})"
+                                style="padding: 0.3rem 0.72rem; border-radius: 9999px; font-size: 0.74rem; font-weight: 700; border: 1px solid {{ $cat['is_featured'] ? '#FDE68A' : '#E5E7EB' }}; background: {{ $cat['is_featured'] ? '#FFFBEB' : '#F3F4F6' }}; color: {{ $cat['is_featured'] ? '#B45309' : '#6B7280' }}; cursor: pointer;"
+                            >
+                                {{ $cat['is_featured'] ? 'Home ON' : 'Home OFF' }}
+                            </button>
+                        </td>
+                        <td data-label="Status">
+                            <button
+                                type="button"
+                                wire:click="toggleActive({{ $cat['id'] }})"
+                                style="padding: 0.3rem 0.72rem; border-radius: 9999px; font-size: 0.74rem; font-weight: 700; border: 1px solid {{ $cat['is_active'] ? '#BBF7D0' : '#E5E7EB' }}; background: {{ $cat['is_active'] ? '#F0FDF4' : '#F3F4F6' }}; color: {{ $cat['is_active'] ? '#15803D' : '#6B7280' }}; cursor: pointer;"
+                            >
+                                {{ $cat['is_active'] ? 'Live' : 'Hidden' }}
+                            </button>
+                        </td>
+                        <td data-label="Actions" class="jt-actions-cell">
+                            <div class="jt-actions-row">
+                                <button type="button" wire:click="openEdit({{ $cat['id'] }})" class="fi-btn" style="padding: 0.36rem 0.78rem; border: 1px solid #E8DFD3; background: #FAF5EE; color: #2B1810; font-size: 0.78rem;">
                                     Edit
                                 </button>
-                                <button type="button" wire:click="removeItem({{ $cat['id'] }})" wire:confirm="Remove {{ $cat['name'] }}?" class="fi-btn" style="padding: 0.4rem 0.85rem; border: 1px solid #FECACA; background: #FEF2F2; color: #DC2626;">
+                                <button type="button" wire:click="removeItem({{ $cat['id'] }})" wire:confirm="Remove {{ $cat['name'] }}?" class="fi-btn" style="padding: 0.36rem 0.78rem; border: 1px solid #FECACA; background: #FEF2F2; color: #DC2626; font-size: 0.78rem;">
                                     Remove
                                 </button>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6" style="padding: 2rem; text-align: center; color: #7C6A5B;">
-                                No categories yet. Click <strong>+ Add Category</strong> above.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+                            </div>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="6" style="padding: 2rem; text-align: center; color: #7C6A5B;">
+                            No categories yet. Click <strong>+ Add Category</strong> above.
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
     </div>
 
     @if($modalOpen)
@@ -122,7 +122,7 @@
                 <form wire:submit="saveItem" style="padding: 1.5rem 1.75rem; display: flex; flex-direction: column; gap: 1.25rem;">
                     <div
                         x-data="{ isDragging: false }"
-                        style="display: grid; grid-template-columns: 160px 1fr; gap: 1.25rem; align-items: stretch;"
+                        class="jt-upload-grid"
                     >
                         <div style="background: #FAF5EE; border: 1px solid #E8DFD3; border-radius: 14px; padding: 1rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.55rem; text-align: center;">
                             <div style="width: 108px; height: 108px; border-radius: 9999px; overflow: hidden; border: 3px solid #FFFFFF; box-shadow: 0 6px 16px rgba(43,24,16,0.12); background: #FFFFFF; position: relative; display: flex; align-items: center; justify-content: center;">

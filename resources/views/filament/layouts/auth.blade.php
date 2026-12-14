@@ -380,20 +380,24 @@
         }
     </style>
 
+    @php
+        $adminBrand = \App\Models\Setting::val('brand_name') ?: \App\Models\Setting::val('business_legal_name') ?: 'Store Admin';
+        $adminTagline = \App\Models\Setting::val('brand_tagline') ?: 'Admin';
+    @endphp
     <div class="vz-auth-page">
         <div class="vz-auth-left">
             <a href="{{ url('/') }}" class="vz-brand-lockup">
                 <svg class="vz-brand-leaf" viewBox="0 0 64 48" fill="currentColor" aria-hidden="true">
                     <path d="M31.5 42C24 42 15 36 10 24c8 1 16 6 20 14C26 26 24 14 32 4c8 10 6 22 2 34 4-8 12-13 20-14-5 12-14 18-21.5 18h-1z"/>
                 </svg>
-                <span class="vz-brand-title">VIZORA</span>
-                <span class="vz-brand-sub">FOODS</span>
+                <span class="vz-brand-title">{{ $adminBrand }}</span>
+                <span class="vz-brand-sub">{{ $adminTagline }}</span>
             </a>
 
             <div class="vz-hero-copy">
                 <h1 class="vz-hero-heading">
                     Manage Your<br>
-                    VIZORA <span>Store</span>
+                    {{ $adminBrand }} <span>Store</span>
                 </h1>
                 <p class="vz-hero-desc">
                     Securely manage products, categories, orders, customers, and everything about your store in one place.
@@ -401,7 +405,7 @@
             </div>
 
             <div class="vz-copyright">
-                &copy; {{ date('Y') }} VIZORA FOODS. All rights reserved.
+                &copy; {{ date('Y') }} {{ $adminBrand }}. All rights reserved.
             </div>
         </div>
 

@@ -111,6 +111,21 @@ class OrderForm
                                             </tr>";
                                         }
 
+                                        $extra = '';
+                                        if ((int) $record->coupon_discount > 0) {
+                                            $code = e((string) $record->coupon_code);
+                                            $extra .= "<span>Coupon ({$code}): <strong style='color:#067647;'>-₹{$record->coupon_discount}</strong></span>";
+                                        }
+                                        if ((float) $record->gst_total > 0) {
+                                            if ($record->gst_type === 'intra') {
+                                                $extra .= '<span>CGST: <strong>₹'.number_format((float) $record->cgst_amount, 2).'</strong></span>';
+                                                $extra .= '<span>SGST: <strong>₹'.number_format((float) $record->sgst_amount, 2).'</strong></span>';
+                                            } elseif ($record->gst_type === 'inter') {
+                                                $extra .= '<span>IGST: <strong>₹'.number_format((float) $record->igst_amount, 2).'</strong></span>';
+                                            }
+                                        }
+                                        $deliveryText = (int) $record->delivery_fee > 0 ? "₹{$record->delivery_fee}" : 'FREE';
+
                                         $html = "<div style='overflow-x:auto;'>
                                             <table style='width:100%;border-collapse:collapse;font-size:13px;'>
                                                 <thead>
@@ -123,9 +138,10 @@ class OrderForm
                                                 </thead>
                                                 <tbody>{$rows}</tbody>
                                             </table>
-                                            <div style='display:flex;justify-content:flex-end;gap:18px;margin-top:10px;font-size:13px;color:#4A372B;'>
+                                            <div style='display:flex;flex-wrap:wrap;justify-content:flex-end;gap:14px;margin-top:10px;font-size:13px;color:#4A372B;'>
                                                 <span>Subtotal: <strong>₹{$record->subtotal}</strong></span>
-                                                <span>Delivery: <strong>₹{$record->delivery_fee}</strong></span>
+                                                {$extra}
+                                                <span>Delivery: <strong>{$deliveryText}</strong></span>
                                                 <span style='font-size:15px;color:#2B1810;'>Payable: <strong>₹{$record->total_amount}</strong></span>
                                             </div>
                                         </div>";

@@ -962,5 +962,62 @@ class DelhiveryService
 
         return $request;
     }
+
+    /**
+     * Request a courier pickup from Delhivery for the configured warehouse.
+     *
+     * @return array{ok: bool, message: string, pickup_id?: string|int|null}
+     */
+    public function requestPickup(string $pickupDate, string $pickupTime, int $expectedPackageCount): array
+    {
+        $settings = $this->getSettings();
+        if (! $this->isEnabled() || ! $settings) {
+            return [
+                'ok' => false,
+                'message' => 'Delhivery shipping is not enabled or warehouse is not configured.',
+            ];
+        }
+
+        $token = (string) $settings->api_token_encrypted;
+        $baseUrl = $settings->baseUrl();
+
+        try {
+            $response = $this->client($token, $baseUrl, self::CREATE_TIMEOUT_SECONDS)
+                ->asJson()
+                ->post('/fm/request/new/', [
+                    'pickup_time' => $pickupTime,
+                    'pickup_date' => $pickupDate,
+                    'pickup_location' => $settings->pickup_location_name,
+                    'expected_package_count' => max(1, $expectedPackageCount),
+                ]);
+
+            $body = $response->json();
+            if ($response->successful() && is_array($body) && ! isset($body['error'])) {
+                return [
+                    'ok' => true,
+                    'pickup_id' => $body['pickup_id'] ?? null,
+                    'message' => 'Pickup scheduled successfully'.(isset($body['pickup_id']) ? " (ID: {$body['pickup_id']})." : '.'),
+                ];
+            }
+
+            $err = is_array($body)
+                ? ($body['error'] ?? $body['message'] ?? $response->body())
+                : $response->body();
+
+            return [
+                'ok' => false,
+                'message' => 'Delhivery pickup failed: '.mb_strimwidth((string) (is_string($err) ? $err : json_encode($err)), 0, 220, '...'),
+            ];
+        } catch (\Throwable $e) {
+            Log::warning('Delhivery requestPickup failed', [
+                'error' => $this->redactToken($e->getMessage(), $token),
+            ]);
+
+            return [
+                'ok' => false,
+                'message' => 'Could not reach Delhivery API: '.$this->redactToken($e->getMessage(), $token),
+            ];
+        }
+    }
 }
 

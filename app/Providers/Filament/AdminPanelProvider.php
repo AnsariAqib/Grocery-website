@@ -7,6 +7,7 @@ use App\Filament\Widgets\CatalogueChart;
 use App\Filament\Widgets\ContentHealth;
 use App\Filament\Widgets\RecentInquiries;
 use App\Filament\Widgets\StatsOverview;
+use App\Models\Setting;
 use Filament\Actions\Action;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -41,8 +42,12 @@ class AdminPanelProvider extends PanelProvider
             // that asks for the current password first. Rendered inside the
             // panel shell (isSimple: false) so the sidebar stays put.
             ->profile(isSimple: false)
-            ->brandName('VIZORA FOODS')
-            ->favicon(asset('assets/vizora-logo.jpg'))
+            ->brandName(fn (): string => (string) (Setting::val('brand_name') ?: Setting::val('business_legal_name') ?: 'Store Admin'))
+            ->favicon(function (): string {
+                $logo = trim((string) Setting::val('brand_logo', ''));
+
+                return $logo !== '' ? asset('uploads/'.ltrim($logo, '/')) : asset('favicon.ico');
+            })
             ->colors([
                 'primary' => Color::hex('#F5A60A'),
             ])
@@ -52,12 +57,13 @@ class AdminPanelProvider extends PanelProvider
             // hand users a half-styled dark theme.
             ->darkMode(false)
             ->sidebarCollapsibleOnDesktop()
-            ->maxContentWidth(Width::SevenExtraLarge)
+            ->maxContentWidth(Width::Full)
             ->globalSearchKeyBindings(['command+k', 'ctrl+k'])
             ->navigationGroups([
                 NavigationGroup::make('Home Page')->icon('heroicon-o-home'),
                 NavigationGroup::make('Products')->icon('heroicon-o-cube'),
                 NavigationGroup::make('Business')->icon('heroicon-o-building-storefront'),
+                NavigationGroup::make('GST & Tax')->icon('heroicon-o-receipt-percent'),
                 NavigationGroup::make('System')->icon('heroicon-o-cog-6-tooth'),
             ])
             ->userMenuItems([

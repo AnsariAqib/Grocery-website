@@ -9,11 +9,11 @@
         </div>
     </form>
 
-    <div style="margin-top: 1.5rem; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 1.25rem 1.5rem;">
-        <h3 style="margin: 0 0 0.25rem; font-size: 0.95rem; font-weight: 700; color: #111827;">
+    <div class="jt-panel-card" style="margin-top: 1.5rem;">
+        <h3 style="margin: 0 0 0.25rem; font-size: 0.98rem; font-weight: 700; color: #2B1810;">
             Test Email Delivery
         </h3>
-        <p style="margin: 0 0 1rem; font-size: 0.85rem; color: #6B7280;">
+        <p style="margin: 0 0 1rem; font-size: 0.85rem; color: #7C6A5B;">
             Send a test email using the settings above to verify your SMTP connection.
         </p>
 
@@ -23,13 +23,13 @@
                 wire:model="testEmail"
                 required
                 placeholder="recipient@example.com"
-                style="flex: 1; min-width: 240px; padding: 0.55rem 0.85rem; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 0.875rem;"
+                class="jt-input-warm"
+                style="flex: 1; min-width: 240px;"
             >
             <button
                 type="submit"
                 wire:loading.attr="disabled"
-                class="fi-btn fi-color-gray"
-                style="padding: 0.58rem 1.25rem; border: 1px solid #D1D5DB; background: #F9FAFB; color: #111827; border-radius: 8px; font-weight: 600; cursor: pointer;"
+                class="jt-btn-secondary"
             >
                 <span wire:loading.remove wire:target="sendTestEmail">Send Test Email</span>
                 <span wire:loading wire:target="sendTestEmail">Sending…</span>
@@ -37,4 +37,3 @@
         </form>
     </div>
 </x-filament-panels::page>
-

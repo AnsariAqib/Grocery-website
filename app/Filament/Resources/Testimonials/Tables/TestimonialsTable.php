@@ -31,15 +31,18 @@ class TestimonialsTable
                 TextColumn::make('rating')
                     ->label('Stars')
                     ->formatStateUsing(fn (?int $state) => str_repeat('★', max(1, min(5, (int) $state))))
+                    ->extraCellAttributes(['style' => 'white-space: nowrap;'])
                     ->color('warning'),
 
                 TextColumn::make('tag')
                     ->badge()
+                    ->extraCellAttributes(['style' => 'white-space: nowrap;'])
                     ->color('gray')
                     ->placeholder('—'),
 
                 ToggleColumn::make('is_active')
-                    ->label('Live'),
+                    ->label('Live')
+                    ->width('1%'),
             ])
             ->defaultSort('sort_order')
             ->reorderable('sort_order')
@@ -53,8 +56,8 @@ class TestimonialsTable
             ->emptyStateDescription('Add one and the reviews section appears on the home page.')
             ->paginated([25, 50])
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()->iconButton()->tooltip('Edit review'),
+                DeleteAction::make()->iconButton()->tooltip('Delete review'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

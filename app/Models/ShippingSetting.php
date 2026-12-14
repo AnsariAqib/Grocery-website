@@ -26,6 +26,13 @@ class ShippingSetting extends Model
         'seller_name',
         'seller_gst_tin',
         'default_weight_grams',
+        'shipping_fee',
+        'free_shipping_threshold',
+        'delivery_charges_enabled',
+        'intra_shipping_fee',
+        'intra_free_shipping_threshold',
+        'inter_shipping_fee',
+        'inter_free_shipping_threshold',
         'webhook_token',
         'is_active',
         'updated_by',
@@ -38,6 +45,13 @@ class ShippingSetting extends Model
     protected $casts = [
         'api_token_encrypted' => 'encrypted',
         'default_weight_grams' => 'integer',
+        'shipping_fee' => 'integer',
+        'free_shipping_threshold' => 'integer',
+        'delivery_charges_enabled' => 'boolean',
+        'intra_shipping_fee' => 'integer',
+        'intra_free_shipping_threshold' => 'integer',
+        'inter_shipping_fee' => 'integer',
+        'inter_free_shipping_threshold' => 'integer',
         'is_active' => 'boolean',
     ];
 

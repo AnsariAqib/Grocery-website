@@ -70,17 +70,15 @@
 
         {{-- Inquiries Table --}}
         <div style="display: flex; flex-direction: column; width: 100%; background: #FFFFFF; border: 1px solid #E8DFD3; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 14px rgba(43,24,16,0.05);">
-            <div style="width: 100%; overflow-x: auto;">
-                <table style="width: 100%; border-collapse: collapse; text-align: left;">
+            <div class="jt-admin-table-wrap">
+                <table class="jt-admin-table">
                     <thead>
-                        <tr style="background: #F4EDE3; border-bottom: 1px solid #E8DFD3;">
-                            <th style="padding: 0.85rem 1rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; color: #6E5A49; text-transform: uppercase; white-space: nowrap;">Customer</th>
-                            <th style="padding: 0.85rem 1rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; color: #6E5A49; text-transform: uppercase; white-space: nowrap;">Phone</th>
-                            <th style="padding: 0.85rem 1rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; color: #6E5A49; text-transform: uppercase; white-space: nowrap;">Inquiry Type</th>
-                            <th style="padding: 0.85rem 1rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; color: #6E5A49; text-transform: uppercase; white-space: nowrap;">Message</th>
-                            <th style="padding: 0.85rem 1rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; color: #6E5A49; text-transform: uppercase; white-space: nowrap;">Status</th>
-                            <th style="padding: 0.85rem 1rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; color: #6E5A49; text-transform: uppercase; white-space: nowrap;">Received</th>
-                            <th style="padding: 0.85rem 1rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; color: #6E5A49; text-transform: uppercase; text-align: right; white-space: nowrap;">Actions</th>
+                        <tr>
+                            <th style="width: 22%;">Customer</th>
+                            <th style="width: 14%;">Type</th>
+                            <th>Message</th>
+                            <th style="width: 14%;">Status</th>
+                            <th style="width: 1%; white-space: nowrap; text-align: right;">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -89,38 +87,36 @@
                                 $typeLabel = \App\Models\Inquiry::TYPES[$inq->inquiry_type] ?? ucfirst((string) ($inq->inquiry_type ?: 'General'));
                                 $isResolved = $inq->status === \App\Models\Inquiry::STATUS_RESOLVED;
                             @endphp
-                            <tr style="border-top: 1px solid #EFE7DC;">
-                                <td style="padding: 0.9rem 1rem;">
-                                    <div style="font-weight: 700; color: #2B1810; font-size: 0.9rem;">{{ $inq->name }}</div>
-                                    <div style="font-size: 0.78rem; color: #7C6A5B;">{{ $inq->email ?: 'No email provided' }}</div>
+                            <tr>
+                                <td data-label="Customer">
+                                    <div style="font-weight: 700; color: #2B1810; font-size: 0.88rem;">{{ $inq->name }}</div>
+                                    <div style="font-size: 0.78rem; margin-top: 2px;">
+                                        <a href="tel:{{ $inq->phone }}" style="font-weight: 700; color: #4A372B; text-decoration: none;">{{ $inq->phone }}</a>
+                                    </div>
+                                    <div style="font-size: 0.74rem; color: #7C6A5B;">{{ $inq->email ?: 'No email provided' }}</div>
                                 </td>
-                                <td style="padding: 0.9rem 1rem; white-space: nowrap;">
-                                    <a href="tel:{{ $inq->phone }}" style="font-weight: 700; color: #2B1810; text-decoration: none; font-size: 0.86rem;">
-                                        {{ $inq->phone }}
-                                    </a>
-                                </td>
-                                <td style="padding: 0.9rem 1rem; white-space: nowrap;">
-                                    <span style="display: inline-flex; padding: 0.25rem 0.65rem; border-radius: 8px; background: #FAF5EE; border: 1px solid #E8DFD3; font-size: 0.76rem; font-weight: 700; color: #4A372B;">
+                                <td data-label="Type">
+                                    <span style="display: inline-flex; padding: 0.22rem 0.6rem; border-radius: 8px; background: #FAF5EE; border: 1px solid #E8DFD3; font-size: 0.74rem; font-weight: 700; color: #4A372B;">
                                         {{ $typeLabel }}
                                     </span>
                                 </td>
-                                <td style="padding: 0.9rem 1rem; max-width: 280px; font-size: 0.83rem; color: #4A372B;">
-                                    {{ Str::limit($inq->message ?: '—', 80) }}
+                                <td data-label="Message" style="font-size: 0.82rem; color: #4A372B;">
+                                    {{ Str::limit($inq->message ?: '—', 95) }}
                                 </td>
-                                <td style="padding: 0.9rem 1rem; white-space: nowrap;">
-                                    <span style="display: inline-flex; padding: 0.26rem 0.7rem; border-radius: 9px; font-size: 0.75rem; font-weight: 700; border: 1px solid {{ $isResolved ? '#BBF7D0' : '#FDE68A' }}; background: {{ $isResolved ? '#DCFCE7' : '#FEF3C7' }}; color: {{ $isResolved ? '#15803D' : '#B45309' }};">
+                                <td data-label="Status">
+                                    <span style="display: inline-flex; padding: 0.22rem 0.65rem; border-radius: 9px; font-size: 0.73rem; font-weight: 700; border: 1px solid {{ $isResolved ? '#BBF7D0' : '#FDE68A' }}; background: {{ $isResolved ? '#DCFCE7' : '#FEF3C7' }}; color: {{ $isResolved ? '#15803D' : '#B45309' }};">
                                         {{ $isResolved ? 'Resolved' : 'New' }}
                                     </span>
+                                    <div style="font-size: 0.73rem; color: #7C6A5B; margin-top: 4px;">
+                                        {{ $inq->created_at?->diffForHumans() }}
+                                    </div>
                                 </td>
-                                <td style="padding: 0.9rem 1rem; font-size: 0.8rem; color: #7C6A5B; white-space: nowrap;">
-                                    {{ $inq->created_at?->diffForHumans() }}
-                                </td>
-                                <td style="padding: 0.9rem 1rem; text-align: right; white-space: nowrap;">
-                                    <div style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                                <td data-label="Actions" class="jt-actions-cell" style="text-align: right;">
+                                    <div class="jt-actions-row">
                                         <button
                                             type="button"
                                             wire:click="toggleStatus({{ $inq->id }})"
-                                            style="padding: 0.36rem 0.7rem; border-radius: 8px; border: 1px solid {{ $isResolved ? '#E5DDD2' : '#BBF7D0' }}; background: {{ $isResolved ? '#FAF5EE' : '#F0FDF4' }}; color: {{ $isResolved ? '#2B1810' : '#15803D' }}; font-size: 0.76rem; font-weight: 700; cursor: pointer;"
+                                            style="padding: 0.32rem 0.6rem; border-radius: 7px; border: 1px solid {{ $isResolved ? '#E5DDD2' : '#BBF7D0' }}; background: {{ $isResolved ? '#FAF5EE' : '#F0FDF4' }}; color: {{ $isResolved ? '#2B1810' : '#15803D' }}; font-size: 0.73rem; font-weight: 700; cursor: pointer;"
                                         >
                                             {{ $isResolved ? 'Reopen' : '✓ Resolve' }}
                                         </button>
@@ -129,7 +125,7 @@
                                             href="{{ $inq->whatsappUrl() }}"
                                             target="_blank"
                                             rel="noopener"
-                                            style="padding: 0.36rem 0.7rem; border-radius: 8px; border: 1px solid #BBF7D0; background: #ECFDF5; color: #047857; font-size: 0.76rem; font-weight: 700; text-decoration: none;"
+                                            style="padding: 0.32rem 0.6rem; border-radius: 7px; border: 1px solid #BBF7D0; background: #ECFDF5; color: #047857; font-size: 0.73rem; font-weight: 700; text-decoration: none;"
                                         >
                                             WhatsApp
                                         </a>
@@ -137,7 +133,7 @@
                                         <button
                                             type="button"
                                             wire:click="openViewModal({{ $inq->id }})"
-                                            style="padding: 0.36rem 0.7rem; border-radius: 8px; border: 1px solid #E5DDD2; background: #FFFFFF; color: #2B1810; font-size: 0.76rem; font-weight: 700; cursor: pointer;"
+                                            style="padding: 0.32rem 0.6rem; border-radius: 7px; border: 1px solid #E5DDD2; background: #FFFFFF; color: #2B1810; font-size: 0.73rem; font-weight: 700; cursor: pointer;"
                                         >
                                             View
                                         </button>
@@ -147,7 +143,7 @@
                                             wire:click="deleteInquiry({{ $inq->id }})"
                                             wire:confirm="Delete inquiry from {{ $inq->name }}?"
                                             title="Delete"
-                                            style="width: 30px; height: 30px; border-radius: 8px; border: 1px solid #FECACA; background: #FEF2F2; color: #DC2626; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;"
+                                            style="width: 28px; height: 28px; border-radius: 7px; border: 1px solid #FECACA; background: #FEF2F2; color: #DC2626; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;"
                                         >
                                             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -201,7 +197,7 @@
     {{-- View & Notes Modal --}}
     @if($viewModalOpen && $this->selectedInquiry)
         @php $item = $this->selectedInquiry; @endphp
-        <div style="position: fixed; inset: 0; z-index: 50; background: rgba(43,24,16,0.55); display: flex; align-items: center; justify-content: center; padding: 1rem;">
+        <div wire:keydown.escape.window="$set('viewModalOpen', false)" style="position: fixed; inset: 0; z-index: 50; background: rgba(43,24,16,0.55); display: flex; align-items: center; justify-content: center; padding: 1rem;">
             <div style="width: 100%; max-width: 540px; background: #FFFFFF; border-radius: 16px; border: 1px solid #E8DFD3; padding: 1.5rem; box-shadow: 0 24px 48px rgba(43,24,16,0.24);">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
                     <h3 style="font-family: 'Playfair Display', Georgia, serif; font-size: 1.3rem; font-weight: 700; color: #2B1810; margin: 0;">
@@ -210,7 +206,7 @@
                     <button type="button" wire:click="$set('viewModalOpen', false)" style="width: 32px; height: 32px; border-radius: 9999px; border: 1px solid #E5DDD2; background: #FFFFFF; cursor: pointer;">&times;</button>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; background: #FAF5EE; border: 1px solid #EFE7DC; border-radius: 12px; padding: 0.9rem; margin-bottom: 1rem; font-size: 0.84rem;">
+                <div class="jt-modal-grid-2" style="background: #FAF5EE; border: 1px solid #EFE7DC; border-radius: 12px; padding: 0.9rem; margin-bottom: 1rem; font-size: 0.84rem;">
                     <div><span style="color: #7C6A5B;">Phone:</span> <strong>{{ $item->phone }}</strong></div>
                     <div><span style="color: #7C6A5B;">Email:</span> <strong>{{ $item->email ?: '—' }}</strong></div>
                     <div><span style="color: #7C6A5B;">Type:</span> <strong>{{ \App\Models\Inquiry::TYPES[$item->inquiry_type] ?? ucfirst((string) $item->inquiry_type) }}</strong></div>

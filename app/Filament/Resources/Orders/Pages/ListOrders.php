@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\OrderStatusLog;
 use App\Models\ShippingSetting;
 use App\Services\DelhiveryService;
+use App\Services\InvoiceService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Page;
@@ -42,6 +43,12 @@ class ListOrders extends Page
     // Cancel & Delete modal
     public bool $deleteModalOpen = false;
     public string $deleteReason = '';
+
+    // Schedule Delhivery Pickup modal
+    public bool $pickupModalOpen = false;
+    public string $pickupDate = '';
+    public string $pickupTime = '14:00:00';
+    public int $pickupCount = 1;
 
     public function setTab(string $tab): void
     {
@@ -136,6 +143,55 @@ class ListOrders extends Page
             fn () => print ($pdf->output()),
             "label-{$order->order_number}.pdf"
         );
+    }
+
+    public function downloadInvoice(int $id, InvoiceService $invoices): ?StreamedResponse
+    {
+        $order = Order::withTrashed()->find($id);
+        if (! $order) {
+            return null;
+        }
+
+        return $invoices->downloadStream($order);
+    }
+
+    public function openPickupModal(): void
+    {
+        $packedCount = Order::query()
+            ->where('status', Order::STATUS_PACKED)
+            ->whereNotNull('awb_number')
+            ->count();
+
+        $this->pickupDate = now()->addDay()->format('Y-m-d');
+        $this->pickupTime = '14:00:00';
+        $this->pickupCount = max(1, $packedCount);
+        $this->pickupModalOpen = true;
+    }
+
+    public function submitPickup(DelhiveryService $delhivery): void
+    {
+        $this->validate([
+            'pickupDate' => ['required', 'date', 'after_or_equal:today'],
+            'pickupTime' => ['required', 'string', 'max:20'],
+            'pickupCount' => ['required', 'integer', 'min:1', 'max:500'],
+        ]);
+
+        $res = $delhivery->requestPickup($this->pickupDate, $this->pickupTime, $this->pickupCount);
+        $this->pickupModalOpen = false;
+
+        if ($res['ok']) {
+            Notification::make()
+                ->title('Pickup Requested')
+                ->body($res['message'])
+                ->success()
+                ->send();
+        } else {
+            Notification::make()
+                ->title('Pickup Request Failed')
+                ->body($res['message'])
+                ->warning()
+                ->send();
+        }
     }
 
     public function openOverrideModal(int $id): void

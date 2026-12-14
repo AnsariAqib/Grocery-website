@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\OrderStatusLog;
 use App\Models\ShippingSetting;
 use App\Services\DelhiveryService;
+use App\Services\InvoiceService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -140,6 +141,12 @@ class OrdersTable
                             Notification::make()->title($res['message'])->info()->send();
                         }
                     }),
+
+                Action::make('downloadInvoice')
+                    ->label('Invoice')
+                    ->icon('heroicon-o-document-text')
+                    ->color('gray')
+                    ->action(fn (Order $record, InvoiceService $invoices): StreamedResponse => $invoices->downloadStream($record)),
 
                 Action::make('downloadLabel')
                     ->label('Label')

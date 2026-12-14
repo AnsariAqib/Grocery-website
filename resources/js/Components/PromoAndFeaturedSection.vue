@@ -127,9 +127,10 @@
       </div>
     </section>
 
-    <!-- 2. Featured Products + Mega Grocery Sale Banner + Our Best Sellers -->
-    <template v-for="(section, sIdx) in productSections" :key="section.titleLead + section.titleAccent">
+    <!-- 2. Dynamic Product Showcase Sections -->
+    <template v-for="(section, sIdx) in productSections" :key="section.key">
       <section
+        v-if="section.items.length"
         :id="sectionId(section)"
         class="fl-showcase-section"
         :class="{ 'is-alt': section.altBg }"
@@ -171,36 +172,67 @@
                   <p class="fl-card-unit">{{ product.unit }}</p>
 
                   <div class="fl-card-price-row">
-                    <span class="fl-card-price">₹{{ product.price }}</span>
-                    <span class="fl-card-old">₹{{ product.oldPrice }}</span>
-                    <span class="fl-card-off">{{ product.off }}</span>
+                    <span v-if="!product.priceOnRequest && product.price > 0" class="fl-card-price">₹{{ product.price }}</span>
+                    <span v-else class="fl-card-price">Price on Request</span>
+                    <span v-if="product.oldPrice && product.oldPrice > product.price" class="fl-card-old">₹{{ product.oldPrice }}</span>
+                    <span v-if="product.off" class="fl-card-off">{{ product.off }}</span>
                   </div>
 
-                  <div class="fl-card-rating">
+                  <div v-if="product.rating" class="fl-card-rating">
                     <i class="fa-solid fa-star"></i>
                     <strong>{{ product.rating }}</strong>
-                    <span>({{ product.reviews }} reviews)</span>
+                    <span v-if="product.reviews">({{ product.reviews }} reviews)</span>
                   </div>
                 </div>
               </Link>
 
               <div class="fl-card-body">
-                <button
-                  type="button"
+                <template v-if="!product.priceOnRequest && product.price > 0">
+                  <div v-if="cartQty(product) > 0" class="fl-card-qty-stepper">
+                    <button
+                      type="button"
+                      class="fl-qty-step-btn"
+                      aria-label="Decrease quantity"
+                      @click="changeCardQty(product, -1)"
+                    >
+                      <i class="fa-solid fa-minus"></i>
+                    </button>
+                    <span class="fl-qty-step-val">{{ cartQty(product) }}</span>
+                    <button
+                      type="button"
+                      class="fl-qty-step-btn"
+                      aria-label="Increase quantity"
+                      @click="changeCardQty(product, 1)"
+                    >
+                      <i class="fa-solid fa-plus"></i>
+                    </button>
+                  </div>
+                  <button
+                    v-else
+                    type="button"
+                    class="fl-card-cart-btn"
+                    @click="addToCart(product)"
+                  >
+                    <i class="fa-solid fa-cart-shopping"></i>
+                    Add to Cart
+                  </button>
+                </template>
+                <Link
+                  v-else
+                  :href="productHref(product)"
                   class="fl-card-cart-btn"
-                  @click="addToCart(product)"
+                  style="text-decoration:none;"
                 >
-                  <i class="fa-solid fa-cart-shopping"></i>
-                  {{ addedId === product.id ? 'Added!' : 'Add to Cart' }}
-                </button>
+                  View Product <i class="fa-solid fa-arrow-right"></i>
+                </Link>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- How to Use (4 Reels, Hover to Play) -->
-      <section v-if="section.titleLead === 'Dehydrated'" id="how-to-use" class="fl-mandi-section">
+      <!-- How to Use Reels -->
+      <section v-if="section.titleLead === 'Dehydrated' && displayReels.length" id="how-to-use" class="fl-mandi-section">
         <div class="container">
           <div class="fl-mandi-header">
             <h2 class="fl-mandi-title">How to <span>Use</span></h2>
@@ -255,7 +287,7 @@
     </template>
 
     <!-- 5. Customer Reviews Section -->
-    <section class="fl-reviews-section">
+    <section v-if="activeReviews.length" class="fl-reviews-section">
       <div class="container">
         <div class="fl-reviews-top">
           <h2 class="fl-reviews-heading">
@@ -263,11 +295,11 @@
             ride with <span class="fl-rev-accent">confidence.</span>
           </h2>
           <div class="fl-reviews-trust">
-            <span>4.8/5</span>
+            <span>{{ averageRating }}/5</span>
             <span class="fl-rev-sep">|</span>
-            <span class="fl-tp-badge"><i class="fa-solid fa-star"></i> Trustpilot</span>
+            <span class="fl-tp-badge"><i class="fa-solid fa-star"></i> Customer Reviews</span>
             <span class="fl-rev-sep">|</span>
-            <span>Based on 5210 reviews</span>
+            <span>Based on {{ activeReviews.length }} {{ activeReviews.length === 1 ? 'review' : 'reviews' }}</span>
           </div>
         </div>
 
@@ -394,7 +426,7 @@ const props = defineProps({
   },
 });
 
-const { addItem } = useCart();
+const { addItem, getItemQty, updateItemQty } = useCart();
 const addedId = ref(null);
 const reviewOffset = ref(0);
 const openFaqIdx = ref(0);
@@ -460,57 +492,6 @@ function handleReelClick(idx, reel) {
   }
 }
 
-const offers = [
-  {
-    badge: 'Seasonal Fresh',
-    icon: 'fa-leaf',
-    iconColor: '#120904',
-    badgeBg: '#F5A600',
-    badgeColor: '#120904',
-    titleColor: '#FFFBF4',
-    subColor: '#F5E9D6',
-    btnBg: '#F5A600',
-    btnColor: '#120904',
-    title: 'Up to 30% OFF',
-    subtitle: 'on Fresh Fruits',
-    href: '/products',
-    image: '/assets/fruits and veggies.webp',
-    bg: 'linear-gradient(135deg, #1E1008 0%, #3A1E10 100%)',
-  },
-  {
-    badge: 'Pantry Savings',
-    icon: 'fa-tag',
-    iconColor: '#EB6B24',
-    badgeBg: '#FFFFFF',
-    badgeColor: '#1A0E07',
-    titleColor: '#1A0E07',
-    subColor: '#4A2E1B',
-    btnBg: '#1A0E07',
-    btnColor: '#FFFFFF',
-    title: 'Up to 25% OFF',
-    subtitle: 'on Everyday Staples',
-    href: '/products',
-    image: '/assets/store-categories-products.webp',
-    bg: 'linear-gradient(135deg, #FBF4E9 0%, #F5E9D6 100%)',
-  },
-  {
-    badge: 'Snack Bonanza',
-    icon: 'fa-gift',
-    iconColor: '#B83D0E',
-    badgeBg: '#FFFBF4',
-    badgeColor: '#1A0E07',
-    titleColor: '#FFFFFF',
-    subColor: '#FFF5EB',
-    btnBg: '#1A0E07',
-    btnColor: '#FFFFFF',
-    title: 'Buy 1 Get 1 FREE',
-    subtitle: 'on Selected Snacks',
-    href: '/promotions',
-    image: '/assets/cat-7.webp',
-    bg: 'linear-gradient(135deg, #D9531E 0%, #B83D0E 100%)',
-  },
-];
-
 const offerPalettes = [
   {
     bg: 'linear-gradient(135deg, #E8F5DF 0%, #D4ECC4 100%)',
@@ -547,24 +528,16 @@ const offersSectionRef = ref(null);
 let offersObserver = null;
 const offersEnabled = computed(() => props.offerConfig?.enabled !== false);
 
-const offerMasalaPlateImages = [
-  '/assets/offer-marinated-paneer.png',
-  '/assets/offer-marinated-chicken.png',
-  '/assets/offer-marinated-mutton.png',
-];
-
 const visibleOffers = computed(() => {
-  const list = Array.isArray(props.offerConfig?.cards) && props.offerConfig.cards.length
-    ? props.offerConfig.cards
-    : offers;
+  const list = Array.isArray(props.offerConfig?.cards) ? props.offerConfig.cards : [];
   return list
     .filter((item) => item?.enabled !== false)
     .map((item, idx) => {
       const palette = offerPalettes[idx % 3];
       return {
         ...item,
-        image: offerMasalaPlateImages[idx % offerMasalaPlateImages.length],
-        bg: palette.bg,
+        image: item.image || '',
+        bg: item.bg || palette.bg,
         theme: palette.theme,
         icon: item.icon || palette.icon,
         iconColor: item.iconColor || palette.iconColor,
@@ -585,7 +558,7 @@ const stepAngle = computed(() => 360 / Math.max(visibleOffers.value.length, 3));
 
 const currentOffer = computed(() => {
   const list = visibleOffers.value;
-  if (!list.length) return offers[0];
+  if (!list.length) return {};
   return list[activeOfferIdx.value % list.length] || list[0];
 });
 
@@ -652,10 +625,11 @@ watch(
 );
 
 onMounted(() => {
-  // Preload all offer plate images so slide transitions never flash or stall.
-  offerMasalaPlateImages.forEach((src) => {
+  // Preload offer card images so slide transitions never flash or stall.
+  visibleOffers.value.forEach((offer) => {
+    if (!offer?.image) return;
     const img = new Image();
-    img.src = src;
+    img.src = offer.image;
   });
 
   startOfferTimer();
@@ -683,112 +657,42 @@ onBeforeUnmount(() => {
   offersObserver = null;
 });
 
-const defaultProductSections = [
-  {
-    key: 'marination',
-    titleLead: 'Marination',
-    titleAccent: 'Masala',
-    badge: 'Ready to Use',
-    subtitle: '',
-    viewAllHref: '/products',
-    altBg: false,
-    items: [
-      { id: 'f1', name: 'Fresh Vegetables', unit: '1 kg', rating: '4.8', reviews: '2,426', price: 149, oldPrice: 179, off: '17% OFF', image: '/assets/vizora-garam-masala.webp', contain: true },
-      { id: 'f2', name: 'Organic Milk', unit: '1 L', rating: '4.7', reviews: '1,920', price: 79, oldPrice: 89, off: '11% OFF', image: '/assets/vizora-tomato-powder.webp', contain: true },
-      { id: 'f3', name: 'Grocery Essentials', unit: '500 g', rating: '4.5', reviews: '1,348', price: 149, oldPrice: 169, off: '12% OFF', image: '/assets/vizora-black-pepper.webp', contain: true },
-      { id: 'f4', name: 'Daily Snacks Pack', unit: '400 g', rating: '4.6', reviews: '1,072', price: 229, oldPrice: 259, off: '12% OFF', image: '/assets/vizora-onion-powder.webp', contain: true },
-      { id: 'f5', name: 'Dry Fruits Mix', unit: '250 g', rating: '4.7', reviews: '892', price: 249, oldPrice: 299, off: '17% OFF', image: '/assets/vizora-green-cardamom.webp', contain: true },
-    ],
-  },
-  {
-    key: 'dehydrated',
-    titleLead: 'Dehydrated',
-    titleAccent: 'Masala Powder',
-    stackTitle: true,
-    subtitle: '',
-    viewAllHref: '/products',
-    altBg: true,
-    items: [
-      { id: 'n2', name: 'Raw Forest Honey', unit: '500 g', rating: '4.9', reviews: '428', price: 349, oldPrice: 420, off: '17% OFF', image: '/assets/new-2.webp' },
-      { id: 'n3', name: 'Organic Brown Chana', unit: '1 kg', rating: '4.6', reviews: '245', price: 115, oldPrice: 140, off: '18% OFF', image: '/uploads/products/6.webp' },
-      { id: 'n4', name: 'A2 Cow Ghee', unit: '500 ml', rating: '4.9', reviews: '519', price: 599, oldPrice: 720, off: '17% OFF', image: '/assets/cat-3.webp' },
-      { id: 'n5', name: 'Himalayan Pink Salt', unit: '1 kg', rating: '4.7', reviews: '384', price: 89, oldPrice: 115, off: '23% OFF', image: '/uploads/products/8.webp' },
-    ],
-  },
-  {
-    key: 'best_spices',
-    titleLead: 'Best Spices',
-    titleAccent: 'Masala',
-    stackTitle: true,
-    subtitle: '',
-    viewAllHref: '/products',
-    altBg: true,
-    items: [
-      { id: 'b1', name: 'Fresh Red Apples', unit: '1 kg', rating: '4.6', reviews: '1,248', price: 149, oldPrice: 209, off: '29% OFF', image: '/assets/best-1.webp' },
-      { id: 'b2', name: 'Fresh Bananas', unit: '1 kg', rating: '4.5', reviews: '862', price: 59, oldPrice: 79, off: '23% OFF', image: '/assets/best-2.webp' },
-      { id: 'b3', name: 'Fresh Tomatoes', unit: '1 kg', rating: '4.7', reviews: '1,356', price: 39, oldPrice: 54, off: '28% OFF', image: '/assets/best-3.webp' },
-      { id: 'b4', name: 'Fresh Potatoes', unit: '2 kg', rating: '4.5', reviews: '983', price: 69, oldPrice: 99, off: '29% OFF', image: '/assets/best-4.webp' },
-      { id: 'b5', name: 'Onions', unit: '1 kg', rating: '4.6', reviews: '1,142', price: 45, oldPrice: 65, off: '30% OFF', image: '/assets/best-5.webp' },
-    ],
-  },
+const sectionMeta = [
+  { key: 'marination', titleLead: 'Marination', titleAccent: 'Masala', badge: 'Ready to Use', subtitle: '', viewAllHref: '/products', altBg: false },
+  { key: 'dehydrated', titleLead: 'Dehydrated', titleAccent: 'Masala Powder', stackTitle: true, subtitle: '', viewAllHref: '/products', altBg: true },
+  { key: 'best_spices', titleLead: 'Best Spices', titleAccent: 'Masala', stackTitle: true, subtitle: '', viewAllHref: '/products', altBg: true },
 ];
 
-const productSections = computed(() => defaultProductSections.map((section) => {
+const productSections = computed(() => sectionMeta.map((section) => {
   const dynamicItems = props.homeProductSections?.[section.key];
-  const list = Array.isArray(dynamicItems) && dynamicItems.length ? dynamicItems : section.items;
+  const list = Array.isArray(dynamicItems) ? dynamicItems : [];
   return {
     ...section,
     items: list.slice(0, 5),
   };
 }));
 
-const mandiReels = [
-  { id: 1, title: 'Marination Prep', sourceType: 'upload', image: '/assets/mandi-1.webp', video: '' },
-  { id: 2, title: 'Slow-Roasted Blend', sourceType: 'upload', image: '/assets/mandi-2.webp', video: '' },
-  { id: 3, title: 'Smoky Grill Finish', sourceType: 'upload', image: '/assets/mandi-3.webp', video: '' },
-  { id: 4, title: 'Serve & Enjoy', sourceType: 'upload', image: '/assets/mandi-4.webp', video: '' },
-];
-
 const displayReels = computed(() => {
-  const list = Array.isArray(props.reels) && props.reels.length ? props.reels : mandiReels;
+  const list = Array.isArray(props.reels) ? props.reels : [];
   return list.slice(0, 6);
 });
 
-const reviews = [
-  {
-    name: 'Kiran',
-    location: 'Bareilly, UP',
-    avatar: '/assets/reviewer-1.webp',
-    text: 'The produce is always fresh and the quality is very good. Delivery is on time and packaging is neat.',
-  },
-  {
-    name: 'Sana Parveen',
-    location: 'Rampur, UP',
-    avatar: '/assets/reviewer-2.webp',
-    text: 'I love the farm-fresh quality. The vegetables and fruits stay fresh for longer.',
-  },
-  {
-    name: 'Mohd. Faizan',
-    location: 'Lucknow, UP',
-    avatar: '/assets/reviewer-3.webp',
-    text: 'Great experience! Easy to order, fair prices and a good variety of daily groceries.',
-  },
-];
-
 const activeReviews = computed(() => {
-  if (Array.isArray(props.testimonials) && props.testimonials.length > 0) {
-    return props.testimonials.map((item, idx) => ({
-      id: item.id || `rev-${idx}`,
-      name: item.name,
-      location: item.role || item.tag || 'Verified Customer',
-      text: item.quote,
-      rating: item.rating || 5,
-      icon: item.icon || 'fa-user-tie',
-      avatar: `/assets/reviewer-${(idx % 3) + 1}.webp`,
-    }));
-  }
+  if (!Array.isArray(props.testimonials)) return [];
+  return props.testimonials.map((item, idx) => ({
+    id: item.id || `rev-${idx}`,
+    name: item.name,
+    location: item.role || item.tag || 'Verified Customer',
+    text: item.quote,
+    rating: Number(item.rating) || 5,
+    icon: item.icon || 'fa-user-tie',
+  }));
+});
 
-  return reviews;
+const averageRating = computed(() => {
+  if (!activeReviews.value.length) return '5.0';
+  const sum = activeReviews.value.reduce((acc, r) => acc + (Number(r.rating) || 5), 0);
+  return (sum / activeReviews.value.length).toFixed(1);
 });
 
 const visibleReviews = computed(() => {
@@ -815,23 +719,28 @@ function slugify(name) {
 }
 
 function productHref(product) {
-  const slug = slugify(product.name);
-  const params = new URLSearchParams({
-    name: product.name,
-    image: product.image,
-    price: String(product.price),
-    oldPrice: String(product.oldPrice),
-    unit: product.unit,
-    off: product.off,
-    rating: product.rating,
-    reviews: product.reviews,
-  });
+  if (product.href) return product.href;
+  const slug = product.slug || slugify(product.name);
+  return `/products/${slug}`;
+}
 
-  return `/products/${slug}?${params.toString()}`;
+function cartQty(product) {
+  return getItemQty(product.id, product.unit || '');
+}
+
+function changeCardQty(product, delta) {
+  updateItemQty(product.id, product.unit || '', delta);
 }
 
 function addToCart(product) {
-  addItem(product);
+  const unit = product.unit || '';
+  const added = addItem({
+    ...product,
+    productId: Number(product.id),
+    unit,
+    unitLabel: unit,
+  });
+  if (!added) return;
   addedId.value = product.id;
   setTimeout(() => {
     if (addedId.value === product.id) addedId.value = null;
@@ -1494,6 +1403,43 @@ function addToCart(product) {
 
 .fl-card-cart-btn:hover {
   background-color: #2B160B;
+}
+
+.fl-card-qty-stepper {
+  width: 100%;
+  height: 36px;
+  border-radius: 8px;
+  background-color: #1A0E07;
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.fl-qty-step-btn {
+  width: 38px;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: #F5A60A;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease;
+}
+
+.fl-qty-step-btn:hover {
+  background-color: rgba(245, 166, 10, 0.16);
+}
+
+.fl-qty-step-val {
+  font-size: 13px;
+  font-weight: 800;
+  color: #FFFFFF;
 }
 
 /* Mega Grocery Sale Full-Bleed Photographic Banner */
@@ -3325,7 +3271,8 @@ function addToCart(product) {
   .fl-card-body {
     padding: 0 2px 2px;
   }
-  .fl-card-cart-btn {
+  .fl-card-cart-btn,
+  .fl-card-qty-stepper {
     height: 34px;
     font-size: 12.5px;
     border-radius: 8px;

@@ -58,7 +58,7 @@
                   <button type="button" aria-label="Decrease quantity" @click="updateQty(item.id, -1)">
                     <i class="fa-solid fa-minus"></i>
                   </button>
-                  <span>{{ item.qty }}{{ (item.unitLabel || item.unit) ? ` ${item.unitLabel || item.unit}` : '' }}</span>
+                  <span>{{ item.qty }}</span>
                   <button type="button" aria-label="Increase quantity" @click="updateQty(item.id, 1)">
                     <i class="fa-solid fa-plus"></i>
                   </button>

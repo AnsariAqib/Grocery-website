@@ -223,7 +223,7 @@
                 </div>
                 <div class="fl-co-mini-info">
                   <strong>{{ item.name }}</strong>
-                  <span>Qty: {{ item.qty }}{{ (item.unitLabel || item.unit) ? ` ${item.unitLabel || item.unit}` : '' }}</span>
+                  <span>Qty: {{ item.qty }}</span>
                 </div>
                 <span class="fl-co-mini-price">₹{{ item.price * item.qty }}</span>
               </div>

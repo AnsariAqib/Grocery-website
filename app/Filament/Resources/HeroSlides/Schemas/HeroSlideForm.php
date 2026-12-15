@@ -8,7 +8,6 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -18,17 +17,14 @@ class HeroSlideForm
 {
     /**
      * The places a hero button usually goes, offered by name so nobody has to
-     * remember that the B2B panel is "#b2b".
+     * remember anchor names.
      */
     private const PRESETS = [
         '#categories' => 'Home: Store Categories Section',
-        '#b2b' => 'Home: B2B Commercial Section',
         '#promotions' => 'Home: Promotions Section',
         '#home' => 'Home: Top Section',
         '/products' => 'Page: All Products',
         '/categories' => 'Page: All Categories',
-        '/b2b-categories' => 'Page: B2B Categories',
-        '/stores' => 'Page: Store Locations',
         '/promotions' => 'Page: All Promotions',
         '/about' => 'Page: About Us',
         '/contact' => 'Page: Contact Us',
@@ -56,7 +52,7 @@ class HeroSlideForm
                         ->label('Headline')
                         ->required()
                         ->rows(3)
-                        ->helperText('Surround a word with *asterisks* to make it an orange gradient (e.g. We sell *quality* products). Press Enter for line breaks.')
+                        ->helperText('Write plain headline text. Press Enter for line breaks.')
                         ->columnSpanFull(),
 
                     Textarea::make('subtext')
@@ -65,37 +61,20 @@ class HeroSlideForm
                 ])
                 ->columns(2),
 
-            Section::make('Buttons')
+            Section::make('Button')
                 ->schema([
-                    Fieldset::make('Orange Button')
-                        ->schema([
-                            TextInput::make('btn_primary_text')
-                                ->label('Button text')
-                                ->maxLength(255),
-
-                            Toggle::make('btn_primary_has_arrow')
-                                ->label('Show arrow icon')
-                                ->default(true),
-
-                            ...self::linkFields('btn_primary_link'),
-                        ])
-                        ->columns(1)
+                    TextInput::make('btn_primary_text')
+                        ->label('Button text')
+                        ->maxLength(255)
                         ->columnSpan(1),
 
-                    Fieldset::make('Navy Button')
-                        ->schema([
-                            TextInput::make('btn_navy_text')
-                                ->label('Button text')
-                                ->maxLength(255),
-
-                            Toggle::make('btn_navy_has_arrow')
-                                ->label('Show arrow icon')
-                                ->default(true),
-
-                            ...self::linkFields('btn_navy_link'),
-                        ])
-                        ->columns(1)
+                    Toggle::make('btn_primary_has_arrow')
+                        ->label('Show arrow icon')
+                        ->default(true)
+                        ->inline(false)
                         ->columnSpan(1),
+
+                    ...self::linkFields('btn_primary_link'),
                 ])
                 ->columns(2),
 
@@ -154,7 +133,8 @@ class HeroSlideForm
                         $set($field, $state);
                     }
                 })
-                ->helperText('Fills the box below with one of the usual places. Or leave this alone and type any address yourself.'),
+                ->helperText('Fills the box below with one of the usual places. Or leave this alone and type any address yourself.')
+                ->columnSpanFull(),
 
             // Always on screen, never hidden behind the list. Hiding it was the
             // obvious design and the wrong one: the field the list writes into
@@ -166,8 +146,9 @@ class HeroSlideForm
             TextInput::make($field)
                 ->label('Link')
                 ->maxLength(255)
-                ->placeholder('/products/basmati-rice-premium-long-grain')
-                ->helperText('Set by the list above, or type your own: a page on this site (/products, /contact), one product, a section (#b2b), or a full https:// address somewhere else — which opens in a new tab.'),
+                ->placeholder('/products?category=Masala%20%26%20Spices')
+                ->helperText('Set by the list above, or type your own: a page on this site (/products, /contact), one product, a section (#categories), or a full https:// address somewhere else.')
+                ->columnSpanFull(),
         ];
     }
 }

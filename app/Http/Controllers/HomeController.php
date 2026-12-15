@@ -41,9 +41,6 @@ class HomeController extends Controller
                 'btnPrimaryText' => $slide->btn_primary_text,
                 'btnPrimaryLink' => $slide->btn_primary_link,
                 'btnPrimaryHasArrow' => $slide->btn_primary_has_arrow,
-                'btnNavyText' => $slide->btn_navy_text,
-                'btnNavyLink' => $slide->btn_navy_link,
-                'btnNavyHasArrow' => $slide->btn_navy_has_arrow,
             ])->values(),
             'stats' => Stat::active()->ordered()->get()->map(fn (Stat $stat) => [
                 'label' => $stat->label,

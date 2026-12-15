@@ -28,22 +28,13 @@
             <p v-if="currentSlide?.subtext" class="hero-masala-subtext">
               {{ currentSlide.subtext }}
             </p>
-            <div v-if="currentSlide?.btnPrimaryText || currentSlide?.btnNavyText" class="hero-cta-group">
+            <div v-if="currentSlide?.btnPrimaryText" class="hero-cta-group">
               <Link
-                v-if="currentSlide.btnPrimaryText"
                 :href="currentSlide.btnPrimaryLink || '/products'"
                 class="hero-btn-primary hero-masala-btn"
               >
                 {{ currentSlide.btnPrimaryText }}
                 <i v-if="currentSlide.btnPrimaryHasArrow !== false" class="fa-solid fa-arrow-right"></i>
-              </Link>
-              <Link
-                v-if="currentSlide.btnNavyText"
-                :href="currentSlide.btnNavyLink || '/categories'"
-                class="hero-btn-navy"
-              >
-                {{ currentSlide.btnNavyText }}
-                <i v-if="currentSlide.btnNavyHasArrow" class="fa-solid fa-arrow-right"></i>
               </Link>
             </div>
           </div>

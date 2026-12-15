@@ -34,10 +34,9 @@ class HeroSlidesTable
                     ->searchable(),
 
                 TextColumn::make('btn_primary_text')
-                    ->label('Buttons')
+                    ->label('Button')
                     ->wrap()
                     ->formatStateUsing(fn (?string $state) => strip_tags((string) $state))
-                    ->description(fn ($record) => strip_tags((string) $record->btn_navy_text))
                     ->color('gray')
                     ->toggleable(),
 

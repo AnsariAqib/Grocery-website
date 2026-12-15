@@ -12,6 +12,7 @@ use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class HeroSlideResource extends Resource
 {
@@ -30,6 +31,15 @@ class HeroSlideResource extends Resource
     protected static ?string $pluralModelLabel = 'Hero Slides';
 
     protected static ?string $recordTitleAttribute = 'title_html';
+
+    public static function getRecordTitle(?Model $record): ?string
+    {
+        if (! $record) {
+            return null;
+        }
+
+        return trim((string) preg_replace('/\s+/', ' ', strip_tags((string) $record->getAttribute('title_html'))));
+    }
 
     public static function form(Schema $schema): Schema
     {

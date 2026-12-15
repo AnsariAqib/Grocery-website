@@ -389,7 +389,7 @@ import { useSite } from '@/composables/useSite';
 
 const page = usePage();
 const { site } = useSite();
-const { isAuthModalOpen, initialTab, openAuthModal, closeAuthModal } = useAuthModal();
+const { isAuthModalOpen, initialTab, redirectTo, openAuthModal, closeAuthModal } = useAuthModal();
 
 const activeTab = ref('login');
 const showPassword = ref(false);
@@ -568,8 +568,13 @@ async function handleSubmit() {
         remember: form.remember,
       });
       form.password = '';
-      router.reload({ only: ['auth'] });
+      const target = redirectTo.value;
       closeAuthModal();
+      if (target) {
+        router.visit(target);
+      } else {
+        router.reload({ only: ['auth'] });
+      }
     } else if (activeTab.value === 'register') {
       await axios.post('/auth/register', {
         name: form.name,
@@ -580,8 +585,13 @@ async function handleSubmit() {
       form.password = '';
       form.otp = '';
       otpSent.value = false;
-      router.reload({ only: ['auth'] });
+      const target = redirectTo.value;
       closeAuthModal();
+      if (target) {
+        router.visit(target);
+      } else {
+        router.reload({ only: ['auth'] });
+      }
     } else {
       const { data } = await axios.post('/auth/forgot-password/reset', {
         email: form.email,
@@ -628,7 +638,10 @@ onMounted(() => {
     }
   }
 });
-onUnmounted(() => window.removeEventListener('keydown', onKeyDown));
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKeyDown);
+  closeAuthModal();
+});
 </script>
 
 <style scoped>

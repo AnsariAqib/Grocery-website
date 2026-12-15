@@ -287,7 +287,7 @@ class CatalogueBuilder
      */
     private function logoPath(): ?string
     {
-        $path = public_path('assets/logo.png');
+        $path = public_path('assets/vizora-logo.jpg');
 
         return is_file($path) ? $path : null;
     }

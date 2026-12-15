@@ -4,14 +4,16 @@
       <div class="fl-footer-grid">
         <!-- Col 1: Brand + Social Icons -->
         <div class="fl-footer-brand">
-          <Link href="/" class="fl-footer-logo">
+          <Link
+            href="/"
+            class="fl-footer-logo"
+            :class="{ 'is-custom-logo': site.showLogoImage && site.logoUrl }"
+          >
             <img
-              v-if="site.logoUrl"
-              :src="site.logoUrl"
+              :src="(site.showLogoImage && site.logoUrl) ? site.logoUrl : '/assets/vizora-logo-white.png'"
               :alt="brandLabel"
               class="fl-footer-logo-img"
             >
-            <span v-else class="fl-footer-brand-text">{{ brandLabel }}</span>
           </Link>
 
           <p v-if="site.footerTagline" class="fl-footer-desc">
@@ -188,16 +190,23 @@ const phoneHref = computed(() => {
   align-items: center;
   text-decoration: none;
   margin-bottom: 14px;
+}
+
+.fl-footer-logo.is-custom-logo {
   background: #FFFFFF;
   padding: 6px 12px;
   border-radius: 10px;
 }
 
 .fl-footer-logo-img {
-  height: 44px;
+  height: 50px;
   width: auto;
   object-fit: contain;
   display: block;
+}
+
+.fl-footer-logo.is-custom-logo .fl-footer-logo-img {
+  height: 44px;
 }
 
 .fl-footer-brand-text {

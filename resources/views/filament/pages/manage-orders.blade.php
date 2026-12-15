@@ -17,25 +17,30 @@
         ];
     @endphp
 
-    <div style="display: flex; flex-direction: column; gap: 1.1rem;">
-        <p style="margin: -0.75rem 0 0.25rem; font-size: 0.9rem; color: #7C6A5B;">
+    <div class="jt-mo-wrap">
+        <p class="jt-mo-subtitle">
             Automated Delhivery shipment &amp; live delivery status tracking.
         </p>
 
-        {{-- Status Filter Pill Tabs --}}
-        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem;">
+        {{-- Status Filter Cards Grid --}}
+        <div class="jt-mo-tabs-grid">
             @foreach($tabs as $tab)
                 @php $isActive = $activeTab === $tab['key']; @endphp
                 <button
                     type="button"
                     wire:click="setTab('{{ $tab['key'] }}')"
-                    style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.85rem; border-radius: 12px; font-size: 0.82rem; font-weight: 700; cursor: pointer; transition: all 0.16s ease; border: 1px solid {{ $isActive ? '#2B1810' : '#E8DFD3' }}; background: {{ $isActive ? '#2B1810' : '#FFFFFF' }}; color: {{ $isActive ? '#FFFFFF' : '#2B1810' }}; box-shadow: {{ $isActive ? '0 6px 14px rgba(43,24,16,0.18)' : '0 1px 3px rgba(43,24,16,0.04)' }};"
+                    class="jt-mo-tab-card {{ $isActive ? 'is-active' : '' }}"
                 >
-                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="{{ $isActive ? '#F5A60A' : $tab['iconColor'] }}" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="{{ $tab['icon'] }}" />
-                    </svg>
-                    <span>{{ $tab['label'] }}</span>
-                    <span style="min-width: 22px; height: 22px; padding: 0 6px; border-radius: 7px; font-size: 0.74rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; background: {{ $isActive ? 'rgba(255,255,255,0.18)' : $tab['badgeBg'] }}; color: {{ $isActive ? '#FFFFFF' : $tab['badgeColor'] }};">
+                    <span class="jt-mo-tab-left">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="{{ $isActive ? '#F5A60A' : $tab['iconColor'] }}" stroke-width="2" style="flex-shrink: 0;">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="{{ $tab['icon'] }}" />
+                        </svg>
+                        <span class="jt-mo-tab-label">{{ $tab['label'] }}</span>
+                    </span>
+                    <span
+                        class="jt-mo-tab-count"
+                        style="background: {{ $isActive ? 'rgba(255,255,255,0.18)' : $tab['badgeBg'] }}; color: {{ $isActive ? '#FFFFFF' : $tab['badgeColor'] }};"
+                    >
                         {{ $tab['count'] }}
                     </span>
                 </button>
@@ -43,13 +48,10 @@
         </div>
 
         {{-- Search Bar + Sync All Visible + Date Range + Export --}}
-        <form
-            wire:submit="applySearch"
-            style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; background: #FFFFFF; border: 1px solid #E8DFD3; border-radius: 14px; padding: 0.7rem 0.85rem; box-shadow: 0 2px 8px rgba(43,24,16,0.04);"
-        >
-            <div style="display: flex; flex: 1 1 340px; align-items: center; gap: 0.6rem;">
-                <div style="position: relative; flex: 1;">
-                    <span style="position: absolute; left: 0.85rem; top: 50%; transform: translateY(-50%); color: #8C7A6B; pointer-events: none;">
+        <form wire:submit="applySearch" class="jt-mo-toolbar">
+            <div class="jt-mo-search-group">
+                <div class="jt-mo-search-box">
+                    <span class="jt-mo-search-icon">
                         <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
                         </svg>
@@ -58,32 +60,26 @@
                         type="text"
                         wire:model="searchInput"
                         placeholder="Search by Order ID, AWB, Customer, Phone or Item..."
-                        style="width: 100%; height: 40px; padding: 0 0.9rem 0 2.45rem; border: 1px solid #E5DDD2; border-radius: 10px; font-size: 0.86rem; color: #2B1810; background: #FCF9F5; outline: none;"
+                        class="jt-mo-search-input"
                     >
                 </div>
 
-                <button
-                    type="submit"
-                    style="height: 40px; padding: 0 1.15rem; border-radius: 10px; border: none; background: #2B1810; color: #FFFFFF; font-size: 0.84rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer;"
-                >
+                <button type="submit" class="jt-mo-btn jt-mo-btn-primary">
                     Search
                 </button>
 
                 @if($searchQuery !== '')
-                    <button
-                        type="button"
-                        wire:click="clearSearch"
-                        style="height: 40px; padding: 0 0.85rem; border-radius: 10px; border: 1px solid #E5DDD2; background: #FFFFFF; color: #7C6A5B; font-size: 0.8rem; font-weight: 600; cursor: pointer;"
-                    >
+                    <button type="button" wire:click="clearSearch" class="jt-mo-btn" style="color: #6E5A49;">
                         Clear
                     </button>
                 @endif
             </div>
 
-            <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
+            <div class="jt-mo-actions-group">
                 <select
                     wire:model.live="dateRange"
-                    style="height: 40px; padding: 0 0.85rem; border: 1px solid #E5DDD2; border-radius: 10px; font-size: 0.83rem; font-weight: 600; color: #4A372B; background: #FFFFFF; cursor: pointer;"
+                    class="jt-mo-btn"
+                    style="padding-right: 0.75rem; font-weight: 600;"
                 >
                     <option value="all">All Dates</option>
                     <option value="today">Today</option>
@@ -95,7 +91,7 @@
                     type="button"
                     wire:click="syncVisibleOrders"
                     wire:loading.attr="disabled"
-                    style="height: 40px; padding: 0 0.95rem; border-radius: 10px; border: 1px solid #BFDBFE; background: #EFF6FF; color: #1D4ED8; font-size: 0.83rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer;"
+                    class="jt-mo-btn jt-mo-btn-sync"
                 >
                     <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -106,7 +102,7 @@
                 <button
                     type="button"
                     wire:click="openPickupModal"
-                    style="height: 40px; padding: 0 0.95rem; border-radius: 10px; border: 1px solid #FDE68A; background: #FFFBEB; color: #92400E; font-size: 0.83rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer;"
+                    class="jt-mo-btn jt-mo-btn-pickup"
                 >
                     Schedule Pickup
                 </button>
@@ -114,7 +110,7 @@
                 <button
                     type="button"
                     wire:click="exportCsv"
-                    style="height: 40px; padding: 0 0.95rem; border-radius: 10px; border: 1px solid #E5DDD2; background: #FFFFFF; color: #2B1810; font-size: 0.83rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer;"
+                    class="jt-mo-btn"
                 >
                     Export
                 </button>
@@ -122,7 +118,7 @@
         </form>
 
         {{-- Orders Table --}}
-        <div style="display: flex; flex-direction: column; width: 100%; background: #FFFFFF; border: 1px solid #E8DFD3; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 14px rgba(43,24,16,0.05);">
+        <div class="jt-mo-table-card">
             <div class="jt-admin-table-wrap">
                 <table class="jt-admin-table">
                     <thead>
@@ -159,99 +155,107 @@
                             @endphp
                             <tr style="{{ $order->trashed() ? 'background: #FFFBFB;' : '' }}">
                                 <td data-label="Order">
-                                    <div style="display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap;">
-                                        <a
-                                            href="{{ \App\Filament\Resources\Orders\OrderResource::getUrl('edit', ['record' => $order->id]) }}"
-                                            style="font-weight: 800; color: #2B1810; text-decoration: none; font-size: 0.88rem;"
-                                        >
-                                            {{ $order->order_number }}
-                                        </a>
-                                        @if(filled($order->shipment_error))
-                                            <span
-                                                title="{{ $order->shipment_error }}"
-                                                style="display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 999px; background: #FEF2F2; border: 1px solid #FECACA; color: #DC2626; font-size: 0.7rem; font-weight: 900; cursor: help;"
+                                    <div class="jt-mo-cell-stack">
+                                        <div style="display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap;">
+                                            <a
+                                                href="{{ \App\Filament\Resources\Orders\OrderResource::getUrl('edit', ['record' => $order->id]) }}"
+                                                style="font-weight: 800; color: #2B1810; text-decoration: none; font-size: 0.9rem;"
                                             >
-                                                !
-                                            </span>
+                                                {{ $order->order_number }}
+                                            </a>
+                                            @if(filled($order->shipment_error))
+                                                <span
+                                                    title="{{ $order->shipment_error }}"
+                                                    style="display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 999px; background: #FEF2F2; border: 1px solid #FECACA; color: #DC2626; font-size: 0.7rem; font-weight: 900; cursor: help;"
+                                                >
+                                                    !
+                                                </span>
+                                            @endif
+                                        </div>
+                                        <div style="font-size: 0.75rem; color: #6E5A49;">
+                                            {{ $order->created_at?->diffForHumans() }}
+                                        </div>
+                                        @if($order->trashed())
+                                            <div style="font-size: 0.68rem; font-weight: 700; color: #DC2626;">Archived</div>
                                         @endif
                                     </div>
-                                    <div style="font-size: 0.74rem; color: #7C6A5B; margin-top: 3px;">
-                                        {{ $order->created_at?->diffForHumans() }}
-                                    </div>
-                                    @if($order->trashed())
-                                        <div style="font-size: 0.68rem; font-weight: 700; color: #DC2626; margin-top: 2px;">Archived</div>
-                                    @endif
                                 </td>
 
                                 <td data-label="Customer">
-                                    <div style="font-weight: 700; color: #2B1810; font-size: 0.86rem;">{{ $order->customer_name }}</div>
-                                    <div style="font-size: 0.75rem; color: #7C6A5B;">{{ $order->phone }} · {{ $order->city }} ({{ $order->pincode }})</div>
-                                    @if($order->user)
-                                        <div style="font-size: 0.71rem; color: #8C7A6B;">#USR-{{ $order->user->id }} · {{ $order->user->email }}</div>
-                                    @endif
+                                    <div class="jt-mo-cell-stack">
+                                        <div style="font-weight: 700; color: #2B1810; font-size: 0.88rem;">{{ $order->customer_name }}</div>
+                                        <div style="font-size: 0.76rem; color: #5C4B3E;">{{ $order->phone }} · {{ $order->city }} ({{ $order->pincode }})</div>
+                                        @if($order->user)
+                                            <div style="font-size: 0.72rem; color: #7C6A5B;">#USR-{{ $order->user->id }} · {{ $order->user->email }}</div>
+                                        @endif
+                                    </div>
                                 </td>
 
                                 <td data-label="Total & Payment">
-                                    <div style="font-weight: 800; color: #2B1810; font-size: 0.9rem;">
-                                        ₹{{ number_format((int) $order->total_amount) }}
-                                        <span style="font-weight: 500; font-size: 0.74rem; color: #7C6A5B;">· {{ $itemCount }} {{ Str::plural('item', $itemCount) }}</span>
-                                    </div>
-                                    <div style="display: flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; margin-top: 4px;">
-                                        <span style="display: inline-flex; padding: 0.14rem 0.45rem; border-radius: 6px; border: 1px solid #E5DDD2; background: #FFFFFF; font-size: 0.69rem; font-weight: 700; color: #4A372B;">
-                                            {{ strtoupper((string) $order->payment_method) }}
-                                        </span>
-                                        <span style="display: inline-flex; padding: 0.14rem 0.5rem; border-radius: 6px; background: {{ $payMeta['bg'] }}; color: {{ $payMeta['color'] }}; font-size: 0.69rem; font-weight: 700;">
-                                            {{ $payMeta['label'] }}
-                                        </span>
-                                    </div>
-                                    @if($order->needsRefundReview())
-                                        <div style="margin-top: 4px;">
-                                            <a
-                                                href="{{ $paymentsUrl }}"
-                                                style="display: inline-flex; align-items: center; gap: 4px; padding: 0.14rem 0.45rem; border-radius: 6px; background: #FFF7ED; border: 1px solid #FDBA74; color: #C2410C; font-size: 0.68rem; font-weight: 800; text-decoration: none;"
-                                            >
-                                                Refund Pending ↗
-                                            </a>
+                                    <div class="jt-mo-cell-stack">
+                                        <div style="font-weight: 800; color: #2B1810; font-size: 0.92rem;">
+                                            ₹{{ number_format((int) $order->total_amount) }}
+                                            <span style="font-weight: 600; font-size: 0.74rem; color: #6E5A49;">· {{ $itemCount }} {{ Str::plural('item', $itemCount) }}</span>
                                         </div>
-                                    @endif
+                                        <div style="display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap;">
+                                            <span style="display: inline-flex; padding: 0.16rem 0.48rem; border-radius: 6px; border: 1px solid #D8C9B6; background: #FFFFFF; font-size: 0.7rem; font-weight: 700; color: #4A372B;">
+                                                {{ strtoupper((string) $order->payment_method) }}
+                                            </span>
+                                            <span style="display: inline-flex; padding: 0.16rem 0.52rem; border-radius: 6px; background: {{ $payMeta['bg'] }}; color: {{ $payMeta['color'] }}; font-size: 0.7rem; font-weight: 700;">
+                                                {{ $payMeta['label'] }}
+                                            </span>
+                                        </div>
+                                        @if($order->needsRefundReview())
+                                            <div>
+                                                <a
+                                                    href="{{ $paymentsUrl }}"
+                                                    style="display: inline-flex; align-items: center; gap: 4px; padding: 0.16rem 0.48rem; border-radius: 6px; background: #FFF7ED; border: 1px solid #FDBA74; color: #C2410C; font-size: 0.69rem; font-weight: 800; text-decoration: none;"
+                                                >
+                                                    Refund Pending ↗
+                                                </a>
+                                            </div>
+                                        @endif
+                                    </div>
                                 </td>
 
                                 <td data-label="Status & Tracking">
-                                    <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
-                                        <span style="display: inline-flex; align-items: center; padding: 0.22rem 0.6rem; border-radius: 8px; border: 1px solid {{ $statusMeta['border'] }}; background: {{ $statusMeta['bg'] }}; color: {{ $statusMeta['color'] }}; font-size: 0.73rem; font-weight: 700;">
-                                            {{ $statusMeta['label'] }}
-                                        </span>
-                                        @if(filled($order->awb_number))
-                                            <a
-                                                href="https://www.delhivery.com/track-v2/package/{{ $order->awb_number }}"
-                                                target="_blank"
-                                                rel="noopener"
-                                                style="font-family: monospace; font-size: 0.76rem; font-weight: 700; color: #1D4ED8; text-decoration: underline;"
-                                            >
-                                                {{ $order->awb_number }} ↗
-                                            </a>
-                                        @else
-                                            <span style="font-size: 0.72rem; color: #9C8A7A;">No AWB</span>
-                                        @endif
-                                    </div>
-                                    @if(filled($order->status_reason))
-                                        <div title="{{ $order->status_reason }}" style="font-size: 0.72rem; color: #7C6A5B; margin-top: 3px;">
-                                            {{ Str::limit($order->status_reason, 50) }}
-                                        </div>
-                                    @endif
-                                    @if(filled($order->delhivery_status) || filled($order->delhivery_location))
-                                        <div style="font-size: 0.72rem; color: #4A372B; margin-top: 2px;">
-                                            {{ $order->delhivery_status ?: '' }}@if(filled($order->delhivery_location)) · {{ $order->delhivery_location }}@endif
-                                            @if($order->last_tracked_at)
-                                                <span style="color:#8C7A6B;">({{ $order->last_tracked_at->diffForHumans() }})</span>
+                                    <div class="jt-mo-cell-stack">
+                                        <div style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap;">
+                                            <span style="display: inline-flex; align-items: center; padding: 0.22rem 0.62rem; border-radius: 8px; border: 1px solid {{ $statusMeta['border'] }}; background: {{ $statusMeta['bg'] }}; color: {{ $statusMeta['color'] }}; font-size: 0.73rem; font-weight: 700;">
+                                                {{ $statusMeta['label'] }}
+                                            </span>
+                                            @if(filled($order->awb_number))
+                                                <a
+                                                    href="https://www.delhivery.com/track-v2/package/{{ $order->awb_number }}"
+                                                    target="_blank"
+                                                    rel="noopener"
+                                                    style="font-family: monospace; font-size: 0.76rem; font-weight: 700; color: #1D4ED8; text-decoration: underline;"
+                                                >
+                                                    {{ $order->awb_number }} ↗
+                                                </a>
+                                            @else
+                                                <span style="font-size: 0.72rem; color: #8C7A6B; font-weight: 600;">No AWB</span>
                                             @endif
                                         </div>
-                                    @endif
-                                    @if(filled($order->shipment_error))
-                                        <div title="{{ $order->shipment_error }}" style="font-size: 0.71rem; color: #DC2626; margin-top: 2px;">
-                                            Error: {{ Str::limit($order->shipment_error, 55) }}
-                                        </div>
-                                    @endif
+                                        @if(filled($order->status_reason))
+                                            <div title="{{ $order->status_reason }}" style="font-size: 0.74rem; color: #5C4B3E;">
+                                                {{ Str::limit($order->status_reason, 55) }}
+                                            </div>
+                                        @endif
+                                        @if(filled($order->delhivery_status) || filled($order->delhivery_location))
+                                            <div style="font-size: 0.73rem; color: #4A372B;">
+                                                {{ $order->delhivery_status ?: '' }}@if(filled($order->delhivery_location)) · {{ $order->delhivery_location }}@endif
+                                                @if($order->last_tracked_at)
+                                                    <span style="color:#8C7A6B;">({{ $order->last_tracked_at->diffForHumans() }})</span>
+                                                @endif
+                                            </div>
+                                        @endif
+                                        @if(filled($order->shipment_error))
+                                            <div title="{{ $order->shipment_error }}" class="jt-mo-error-box">
+                                                Error: {{ Str::limit($order->shipment_error, 60) }}
+                                            </div>
+                                        @endif
+                                    </div>
                                 </td>
 
                                 <td data-label="Actions" class="jt-actions-cell" style="text-align: right;">
@@ -261,7 +265,8 @@
                                                 type="button"
                                                 wire:click="retryShipment({{ $order->id }})"
                                                 wire:loading.attr="disabled"
-                                                style="padding: 0.32rem 0.55rem; border-radius: 7px; border: 1px solid #FDBA74; background: #FFF7ED; color: #C2410C; font-size: 0.72rem; font-weight: 700; cursor: pointer;"
+                                                class="jt-mo-act-btn"
+                                                style="border-color: #FDBA74; background: #FFF7ED; color: #C2410C;"
                                             >
                                                 Retry
                                             </button>
@@ -272,7 +277,8 @@
                                                 type="button"
                                                 wire:click="syncOrderNow({{ $order->id }})"
                                                 wire:loading.attr="disabled"
-                                                style="padding: 0.32rem 0.55rem; border-radius: 7px; border: 1px solid #DDD6FE; background: #F5F3FF; color: #6D28D9; font-size: 0.72rem; font-weight: 700; cursor: pointer;"
+                                                class="jt-mo-act-btn"
+                                                style="border-color: #DDD6FE; background: #F5F3FF; color: #6D28D9;"
                                             >
                                                 Sync
                                             </button>
@@ -281,7 +287,7 @@
                                         <button
                                             type="button"
                                             wire:click="downloadInvoice({{ $order->id }})"
-                                            style="padding: 0.32rem 0.55rem; border-radius: 7px; border: 1px solid #E5DDD2; background: #FAF5EE; color: #2B1810; font-size: 0.72rem; font-weight: 700; cursor: pointer;"
+                                            class="jt-mo-act-btn"
                                         >
                                             Invoice
                                         </button>
@@ -290,7 +296,7 @@
                                             <button
                                                 type="button"
                                                 wire:click="downloadLabel({{ $order->id }})"
-                                                style="padding: 0.32rem 0.55rem; border-radius: 7px; border: 1px solid #E5DDD2; background: #FFFFFF; color: #2B1810; font-size: 0.72rem; font-weight: 700; cursor: pointer;"
+                                                class="jt-mo-act-btn"
                                             >
                                                 Label
                                             </button>
@@ -299,7 +305,8 @@
                                                 href="https://www.delhivery.com/track-v2/package/{{ $order->awb_number }}"
                                                 target="_blank"
                                                 rel="noopener"
-                                                style="padding: 0.32rem 0.55rem; border-radius: 7px; border: 1px solid #BFDBFE; background: #EFF6FF; color: #1D4ED8; font-size: 0.72rem; font-weight: 700; text-decoration: none;"
+                                                class="jt-mo-act-btn"
+                                                style="border-color: #BFDBFE; background: #EFF6FF; color: #1D4ED8;"
                                             >
                                                 Track
                                             </a>
@@ -309,7 +316,8 @@
                                             <button
                                                 type="button"
                                                 wire:click="openOverrideModal({{ $order->id }})"
-                                                style="padding: 0.32rem 0.55rem; border-radius: 7px; border: 1px solid #FCA5A5; background: #FEF2F2; color: #B91C1C; font-size: 0.72rem; font-weight: 700; cursor: pointer;"
+                                                class="jt-mo-act-btn"
+                                                style="border-color: #FCA5A5; background: #FEF2F2; color: #B91C1C;"
                                             >
                                                 Override
                                             </button>
@@ -320,7 +328,8 @@
                                                 type="button"
                                                 wire:click="openDeleteModal({{ $order->id }})"
                                                 title="Cancel & Archive with Reason"
-                                                style="width: 28px; height: 28px; border-radius: 7px; border: 1px solid #FECACA; background: #FEF2F2; color: #DC2626; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;"
+                                                class="jt-mo-act-btn"
+                                                style="width: 30px; padding: 0; border-color: #FECACA; background: #FEF2F2; color: #DC2626;"
                                             >
                                                 <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -330,7 +339,7 @@
                                             <button
                                                 type="button"
                                                 wire:click="restoreOrder({{ $order->id }})"
-                                                style="padding: 0.32rem 0.55rem; border-radius: 7px; border: 1px solid #E5DDD2; background: #FAF5EE; color: #2B1810; font-size: 0.72rem; font-weight: 700; cursor: pointer;"
+                                                class="jt-mo-act-btn"
                                             >
                                                 Restore
                                             </button>
@@ -350,7 +359,7 @@
             </div>
 
             {{-- Footer Pagination --}}
-            <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.85rem 1rem; border-top: 1px solid #EFE7DC; background: #FCF9F5;">
+            <div class="jt-mo-footer">
                 <div style="font-size: 0.8rem; color: #7C6A5B;">
                     Showing {{ $orders->firstItem() ?? 0 }} to {{ $orders->lastItem() ?? 0 }} of {{ $orders->total() }} {{ Str::plural('result', $orders->total()) }}
                 </div>

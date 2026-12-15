@@ -47,62 +47,34 @@
           </div>
         </div>
 
-        <!-- Login Required Gate (No Guest Checkout) -->
-        <div v-else-if="!currentUser" class="fl-co-grid">
-          <div class="fl-co-card fl-co-auth-gate">
-            <div class="fl-co-auth-icon">
-              <i class="fa-solid fa-user-lock"></i>
-            </div>
-            <h2>Login Required to Place Order</h2>
-            <p>
-              Please sign in or create an account with your email ID to complete your order and track its live status in your dashboard.
-            </p>
-            <div class="fl-co-auth-actions">
-              <button type="button" class="fl-place-btn" style="width:auto; padding:0 26px;" @click="openAuthModal('login')">
-                <i class="fa-solid fa-right-to-bracket"></i> Sign In with Email
-              </button>
-              <button type="button" class="fl-outline-btn" @click="openAuthModal('register')">
-                Create Account
-              </button>
+        <!-- 2-Column Checkout Form + Order Summary -->
+        <div v-else class="fl-co-stage">
+          <div v-if="!currentUser && !isAuthModalOpen" class="fl-co-lock-overlay">
+            <div class="fl-co-lock-pill">
+              <div class="fl-co-lock-badge">
+                <i class="fa-solid fa-user-lock"></i>
+              </div>
+              <div class="fl-co-lock-copy">
+                <strong>Sign in to complete checkout</strong>
+                <span>Log in or create an account to place and track your order.</span>
+              </div>
+              <div class="fl-co-auth-actions">
+                <button type="button" class="fl-place-btn" style="width:auto; padding:0 22px; margin-top:0;" @click="openAuthModal('login')">
+                  <i class="fa-solid fa-right-to-bracket"></i> Sign In
+                </button>
+                <button type="button" class="fl-outline-btn" @click="openAuthModal('register')">
+                  Register
+                </button>
+              </div>
             </div>
           </div>
 
-          <aside class="fl-co-summary-card">
-            <h2 class="fl-summary-title">Order Summary</h2>
-            <div class="fl-summary-rows">
-              <div class="fl-summary-line">
-                <span>Items ({{ totalCount }})</span>
-                <strong>₹{{ mrpTotal }}</strong>
-              </div>
-              <div class="fl-summary-line">
-                <span>Item Discount</span>
-                <strong class="fl-discount-text">− ₹{{ discountTotal }}</strong>
-              </div>
-              <div v-if="couponDiscount > 0" class="fl-summary-line">
-                <span>Coupon ({{ appliedCoupon?.code }})</span>
-                <strong class="fl-discount-text">− ₹{{ couponDiscount }}</strong>
-              </div>
-              <div class="fl-summary-divider"></div>
-              <div class="fl-summary-line is-bold">
-                <span>Subtotal</span>
-                <strong>₹{{ netSubtotal }}</strong>
-              </div>
-              <div class="fl-summary-line">
-                <span>Delivery Fee</span>
-                <strong :class="{ 'fl-free-del': taxSummary.deliveryFee === 0 && netSubtotal > 0 }">
-                  {{ taxSummary.deliveryFee === 0 && netSubtotal > 0 ? 'FREE' : `₹${taxSummary.deliveryFee}` }}
-                </strong>
-              </div>
-            </div>
-            <div class="fl-total-payable-bar">
-              <span>Total Payable</span>
-              <strong>₹{{ taxSummary.grandTotal }}</strong>
-            </div>
-          </aside>
-        </div>
-
-        <!-- 2-Column Checkout Form + Order Summary -->
-        <form v-else class="fl-co-grid" @submit.prevent="placeOrder">
+          <form
+            class="fl-co-grid"
+            :class="{ 'is-locked': !currentUser }"
+            :inert="!currentUser ? true : undefined"
+            @submit.prevent="placeOrder"
+          >
           <!-- LEFT COLUMN: Address, Delivery Slot, Payment -->
           <div class="fl-co-left">
             <!-- 1. Delivery Address -->
@@ -372,6 +344,7 @@
             </button>
           </aside>
         </form>
+        </div>
 
         <!-- Bottom 3-Column Trust Strip (matching Cart page) -->
         <div class="fl-co-trust-strip">
@@ -396,7 +369,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch } from 'vue';
+import { ref, reactive, computed, watch, onMounted } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import TopBar from '@/Components/TopBar.vue';
@@ -432,8 +405,14 @@ const props = defineProps({
 });
 
 const page = usePage();
-const { openAuthModal } = useAuthModal();
+const { isAuthModalOpen, openAuthModal } = useAuthModal();
 const currentUser = computed(() => page.props.auth?.user || null);
+
+onMounted(() => {
+  if (!currentUser.value && !orderPlaced.value) {
+    openAuthModal('login');
+  }
+});
 
 const isModalOpen = ref(false);
 const submitting = ref(false);
@@ -773,6 +752,10 @@ async function retryRazorpayPayment() {
 }
 
 async function placeOrder() {
+  if (!currentUser.value) {
+    openAuthModal('login');
+    return;
+  }
   if (submitting.value) return;
   submitting.value = true;
   orderError.value = '';
@@ -1398,37 +1381,69 @@ async function placeOrder() {
   }
 }
 
-.fl-co-auth-gate {
-  text-align: center;
-  padding: 40px 28px;
+.fl-co-stage {
+  position: relative;
 }
 
-.fl-co-auth-icon {
-  width: 64px;
-  height: 64px;
-  margin: 0 auto 16px;
+.fl-co-grid.is-locked {
+  filter: blur(4px);
+  opacity: 0.55;
+  pointer-events: none;
+  user-select: none;
+  transition: filter 0.25s ease, opacity 0.25s ease;
+}
+
+.fl-co-lock-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 48px 16px;
+}
+
+.fl-co-lock-pill {
+  background: #FBF6EE;
+  border: 1px solid #E5D7C6;
+  border-radius: 22px;
+  padding: 26px 28px;
+  max-width: 440px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 22px 54px rgba(26, 14, 7, 0.16);
+}
+
+.fl-co-lock-badge {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 12px;
   border-radius: 50%;
-  background: #FAF5EE;
+  background: #FFFFFF;
   border: 1px solid #E5D7C6;
   color: #6B4423;
   display: grid;
   place-items: center;
-  font-size: 26px;
+  font-size: 21px;
 }
 
-.fl-co-auth-gate h2 {
-  margin: 0 0 8px;
-  font-size: 22px;
+.fl-co-lock-copy {
+  margin-bottom: 18px;
+}
+
+.fl-co-lock-copy strong {
+  display: block;
+  font-size: 19px;
   font-weight: 800;
   color: #2B1810;
+  margin-bottom: 6px;
 }
 
-.fl-co-auth-gate p {
-  margin: 0 auto 22px;
-  max-width: 440px;
-  font-size: 14px;
+.fl-co-lock-copy span {
+  display: block;
+  font-size: 13.5px;
   color: #6E5A49;
-  line-height: 1.55;
+  line-height: 1.5;
 }
 
 .fl-co-auth-actions {

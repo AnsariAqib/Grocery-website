@@ -150,11 +150,11 @@
               <strong>₹{{ finalPayable }}</strong>
             </div>
 
-            <Link href="/checkout" class="fl-checkout-btn" style="text-decoration:none;">
+            <button type="button" class="fl-checkout-btn" @click="handleProceedToCheckout">
               <i class="fa-solid fa-lock"></i>
               <span>Proceed to Checkout</span>
               <i class="fa-solid fa-arrow-right"></i>
-            </Link>
+            </button>
           </aside>
         </div>
       </div>
@@ -166,12 +166,17 @@
 
 <script setup>
 import { ref, computed } from 'vue';
-import { Link } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import TopBar from '@/Components/TopBar.vue';
 import Navbar from '@/Components/Navbar.vue';
 import Footer from '@/Components/Footer.vue';
 import WhatsAppFloat from '@/Components/WhatsAppFloat.vue';
 import { useCart } from '@/composables/useCart';
+import { useAuthModal } from '@/composables/useAuthModal';
+
+const page = usePage();
+const { openAuthModal } = useAuthModal();
+const currentUser = computed(() => page.props.auth?.user || null);
 
 const {
   cartItems,
@@ -233,6 +238,14 @@ const checkoutPrefill = computed(() => {
     message: `Order Summary:\n${lines.join('\n')}\n\nTotal Payable: ₹${finalPayable.value}`,
   };
 });
+
+function handleProceedToCheckout() {
+  if (currentUser.value) {
+    router.visit('/checkout');
+    return;
+  }
+  openAuthModal('login', '/checkout');
+}
 
 function proceedCheckout() {
   isModalOpen.value = true;

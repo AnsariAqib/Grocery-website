@@ -162,10 +162,10 @@ class HandleInertiaRequests extends Middleware
      */
     private function logoUrl(): string
     {
-        $path = public_path('assets/logo.png');
+        $path = public_path('assets/vizora-logo.jpg');
         $version = is_file($path) ? filemtime($path) : null;
 
-        return asset('assets/logo.png').($version ? '?v='.$version : '');
+        return asset('assets/vizora-logo.jpg').($version ? '?v='.$version : '');
     }
 
     /**

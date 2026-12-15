@@ -156,15 +156,6 @@ onUnmounted(pauseAutoplay);
   overflow: hidden;
 }
 
-.hero-banner-card--image::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: linear-gradient(90deg, rgba(18, 9, 4, 0.82) 0%, rgba(18, 9, 4, 0.52) 52%, rgba(18, 9, 4, 0.14) 100%);
-  pointer-events: none;
-}
-
 .hero-bg-img {
   position: absolute;
   inset: 0;

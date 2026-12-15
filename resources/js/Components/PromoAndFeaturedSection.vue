@@ -5,11 +5,6 @@
       v-if="offersEnabled && visibleOffers.length"
       ref="offersSectionRef"
       class="fl-offers-section"
-      @mouseenter="offersPaused = true"
-      @mouseleave="offersPaused = false"
-      @touchstart.passive="offersPaused = true"
-      @touchend.passive="offersPaused = false"
-      @touchcancel.passive="offersPaused = false"
     >
       <div class="container">
         <div
@@ -366,7 +361,7 @@
               <span>Questions</span>
             </h2>
             <div class="fl-faq-art">
-              <img src="/assets/vizora-faq-spices.webp" alt="VIZORA Coriander Powder & Garam Masala" loading="lazy">
+              <img src="/assets/vizora-faq-spices.webp" alt="VIZORA Mirch Mastani, Onion Powder &amp; Dhaniya Mirchi Twist" loading="lazy">
             </div>
           </div>
 
@@ -549,7 +544,7 @@ const visibleOffers = computed(() => {
 
 const activeOfferIdx = ref(0);
 const wheelAngle = ref(0);
-const OFFER_DURATION_MS = 5000;
+const OFFER_DURATION_MS = 3000;
 let offerWheelTimer = null;
 let offerRemainingMs = OFFER_DURATION_MS;
 let offerLastTickAt = 0;
@@ -952,16 +947,18 @@ function addToCart(product) {
 
 /* Image travels all the way along the right plate's circular radius:
    enters from below the bottom edge (-110deg) and exits past the top edge (+110deg). */
-.fl-wheel-art-enter-active,
-.fl-wheel-art-leave-active {
+.fl-wheel-art-enter-active {
   transition:
     transform 0.9s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.25s ease;
+    opacity 0.45s ease;
 }
 
 .fl-wheel-art-leave-active {
   position: absolute;
   inset: 0;
+  transition:
+    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.55s ease 0.22s;
 }
 
 .fl-wheel-text-enter-from {
@@ -975,12 +972,12 @@ function addToCart(product) {
 }
 
 .fl-wheel-art-enter-from {
-  opacity: 0.4;
+  opacity: 0;
   transform: rotate(-110deg);
 }
 
 .fl-wheel-art-leave-to {
-  opacity: 0.4;
+  opacity: 0;
   transform: rotate(110deg);
 }
 
@@ -1050,7 +1047,7 @@ function addToCart(product) {
   background: #1A0E07;
   border-radius: 9999px;
   transform-origin: left center;
-  animation: flWheelProgress 5s linear forwards;
+  animation: flWheelProgress 3s linear forwards;
 }
 
 .fl-wheel-stage.is-paused .fl-wheel-nav-progress {
@@ -2155,17 +2152,17 @@ function addToCart(product) {
   max-width: 440px;
   width: 100%;
   margin-top: 20px;
-  padding-bottom: 0;
+  padding-bottom: 10px;
 }
 
 .fl-faq-art::after {
   content: '';
   position: absolute;
-  left: 4%;
-  right: 4%;
-  bottom: 14px;
-  height: 16px;
-  background: radial-gradient(ellipse at center, rgba(26, 14, 7, 0.36) 0%, rgba(26, 14, 7, 0) 72%);
+  left: 6%;
+  right: 6%;
+  bottom: 2px;
+  height: 20px;
+  background: radial-gradient(ellipse at center, rgba(26, 14, 7, 0.28) 0%, rgba(26, 14, 7, 0) 72%);
   pointer-events: none;
   z-index: 0;
 }
@@ -2177,6 +2174,7 @@ function addToCart(product) {
   height: auto;
   object-fit: contain;
   display: block;
+  filter: drop-shadow(0 12px 14px rgba(26, 14, 7, 0.22));
 }
 
 .fl-faq-list {
@@ -2340,17 +2338,17 @@ function addToCart(product) {
   max-width: 440px;
   width: 100%;
   margin-top: 20px;
-  padding-bottom: 0;
+  padding-bottom: 10px;
 }
 
 .fl-faq-art::after {
   content: '';
   position: absolute;
-  left: 4%;
-  right: 4%;
-  bottom: 14px;
-  height: 16px;
-  background: radial-gradient(ellipse at center, rgba(26, 14, 7, 0.36) 0%, rgba(26, 14, 7, 0) 72%);
+  left: 6%;
+  right: 6%;
+  bottom: 2px;
+  height: 20px;
+  background: radial-gradient(ellipse at center, rgba(26, 14, 7, 0.28) 0%, rgba(26, 14, 7, 0) 72%);
   pointer-events: none;
   z-index: 0;
 }
@@ -2362,6 +2360,7 @@ function addToCart(product) {
   height: auto;
   object-fit: contain;
   display: block;
+  filter: drop-shadow(0 12px 14px rgba(26, 14, 7, 0.22));
 }
 
 .fl-faq-list {
@@ -2722,17 +2721,17 @@ function addToCart(product) {
   max-width: 440px;
   width: 100%;
   margin-top: 20px;
-  padding-bottom: 0;
+  padding-bottom: 10px;
 }
 
 .fl-faq-art::after {
   content: '';
   position: absolute;
-  left: 4%;
-  right: 4%;
-  bottom: 14px;
-  height: 16px;
-  background: radial-gradient(ellipse at center, rgba(26, 14, 7, 0.36) 0%, rgba(26, 14, 7, 0) 72%);
+  left: 6%;
+  right: 6%;
+  bottom: 2px;
+  height: 20px;
+  background: radial-gradient(ellipse at center, rgba(26, 14, 7, 0.28) 0%, rgba(26, 14, 7, 0) 72%);
   pointer-events: none;
   z-index: 0;
 }
@@ -2744,6 +2743,7 @@ function addToCart(product) {
   height: auto;
   object-fit: contain;
   display: block;
+  filter: drop-shadow(0 12px 14px rgba(26, 14, 7, 0.22));
 }
 
 .fl-faq-list {
@@ -2907,17 +2907,17 @@ function addToCart(product) {
   max-width: 440px;
   width: 100%;
   margin-top: 20px;
-  padding-bottom: 0;
+  padding-bottom: 10px;
 }
 
 .fl-faq-art::after {
   content: '';
   position: absolute;
-  left: 4%;
-  right: 4%;
-  bottom: 14px;
-  height: 16px;
-  background: radial-gradient(ellipse at center, rgba(26, 14, 7, 0.36) 0%, rgba(26, 14, 7, 0) 72%);
+  left: 6%;
+  right: 6%;
+  bottom: 2px;
+  height: 20px;
+  background: radial-gradient(ellipse at center, rgba(26, 14, 7, 0.28) 0%, rgba(26, 14, 7, 0) 72%);
   pointer-events: none;
   z-index: 0;
 }
@@ -2929,6 +2929,7 @@ function addToCart(product) {
   height: auto;
   object-fit: contain;
   display: block;
+  filter: drop-shadow(0 12px 14px rgba(26, 14, 7, 0.22));
 }
 
 .fl-faq-list {
@@ -3131,6 +3132,7 @@ function addToCart(product) {
   }
   .fl-wheel-side--right {
     padding-right: 26px;
+    padding-bottom: 0;
   }
   .fl-wheel-disc {
     width: 460px;
@@ -3161,27 +3163,35 @@ function addToCart(product) {
     padding: 12px 0 16px;
   }
   .fl-wheel-stage {
-    min-height: 265px;
+    min-height: 244px;
     border-radius: 20px;
-    padding-bottom: 34px;
+    padding-bottom: 32px;
   }
   .fl-wheel-side {
-    height: 235px;
+    height: 212px;
   }
   .fl-wheel-side--left {
-    padding-left: 16px;
-    flex: 1 1 56%;
+    padding: 10px 0 8px 16px;
+    flex: 1 1 58%;
   }
   .fl-wheel-side--right {
-    padding-right: 14px;
-    flex: 1 1 44%;
+    padding: 0 10px 0 0;
+    flex: 0 0 144px;
+    justify-content: flex-end;
+    align-items: center;
   }
   .fl-wheel-disc {
-    width: 320px;
-    height: 320px;
+    width: 276px;
+    height: 276px;
   }
   .fl-wheel-disc--right {
-    right: -160px;
+    right: -138px;
+  }
+  .fl-wheel-ring {
+    inset: 12px;
+  }
+  .fl-wheel-ticks {
+    inset: 24px;
   }
   .fl-wheel-center {
     position: absolute;
@@ -3192,27 +3202,27 @@ function addToCart(product) {
     gap: 8px;
   }
   .fl-wheel-content--right {
-    width: 136px;
-    height: 136px;
+    width: 128px;
+    height: 128px;
   }
   .fl-wheel-art-frame {
-    width: 136px;
-    height: 136px;
-    transform-origin: calc(100% + 14px) 50%;
+    width: 128px;
+    height: 128px;
+    transform-origin: calc(100% + 10px) 50%;
   }
   .fl-offer-title {
-    font-size: 32px;
+    font-size: 29px;
     line-height: 1.08;
     margin-bottom: 6px;
   }
   .fl-offer-sub {
-    font-size: 16px;
-    margin-bottom: 16px;
+    font-size: 15px;
+    margin-bottom: 14px;
   }
   .fl-offer-btn {
     white-space: nowrap;
-    padding: 11px 22px;
-    font-size: 14px;
+    padding: 10px 20px;
+    font-size: 13.5px;
   }
   .fl-showcase-section {
     padding: 22px 0;

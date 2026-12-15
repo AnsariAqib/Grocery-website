@@ -23,7 +23,7 @@
           <i class="fa-solid fa-basket-shopping"></i>
           <h2>Your cart is empty</h2>
           <p>Looks like you haven't added any farm-fresh groceries yet.</p>
-          <Link href="/products" class="fl-checkout-btn" style="width:auto; padding:0 28px; text-decoration:none;">
+          <Link href="/products" class="fl-checkout-btn fl-empty-browse-btn">
             Browse Products <i class="fa-solid fa-arrow-right"></i>
           </Link>
         </div>
@@ -668,10 +668,18 @@ function proceedCheckout() {
   text-align: center;
 }
 
-.fl-cart-empty i {
+.fl-cart-empty > i {
   font-size: 44px;
   color: #EB6B24;
   margin-bottom: 12px;
+}
+
+.fl-empty-browse-btn {
+  width: auto;
+  height: 42px;
+  padding: 0 22px;
+  font-size: 14px;
+  text-decoration: none;
 }
 
 .fl-cart-empty h2 {
@@ -777,6 +785,26 @@ function proceedCheckout() {
     width: 30px;
     height: 30px;
     font-size: 13px;
+  }
+  .fl-cart-empty {
+    padding: 36px 18px;
+  }
+  .fl-cart-empty > i {
+    font-size: 36px;
+  }
+  .fl-cart-empty h2 {
+    font-size: 19px;
+  }
+  .fl-cart-empty p {
+    font-size: 13.5px;
+    margin-bottom: 16px;
+  }
+  .fl-empty-browse-btn {
+    height: 36px;
+    padding: 0 16px;
+    font-size: 13px;
+    border-radius: 9px;
+    gap: 7px;
   }
 }
 </style>

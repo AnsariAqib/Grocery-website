@@ -945,7 +945,7 @@ async function handleLogout() {
   text-align: center;
 }
 
-.fl-acc-empty i {
+.fl-acc-empty > i {
   font-size: 42px;
   color: #C4A98B;
   margin-bottom: 12px;

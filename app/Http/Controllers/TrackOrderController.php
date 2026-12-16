@@ -20,15 +20,18 @@ class TrackOrderController extends Controller
     {
         $validated = $request->validate([
             'query' => ['required', 'string', 'min:3', 'max:100'],
-            'phone' => ['required', 'string', 'min:4', 'max:20'],
+            'phone' => ['required', 'string', 'min:10', 'max:20'],
         ]);
 
         $term = trim($validated['query']);
         $phoneDigits = preg_replace('/\D+/', '', $validated['phone']) ?? '';
 
-        if (strlen($phoneDigits) < 4) {
+        // The full number, not just its last four digits: order numbers are
+        // six random digits, and four phone digits on top of that is only a
+        // few thousand guesses away from someone else's delivery details.
+        if (strlen($phoneDigits) < 10) {
             return response()->json([
-                'message' => 'Please enter at least the last 4 digits of your phone number.',
+                'message' => 'Please enter the 10-digit mobile number used on the order.',
             ], 422);
         }
 
@@ -41,15 +44,17 @@ class TrackOrderController extends Controller
 
         if (! $order) {
             return response()->json([
-                'message' => 'No order found matching that Order Number or AWB.',
+                'message' => 'No order found matching that Order Number / AWB and phone number.',
             ], 404);
         }
 
         $orderPhoneDigits = preg_replace('/\D+/', '', (string) $order->phone) ?? '';
-        if ($orderPhoneDigits === '' || ! str_ends_with($orderPhoneDigits, substr($phoneDigits, -4))) {
+        if (strlen($orderPhoneDigits) < 10 || ! hash_equals(substr($orderPhoneDigits, -10), substr($phoneDigits, -10))) {
+            // Same answer as "no such order", so the form cannot be used to
+            // confirm which order numbers exist.
             return response()->json([
-                'message' => 'Phone number does not match this order.',
-            ], 403);
+                'message' => 'No order found matching that Order Number / AWB and phone number.',
+            ], 404);
         }
 
         if (filled($order->awb_number) && in_array($order->status, [

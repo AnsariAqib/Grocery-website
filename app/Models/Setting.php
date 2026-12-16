@@ -43,7 +43,7 @@ class Setting extends Model
     }
 
     /**
-     * "+91 9879197739 / 9090081417", one number on its own, or an empty
+     * "+91 98765 43210 / 91234 56789", one number on its own, or an empty
      * string when neither is filled in — never a bare "+91".
      */
     public static function phoneDisplay(): string

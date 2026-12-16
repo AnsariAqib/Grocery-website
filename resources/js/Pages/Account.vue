@@ -378,6 +378,11 @@
                 <span>Email Address (Unique Login ID) *</span>
                 <input v-model="profileForm.email" type="email" required maxlength="255">
               </label>
+
+              <label v-if="emailChanged" class="fl-acc-field">
+                <span>Current Password * <small>(required to change your login email)</small></span>
+                <input v-model="profileForm.current_password" type="password" required autocomplete="current-password">
+              </label>
             </div>
 
             <button type="submit" class="fl-acc-btn-primary" :disabled="savingProfile">
@@ -391,7 +396,7 @@
             <h2 class="fl-acc-card-title">
               <i class="fa-solid fa-shield-halved"></i> Change Password
             </h2>
-            <p class="fl-acc-card-sub">Keep your account secure with a strong password (minimum 6 characters).</p>
+            <p class="fl-acc-card-sub">Keep your account secure with a strong password (minimum 8 characters with letters and numbers).</p>
 
             <div v-if="passwordSuccess" class="fl-acc-alert is-success">
               <i class="fa-solid fa-circle-check"></i><span>{{ passwordSuccess }}</span>
@@ -408,12 +413,12 @@
 
               <label class="fl-acc-field">
                 <span>New Password *</span>
-                <input v-model="passwordForm.password" type="password" required minlength="6">
+                <input v-model="passwordForm.password" type="password" required minlength="8">
               </label>
 
               <label class="fl-acc-field">
                 <span>Confirm New Password *</span>
-                <input v-model="passwordForm.password_confirmation" type="password" required minlength="6">
+                <input v-model="passwordForm.password_confirmation" type="password" required minlength="8">
               </label>
             </div>
 
@@ -577,7 +582,13 @@ const userInitials = computed(() => {
 const profileForm = reactive({
   name: props.user.name || '',
   email: props.user.email || '',
+  current_password: '',
 });
+// Changing the login email is as good as taking the account, so it asks for
+// the password the same way the server does.
+const emailChanged = computed(() =>
+  profileForm.email.trim().toLowerCase() !== String(props.user.email || '').trim().toLowerCase()
+);
 const savingProfile = ref(false);
 const profileSuccess = ref('');
 const profileError = ref('');
@@ -642,6 +653,7 @@ async function saveProfile() {
   try {
     const { data } = await axios.patch('/account/profile', profileForm);
     profileSuccess.value = data.message || 'Profile updated.';
+    profileForm.current_password = '';
     router.reload({ only: ['auth', 'user'] });
   } catch (err) {
     profileError.value = firstError(err, 'Could not update profile.');

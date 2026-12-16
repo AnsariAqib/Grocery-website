@@ -11,7 +11,7 @@
 
           <form class="fl-track-form" @submit.prevent="lookup">
             <input v-model="query" type="text" required placeholder="Order Number or AWB">
-            <input v-model="phone" type="tel" required placeholder="Phone (or last 4 digits)">
+            <input v-model="phone" type="tel" required inputmode="numeric" minlength="10" maxlength="15" placeholder="10-digit mobile number">
             <button type="submit" :disabled="loading">
               {{ loading ? 'Checking...' : 'Track Order' }}
             </button>

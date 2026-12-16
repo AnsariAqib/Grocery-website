@@ -391,8 +391,9 @@ class RazorpayService
         }
 
         $refundId = (string) $response->json('id');
+        $isFullRefund = $amountPaise === null || $amountPaise >= $fresh->amount;
 
-        return DB::transaction(function () use ($fresh, $refundId): Payment {
+        return DB::transaction(function () use ($fresh, $refundId, $isFullRefund, $notes): Payment {
             $locked = Payment::query()->with('order')->whereKey($fresh->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->status === Payment::STATUS_REFUNDED) {
@@ -408,6 +409,18 @@ class RazorpayService
             $locked->order?->update([
                 'payment_status' => Order::PAYMENT_STATUS_REFUNDED,
             ]);
+
+            // A fully refunded order must not go on to be packed and shipped.
+            // transitionTo() refuses once the order has shipped, so a refund
+            // after dispatch leaves the status for the admin to settle.
+            if ($isFullRefund && $locked->order) {
+                $locked->order->transitionTo(
+                    Order::STATUS_CANCELLED,
+                    OrderStatusLog::SOURCE_RAZORPAY,
+                    'Payment fully refunded'.(filled($notes) ? ': '.trim((string) $notes) : '.'),
+                    actorUserId: auth('admin')->id(),
+                );
+            }
 
             return $locked->fresh();
         });

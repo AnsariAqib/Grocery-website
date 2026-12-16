@@ -7,6 +7,7 @@ use App\Filament\Widgets\CatalogueChart;
 use App\Filament\Widgets\ContentHealth;
 use App\Filament\Widgets\RecentInquiries;
 use App\Filament\Widgets\StatsOverview;
+use App\Http\Middleware\SecurityHeaders;
 use App\Models\Setting;
 use Filament\Actions\Action;
 use Filament\Http\Middleware\Authenticate;
@@ -64,6 +65,7 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('Products')->icon('heroicon-o-cube'),
                 NavigationGroup::make('Business')->icon('heroicon-o-building-storefront'),
                 NavigationGroup::make('GST & Tax')->icon('heroicon-o-receipt-percent'),
+                NavigationGroup::make('SEO')->icon('heroicon-o-magnifying-glass-circle'),
                 NavigationGroup::make('System')->icon('heroicon-o-cog-6-tooth'),
             ])
             ->userMenuItems([
@@ -105,6 +107,7 @@ class AdminPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
+                SecurityHeaders::class,
             ])
             ->authMiddleware([
                 Authenticate::class,

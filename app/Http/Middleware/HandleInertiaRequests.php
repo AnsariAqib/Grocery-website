@@ -7,11 +7,51 @@ use App\Models\Category;
 use App\Models\PromoPopup;
 use App\Models\Setting;
 use App\Services\OrderPricingService;
+use App\Support\Seo;
+use Closure;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
+    /**
+     * On a full page load app.blade.php prints the SEO head. An Inertia visit
+     * gets JSON instead and never runs that template, so the finished head is
+     * attached here as `seoHead` and resources/js/app.js applies it — the
+     * same title, description, canonical and share tags either way.
+     *
+     * Skipped for partial reloads, which carry only a few props and would
+     * otherwise compute the head of a page missing its own `meta`.
+     */
+    public function handle(Request $request, Closure $next)
+    {
+        $response = parent::handle($request, $next);
+
+        if (
+            $response instanceof JsonResponse
+            && $response->headers->get('X-Inertia') === 'true'
+            && ! $request->headers->has('X-Inertia-Partial-Data')
+        ) {
+            try {
+                // Decoded twice on purpose: as objects to write back (so an
+                // empty `{}` prop stays an object, not `[]`), and as arrays
+                // for Seo to read.
+                $page = $response->getData();
+
+                if (is_object($page) && isset($page->component, $page->props) && is_object($page->props)) {
+                    $seo = Seo::forPage(json_decode($response->getContent(), true), $request);
+                    $page->props->seoHead = Seo::clientHead($seo);
+                    $response->setData($page);
+                }
+            } catch (\Throwable) {
+                // A head that failed to build is not worth breaking the visit.
+            }
+        }
+
+        return $response;
+    }
+
     /**
      * Site-wide content every page needs. Sharing it here keeps the chrome
      * components (top bar, footer, contact band, WhatsApp button) dynamic

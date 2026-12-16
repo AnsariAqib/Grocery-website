@@ -78,7 +78,7 @@ class DeliveryChargesPage extends Page
 
         return $configuredSellerState !== ''
             ? $configuredSellerState
-            : trim((string) ($shipping?->pickup_state ?: 'Gujarat'));
+            : trim((string) ($shipping?->pickup_state ?? ''));
     }
 
     public function form(Schema $schema): Schema

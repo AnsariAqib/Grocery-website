@@ -67,7 +67,7 @@ trait CopiesSeedMedia
     private function fetchRemote(string $url): ?string
     {
         $context = stream_context_create([
-            'http' => ['timeout' => 15, 'user_agent' => 'JayTulsiSeeder/1.0'],
+            'http' => ['timeout' => 15, 'user_agent' => 'VizoraSeeder/1.0'],
         ]);
 
         $contents = @file_get_contents($url, false, $context);

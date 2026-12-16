@@ -65,8 +65,8 @@ class DelhiverySettingsPage extends Page
             'pickup_location_name' => (string) ($setting?->pickup_location_name ?? ''),
             'pickup_phone' => (string) ($setting?->pickup_phone ?? ''),
             'pickup_address' => (string) ($setting?->pickup_address ?? ''),
-            'pickup_city' => (string) ($setting?->pickup_city ?? 'Surat'),
-            'pickup_state' => (string) ($setting?->pickup_state ?? 'Gujarat'),
+            'pickup_city' => (string) ($setting?->pickup_city ?? ''),
+            'pickup_state' => (string) ($setting?->pickup_state ?? ''),
             'pickup_pin' => (string) ($setting?->pickup_pin ?? ''),
             'seller_name' => (string) ($setting?->seller_name ?? 'VIZORA FOODS'),
             'seller_gst_tin' => (string) ($setting?->seller_gst_tin ?? ''),
@@ -157,7 +157,7 @@ class DelhiverySettingsPage extends Page
                         TextInput::make('pickup_location_name')
                             ->label('Registered Warehouse / Pickup Name')
                             ->maxLength(120)
-                            ->placeholder('e.g. VIZORA_SURAT_WH'),
+                            ->placeholder('e.g. VIZORA_MAIN_WH'),
 
                         TextInput::make('pickup_phone')
                             ->label('Pickup Contact Phone')

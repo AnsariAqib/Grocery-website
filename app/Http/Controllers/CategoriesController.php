@@ -17,7 +17,7 @@ class CategoriesController extends Controller
         return Inertia::render('Categories', [
             'meta' => [
                 'title' => 'Grocery & Spice Ranges | Categories - VIZORA FOODS',
-                'description' => 'Browse retail grocery categories at VIZORA FOODS — spices, fresh produce, dairy, packaged food, home care, and daily essentials in Surat. Shop online now!',
+                'description' => 'Browse retail grocery categories at VIZORA FOODS — spices, masalas, marinades, packaged food and daily essentials. Shop online now!',
             ],
             'banner' => $this->banner(CategoryBanner::TYPE_STORE),
             'categories' => $this->categories(Category::TYPE_STORE),
@@ -30,7 +30,7 @@ class CategoriesController extends Controller
         return Inertia::render('B2bCategories', [
             'meta' => [
                 'title' => 'Bulk Corporate Supply | B2B Categories - VIZORA FOODS',
-                'description' => 'Explore B2B wholesale groceries, pantry supplies, housekeeping, and corporate gifting in Surat with GST invoicing and site delivery. Request a quote today!',
+                'description' => 'Explore VIZORA FOODS B2B supply — bulk spices, masalas and pantry essentials for restaurants, caterers and retailers, with GST invoicing. Request a quote today!',
             ],
             'banner' => $this->banner(CategoryBanner::TYPE_B2B),
             'categories' => $this->categories(Category::TYPE_B2B),

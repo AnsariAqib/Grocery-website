@@ -46,3 +46,7 @@ Thumbs.db
 
 # Catalogue PDF thumbnails, regenerated on demand.
 /storage/app/catalogue-thumbs
+
+# Database dumps hold customer details and password hashes. Never commit one.
+*.sql
+*.sql.gz

@@ -41,12 +41,14 @@ class InquiryController extends Controller
         }
 
         // Save the inquiry to the database
-        $inquiry = Inquiry::create($validated + [
+        Inquiry::create($validated + [
             'status' => Inquiry::STATUS_NEW,
         ]);
 
         // Fetch WhatsApp settings
-        $whatsappNumber = Setting::val('whatsapp_number', '919879197739');
+        // The admin's WhatsApp number, else the primary phone. (The old
+        // hardcoded fallback was another business's number.)
+        $whatsappNumber = (string) (Setting::val('whatsapp_number') ?: Setting::val('phone_primary', ''));
 
         // Build custom WhatsApp pre-filled text
         $text = "Hello VIZORA FOODS,\n\n"
@@ -78,6 +80,9 @@ class InquiryController extends Controller
 
         // Clean WhatsApp number
         $cleanNumber = preg_replace('/\D/', '', $whatsappNumber);
+        if (strlen($cleanNumber) === 10) {
+            $cleanNumber = '91'.$cleanNumber;
+        }
         $whatsappUrl = 'https://api.whatsapp.com/send?phone='.$cleanNumber.'&text='.urlencode($text);
 
         $companyText = ! empty($validated['company']) ? " ({$validated['company']})" : '';
@@ -88,7 +93,6 @@ class InquiryController extends Controller
                 'success' => true,
                 'message' => $message,
                 'whatsapp_url' => $whatsappUrl,
-                'data' => $inquiry,
             ]);
         }
 

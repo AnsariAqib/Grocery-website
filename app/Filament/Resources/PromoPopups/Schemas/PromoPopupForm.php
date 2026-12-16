@@ -50,7 +50,7 @@ class PromoPopupForm
                         ->label('Body')
                         ->rows(3)
                         ->maxLength(400)
-                        ->placeholder('On every monthly ration combo above ₹2,999. Valid at both Vinayak Stores stores.')
+                        ->placeholder('On every masala combo above ₹999. Limited period offer.')
                         ->columnSpanFull(),
 
                     FileUpload::make('image')
@@ -83,8 +83,8 @@ class PromoPopupForm
                     TextInput::make('cta_url')
                         ->label('Button link')
                         ->maxLength(255)
-                        ->placeholder('/promotions')
-                        ->helperText('A path on this site like /promotions, or a full https:// address.')
+                        ->placeholder('/products')
+                        ->helperText('A path on this site like /products, or a full https:// address.')
                         ->visible(fn (Get $get) => ! $get('cta_opens_enquiry'))
                         ->columnSpanFull(),
                 ])

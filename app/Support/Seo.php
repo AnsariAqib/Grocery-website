@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\Product;
+use App\Models\SeoPage;
 use App\Models\Setting;
 use Illuminate\Http\Request;
 
@@ -12,8 +14,15 @@ use Illuminate\Http\Request;
  * browser, so a title or an og: tag set from a page component arrives long
  * after WhatsApp, Facebook or a plain crawler has already read the document.
  * Everything here is therefore assembled in PHP and printed by
- * app.blade.php — from the same `meta` prop every controller already passes,
- * plus the site settings the admin can edit.
+ * app.blade.php — and handed to the browser as `seoHead` on every Inertia
+ * visit so the tab title and tags follow the visitor around the SPA too.
+ *
+ * Where each value comes from, first match wins:
+ *   1. SEO -> Page SEO in the admin (per page), or the product's own SEO
+ *      fields (per product);
+ *   2. the `meta` prop the page's controller passes;
+ *   3. PAGE_META below, for pages with no controller of their own;
+ *   4. SEO -> SEO & Analytics site defaults.
  */
 class Seo
 {
@@ -21,10 +30,24 @@ class Seo
 
     public const DEFAULT_TITLE = 'Fresh Groceries & Pure Spices | Home - VIZORA FOODS';
 
-    public const DEFAULT_DESCRIPTION = 'Shop fresh groceries, pure spices, dairy, and bulk B2B supplies in Surat from VIZORA FOODS. Trusted quality since 1984 with fast doorstep delivery. Order now!';
+    public const DEFAULT_DESCRIPTION = 'Shop VIZORA FOODS premium spices, masala powders and marinades online. Carefully selected ingredients, hygienically packed, with fast doorstep delivery.';
 
     /** Fallback share image (1200x630 WebP), used until one is set in Site Settings. */
     public const DEFAULT_IMAGE = 'assets/og-banner.webp';
+
+    /** Google shows roughly this much of a title before cutting it. */
+    private const TITLE_LIMIT = 70;
+
+    private const DESCRIPTION_LIMIT = 160;
+
+    /** schema.org business types the admin can choose from. */
+    public const BUSINESS_TYPES = [
+        'GroceryStore' => 'Grocery store',
+        'Store' => 'Store (general retail)',
+        'WholesaleStore' => 'Wholesale store',
+        'FoodEstablishment' => 'Food business',
+        'LocalBusiness' => 'Local business (generic)',
+    ];
 
     /**
      * Fallback SEO titles & descriptions for routes that do not inject `meta`.
@@ -38,27 +61,31 @@ class Seo
         ],
         'TermsAndConditions' => [
             'title' => 'Website & Order Rules | Terms & Use - VIZORA FOODS',
-            'description' => 'Review VIZORA FOODS terms and conditions covering online orders, pricing, payments, delivery, and B2B supply across Surat and Gujarat. Read before ordering!',
+            'description' => 'Review VIZORA FOODS terms and conditions covering online orders, pricing, payments, delivery and B2B supply. Read before ordering!',
         ],
         'ReturnRefundPolicy' => [
             'title' => 'Easy Returns & Refunds | Return Policy - VIZORA FOODS',
-            'description' => 'Learn about VIZORA FOODS 24-hour return reporting, replacement eligibility, and 5-7 day refund timelines for grocery orders in Surat. Shop with confidence!',
+            'description' => 'Learn about VIZORA FOODS 24-hour return reporting, replacement eligibility, and 5-7 day refund timelines for your orders. Shop with confidence!',
+        ],
+        'TrackOrder' => [
+            'title' => 'Track Your Order | Live Delivery Status - VIZORA FOODS',
+            'description' => 'Track your VIZORA FOODS order in real time with your order number or Delhivery AWB and phone number. See packing, shipping and delivery updates.',
         ],
         'Cart' => [
             'title' => 'Your Shopping Cart | Order Review - VIZORA FOODS',
-            'description' => 'Review your selected groceries, spices, and daily essentials in your VIZORA FOODS cart and proceed to fast checkout in Surat. Complete your order today!',
+            'description' => 'Review your selected groceries, spices, and daily essentials in your VIZORA FOODS cart and proceed to fast checkout. Complete your order today!',
         ],
         'Checkout' => [
             'title' => 'Secure Order Checkout | Payment - VIZORA FOODS',
-            'description' => 'Complete your VIZORA FOODS grocery order with Cash on Delivery or secure Razorpay online payment across Surat and Gujarat. Place your order today!',
+            'description' => 'Complete your VIZORA FOODS grocery order with Cash on Delivery or secure Razorpay online payment. Place your order today!',
         ],
         'Account' => [
             'title' => 'My Orders & Profile | Customer Account - VIZORA FOODS',
-            'description' => 'Manage your VIZORA FOODS account profile, track order status, and review past grocery orders in Surat. Sign in to view your account details!',
+            'description' => 'Manage your VIZORA FOODS account profile, track order status, and review past orders. Sign in to view your account details!',
         ],
     ];
 
-    /** @var array<int, string> */
+    /** Private to one customer — never indexed, whatever the admin sets. */
     private const NOINDEX_COMPONENTS = ['Cart', 'Checkout', 'Account'];
 
     /**
@@ -83,10 +110,14 @@ class Seo
         $component = (string) ($page['component'] ?? '');
         $meta = is_array($props['meta'] ?? null) ? $props['meta'] : [];
         $fallback = self::PAGE_META[$component] ?? [];
+        $override = self::pageOverride($component, $request);
 
-        $title = trim((string) ($meta['title'] ?? ''))
+        $title = ($override['title'] ?? '')
+            ?: trim((string) ($meta['title'] ?? ''))
             ?: ($fallback['title'] ?? self::setting('seo_default_title', self::DEFAULT_TITLE));
-        $description = trim((string) ($meta['description'] ?? ''))
+
+        $description = ($override['description'] ?? '')
+            ?: trim((string) ($meta['description'] ?? ''))
             ?: ($fallback['description'] ?? self::setting('seo_default_description', self::DEFAULT_DESCRIPTION));
 
         $configuredOg = self::setting('seo_og_image', '');
@@ -94,22 +125,72 @@ class Seo
             $configuredOg = self::DEFAULT_IMAGE;
         }
 
+        $twitter = ltrim(self::setting('seo_twitter_handle', ''), '@');
+
         return [
-            'title' => self::trim($title, 60),
-            'description' => self::trim($description, 160),
+            'title' => self::trim($title, self::TITLE_LIMIT),
+            'description' => self::trim($description, self::DESCRIPTION_LIMIT),
+            'keywords' => self::trim((string) ($override['keywords'] ?? ''), 500),
             'canonical' => self::canonical($request),
             // A page may name its own picture — a product page hands over the
             // product's photo, which is what a shared link should show rather
-            // than the shop's logo. Everything else falls back to the site
-            // image set in Site Settings.
+            // than the shop's logo. Then the admin's per-page image, then the
+            // site image from SEO & Analytics.
             'image' => self::imageUrl(
-                trim((string) ($meta['image'] ?? '')) ?: $configuredOg
+                trim((string) ($meta['image'] ?? '')) ?: (($override['image'] ?? '') ?: $configuredOg)
             ),
-            'robots' => self::robots($request, $component),
-            'siteName' => self::setting('brand_name', '') ?: self::setting('business_legal_name', self::SITE_NAME),
-            'verification' => self::setting('seo_google_verification', ''),
+            'ogType' => $component === 'Product' ? 'product' : 'website',
+            'robots' => self::robots($request, $component, (bool) ($override['noindex'] ?? false)),
+            'siteName' => self::brandName(),
+            'twitterSite' => $twitter !== '' ? '@'.$twitter : '',
+            'verification' => self::verificationTags(),
             'jsonLd' => self::jsonLd($page, $request),
         ];
+    }
+
+    /**
+     * The part of forPage() the browser needs to keep the head in step on
+     * an Inertia visit. Structured data is left out — crawlers only ever read
+     * it from the first, server-rendered load.
+     *
+     * @param  array<string, mixed>  $seo
+     * @return array<string, string>
+     */
+    public static function clientHead(array $seo): array
+    {
+        return [
+            'title' => (string) $seo['title'],
+            'description' => (string) $seo['description'],
+            'keywords' => (string) $seo['keywords'],
+            'canonical' => (string) $seo['canonical'],
+            'image' => (string) $seo['image'],
+            'robots' => (string) $seo['robots'],
+            'ogType' => (string) $seo['ogType'],
+        ];
+    }
+
+    /**
+     * The admin's SEO -> Page SEO row for this page, if it applies.
+     *
+     * The products grid is one page only when unfiltered: /products?category=X
+     * builds its own title from the category, and the "All Products" text
+     * would be wrong for it.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function pageOverride(string $component, Request $request): ?array
+    {
+        if ($component === 'Products' && (filled($request->query('category')) || filled($request->query('variety')))) {
+            return null;
+        }
+
+        try {
+            return SeoPage::forComponent($component);
+        } catch (\Throwable) {
+            // Before the SEO migration has run the table does not exist yet;
+            // the page still renders with its built-in text.
+            return null;
+        }
     }
 
     /**
@@ -132,7 +213,7 @@ class Seo
 
         $url = self::url($request->getPathInfo());
 
-        return $kept === [] ? $url : $url.'?'.http_build_query($kept);
+        return $kept === [] ? $url : $url.'?'.http_build_query($kept, '', '&', PHP_QUERY_RFC3986);
     }
 
     /**
@@ -140,13 +221,68 @@ class Seo
      * thousand of them in the index only compete with the real pages. Followed
      * either way, so the products it lists still get crawled.
      */
-    private static function robots(Request $request, string $component = ''): string
+    private static function robots(Request $request, string $component, bool $pageNoindex): string
     {
-        if (in_array($component, self::NOINDEX_COMPONENTS, true)) {
+        // SEO & Analytics -> "Hide the whole site from search engines", for a
+        // staging copy or a site that is not ready yet.
+        if (Setting::bool('seo_noindex_site', false)) {
+            return 'noindex, nofollow';
+        }
+
+        if (in_array($component, self::NOINDEX_COMPONENTS, true) || $pageNoindex) {
             return 'noindex, follow';
         }
 
-        return filled($request->query('search')) ? 'noindex, follow' : 'index, follow';
+        if (filled($request->query('search'))) {
+            return 'noindex, follow';
+        }
+
+        // Lets Google show a large image preview and a full snippet, which is
+        // what product and recipe-style results are built from.
+        return 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+    }
+
+    /**
+     * Ownership tags for every webmaster console the admin has filled in.
+     *
+     * @return array<string, string> meta name => content
+     */
+    private static function verificationTags(): array
+    {
+        $tags = [
+            'google-site-verification' => 'seo_google_verification',
+            'msvalidate.01' => 'seo_bing_verification',
+            'yandex-verification' => 'seo_yandex_verification',
+            'p:domain_verify' => 'seo_pinterest_verification',
+            'facebook-domain-verification' => 'seo_facebook_verification',
+        ];
+
+        $out = [];
+
+        foreach ($tags as $name => $key) {
+            $value = self::verificationCode(self::setting($key, ''));
+
+            if ($value !== '') {
+                $out[$name] = $value;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Admins often paste the whole `<meta name=".." content="..">` tag rather
+     * than just the code. Take the content out of it either way.
+     */
+    public static function verificationCode(string $value): string
+    {
+        $value = trim($value);
+
+        if (preg_match('/content\s*=\s*["\']([^"\']+)["\']/i', $value, $m)) {
+            $value = $m[1];
+        }
+
+        return trim(strip_tags($value));
     }
 
     /**
@@ -167,6 +303,12 @@ class Seo
     public static function imageUrl(?string $path): string
     {
         return MediaPath::resolveUrl($path) ?? asset(self::DEFAULT_IMAGE);
+    }
+
+    /** The name the business trades under, as set in the admin. */
+    public static function brandName(): string
+    {
+        return self::setting('brand_name', '') ?: self::setting('business_legal_name', self::SITE_NAME);
     }
 
     /**
@@ -192,6 +334,13 @@ class Seo
             $graph[] = self::productSchema($props['product'], $request);
         }
 
+        if ($component === 'Home' && is_array($props['faqs'] ?? null) && $props['faqs'] !== []) {
+            $faq = self::faqSchema($props['faqs']);
+            if ($faq !== null) {
+                $graph[] = $faq;
+            }
+        }
+
         $breadcrumbs = self::pageBreadcrumbs($component, $props, $request);
         if ($breadcrumbs !== null) {
             $graph[] = $breadcrumbs;
@@ -201,7 +350,9 @@ class Seo
     }
 
     /**
-     * LocalBusiness / GroceryStore schema for local search visibility.
+     * LocalBusiness / GroceryStore schema for local search visibility — the
+     * data behind the map pack and the business panel in Google results.
+     * Every field comes from SEO & Analytics -> Local business.
      *
      * @return array<string, mixed>
      */
@@ -210,62 +361,156 @@ class Seo
         $settings = Setting::map();
         $phone = self::phone($settings['phone_primary'] ?? '');
 
+        $type = self::setting('seo_business_type', 'GroceryStore');
+        if (! array_key_exists($type, self::BUSINESS_TYPES)) {
+            $type = 'GroceryStore';
+        }
+
+        $opens = self::time(self::setting('seo_opening_time', '08:00'), '08:00');
+        $closes = self::time(self::setting('seo_closing_time', '22:00'), '22:00');
+
+        $lat = self::setting('seo_latitude', '');
+        $lng = self::setting('seo_longitude', '');
+        $geo = is_numeric($lat) && is_numeric($lng)
+            ? ['@type' => 'GeoCoordinates', 'latitude' => (float) $lat, 'longitude' => (float) $lng]
+            : null;
+
         return array_filter([
             '@context' => 'https://schema.org',
-            '@type' => ['GroceryStore', 'LocalBusiness'],
+            '@type' => $type === 'LocalBusiness' ? 'LocalBusiness' : [$type, 'LocalBusiness'],
             '@id' => url('/').'#localbusiness',
-            'name' => self::SITE_NAME,
+            'name' => self::brandName(),
             'url' => url('/'),
-            'image' => asset(self::DEFAULT_IMAGE),
+            'image' => self::imageUrl(self::setting('seo_og_image', '') ?: self::DEFAULT_IMAGE),
+            'logo' => self::logoUrl(),
             'telephone' => $phone,
             'email' => $settings['email_primary'] ?? null,
-            'priceRange' => '₹₹',
-            'address' => [
+            'priceRange' => self::setting('seo_price_range', '₹₹'),
+            'address' => array_filter([
                 '@type' => 'PostalAddress',
-                'streetAddress' => $settings['address_full'] ?? 'Surat, Gujarat, India',
-                'addressLocality' => 'Surat',
-                'addressRegion' => 'Gujarat',
+                'streetAddress' => $settings['address_full'] ?? '',
+                'addressLocality' => self::setting('seo_locality', ''),
+                'addressRegion' => self::setting('seo_region', ''),
+                'postalCode' => self::setting('seo_postal_code', ''),
                 'addressCountry' => 'IN',
-            ],
+            ], fn ($value) => $value !== null && $value !== ''),
+            'geo' => $geo,
             'openingHoursSpecification' => [
                 '@type' => 'OpeningHoursSpecification',
                 'dayOfWeek' => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
-                'opens' => '08:00',
-                'closes' => '22:00',
+                'opens' => $opens,
+                'closes' => $closes,
             ],
+            'sameAs' => self::socialProfiles() ?: null,
+            'parentOrganization' => ['@id' => url('/').'#organization'],
         ], fn ($value) => $value !== null && $value !== '');
     }
 
     /**
-     * Product structured data for individual product detail pages.
+     * Product structured data for individual product detail pages. A product
+     * sold in several pack sizes is described as one AggregateOffer with its
+     * price range, which is what Google prints as "₹49 – ₹199".
      *
      * @param  array<string, mixed>  $product
      * @return array<string, mixed>
      */
     private static function productSchema(array $product, Request $request): array
     {
-        $priceRaw = preg_replace('/[^0-9.]/', '', (string) ($product['price'] ?? ''));
+        $url = self::canonical($request);
+
+        $prices = collect(is_array($product['variants'] ?? null) ? $product['variants'] : [])
+            ->filter(fn ($variant) => is_array($variant) && empty($variant['priceOnRequest']))
+            ->map(fn (array $variant) => Product::parseNumericPrice($variant['price'] ?? null))
+            ->filter(fn (int $price) => $price > 0)
+            ->values();
+
+        if ($prices->isEmpty() && empty($product['priceOnRequest'])) {
+            $base = Product::parseNumericPrice($product['price'] ?? null);
+            if ($base > 0) {
+                $prices = collect([$base]);
+            }
+        }
+
         $offer = [
             '@type' => 'Offer',
-            'url' => self::canonical($request),
+            'url' => $url,
             'priceCurrency' => 'INR',
             'availability' => 'https://schema.org/InStock',
+            'itemCondition' => 'https://schema.org/NewCondition',
+            'seller' => ['@id' => url('/').'#organization'],
         ];
-        if ($priceRaw !== '' && empty($product['priceOnRequest'])) {
-            $offer['price'] = $priceRaw;
+
+        if ($prices->count() > 1 && $prices->min() !== $prices->max()) {
+            $offer['@type'] = 'AggregateOffer';
+            $offer['lowPrice'] = $prices->min();
+            $offer['highPrice'] = $prices->max();
+            $offer['offerCount'] = $prices->count();
+        } elseif ($prices->isNotEmpty()) {
+            $offer['price'] = $prices->first();
         }
+
+        $images = collect(is_array($product['images'] ?? null) ? $product['images'] : [])
+            ->filter(fn ($image) => is_string($image) && $image !== '')
+            ->map(fn (string $image) => self::imageUrl($image))
+            ->values()
+            ->all();
+
+        if ($images === []) {
+            $images = [filled($product['image'] ?? null) ? self::imageUrl((string) $product['image']) : asset(self::DEFAULT_IMAGE)];
+        }
+
+        // Own-label products have no brand typed in; the shop is the brand.
+        $brand = trim((string) ($product['brand'] ?? '')) ?: self::brandName();
 
         return array_filter([
             '@context' => 'https://schema.org',
             '@type' => 'Product',
+            '@id' => $url.'#product',
             'name' => $product['name'] ?? '',
-            'description' => $product['description'] ?? self::DEFAULT_DESCRIPTION,
-            'image' => filled($product['image'] ?? null) ? self::imageUrl((string) $product['image']) : asset(self::DEFAULT_IMAGE),
+            'description' => self::trim((string) (($product['description'] ?? '') ?: self::DEFAULT_DESCRIPTION), 5000),
+            'image' => $images,
             'sku' => $product['sku'] ?? null,
-            'brand' => filled($product['brand'] ?? null) ? ['@type' => 'Brand', 'name' => $product['brand']] : null,
+            'brand' => ['@type' => 'Brand', 'name' => $brand],
             'category' => $product['category'] ?? null,
+            'url' => $url,
             'offers' => $offer,
         ], fn ($value) => $value !== null && $value !== '');
+    }
+
+    /**
+     * The home page FAQ as FAQPage data.
+     *
+     * @param  array<int, mixed>  $faqs
+     * @return array<string, mixed>|null
+     */
+    private static function faqSchema(array $faqs): ?array
+    {
+        $items = [];
+
+        foreach ($faqs as $faq) {
+            if (! is_array($faq)) {
+                continue;
+            }
+
+            $question = self::trim((string) ($faq['q'] ?? $faq['question'] ?? ''), 500);
+            $answer = trim(strip_tags((string) ($faq['a'] ?? $faq['answer'] ?? ''), '<p><br><ul><ol><li><a><b><strong><i><em>'));
+
+            if ($question === '' || $answer === '') {
+                continue;
+            }
+
+            $items[] = [
+                '@type' => 'Question',
+                'name' => $question,
+                'acceptedAnswer' => ['@type' => 'Answer', 'text' => $answer],
+            ];
+        }
+
+        return $items === [] ? null : [
+            '@context' => 'https://schema.org',
+            '@type' => 'FAQPage',
+            'mainEntity' => $items,
+        ];
     }
 
     /**
@@ -299,6 +544,7 @@ class Seo
                 'B2bCategories' => ['B2B Categories', '/b2b-categories'],
                 'Products' => ['Products', '/products'],
                 'Contact' => ['Contact Us', '/contact'],
+                'TrackOrder' => ['Track Order', '/track-order'],
                 'PrivacyPolicy' => ['Privacy Policy', '/privacy-policy'],
                 'TermsAndConditions' => ['Terms & Conditions', '/terms-and-conditions'],
                 'ReturnRefundPolicy' => ['Return & Refund Policy', '/return-refund-policy'],
@@ -312,6 +558,15 @@ class Seo
             $trail[] = ['name' => $label, 'url' => self::url($path)];
         }
 
+        return self::breadcrumbList($trail);
+    }
+
+    /**
+     * @param  array<int, array{name: string, url: string}>  $trail
+     * @return array<string, mixed>
+     */
+    private static function breadcrumbList(array $trail): array
+    {
         return [
             '@context' => 'https://schema.org',
             '@type' => 'BreadcrumbList',
@@ -336,52 +591,91 @@ class Seo
             self::phone($settings['phone_secondary'] ?? ''),
         ]));
 
-        $socials = array_values(array_filter([
-            $settings['social_facebook'] ?? '',
-            $settings['social_instagram'] ?? '',
-            $settings['social_linkedin'] ?? '',
-        ], fn ($url) => filled($url) && $url !== '#'));
-
-        $brandName = trim((string) ($settings['brand_name'] ?? '')) ?: trim((string) ($settings['business_legal_name'] ?? '')) ?: self::SITE_NAME;
-        $logoPath = trim((string) ($settings['brand_logo'] ?? ''));
-        $logoUrl = $logoPath !== '' ? asset('uploads/'.ltrim($logoPath, '/')) : asset(self::DEFAULT_IMAGE);
+        $brandName = self::brandName();
+        $legalName = trim((string) ($settings['business_legal_name'] ?? ''));
 
         $data = [
             '@context' => 'https://schema.org',
             '@type' => 'Organization',
             '@id' => url('/').'#organization',
-            'name' => $settings['business_legal_name'] ?? $brandName,
-            'alternateName' => $brandName,
+            'name' => $brandName,
+            'legalName' => $legalName !== '' && $legalName !== $brandName ? $legalName : null,
             'url' => url('/'),
-            'logo' => $logoUrl,
-            'image' => asset(self::DEFAULT_IMAGE),
+            'logo' => self::logoUrl(),
+            'image' => self::imageUrl(self::setting('seo_og_image', '') ?: self::DEFAULT_IMAGE),
             'description' => self::setting('seo_default_description', self::DEFAULT_DESCRIPTION),
             'foundingDate' => $settings['business_established'] ?? null,
             'email' => $settings['email_primary'] ?? null,
             'telephone' => $phones[0] ?? null,
-            'areaServed' => $settings['business_service_area'] ?? null,
-            'address' => [
+            'address' => array_filter([
                 '@type' => 'PostalAddress',
-                'streetAddress' => $settings['address_full'] ?? ($settings['address_short'] ?? null),
-                'addressLocality' => $settings['address_footer'] ?? ($settings['address_short'] ?? null),
+                'streetAddress' => ($settings['address_full'] ?? '') ?: ($settings['address_short'] ?? null),
+                'addressLocality' => self::setting('seo_locality', ''),
+                'addressRegion' => self::setting('seo_region', ''),
+                'postalCode' => self::setting('seo_postal_code', ''),
                 'addressCountry' => 'IN',
-            ],
+            ], fn ($value) => $value !== null && $value !== ''),
         ];
 
-        if (count($phones) > 1) {
+        if ($phones !== []) {
             $data['contactPoint'] = array_map(fn (string $number) => [
                 '@type' => 'ContactPoint',
                 'telephone' => $number,
                 'contactType' => 'customer service',
                 'areaServed' => 'IN',
+                'availableLanguage' => ['English', 'Hindi'],
             ], $phones);
         }
 
+        $socials = self::socialProfiles();
         if ($socials !== []) {
             $data['sameAs'] = $socials;
         }
 
         return array_filter($data, fn ($value) => $value !== null && $value !== '');
+    }
+
+    /**
+     * Full profile URLs for every social account the admin filled in.
+     *
+     * @return array<int, string>
+     */
+    private static function socialProfiles(): array
+    {
+        $settings = Setting::map();
+
+        $bases = [
+            'social_facebook' => 'https://www.facebook.com/',
+            'social_instagram' => 'https://www.instagram.com/',
+            'social_youtube' => 'https://www.youtube.com/',
+            'social_linkedin' => 'https://www.linkedin.com/company/',
+        ];
+
+        $urls = [];
+
+        foreach ($bases as $key => $base) {
+            $value = trim((string) ($settings[$key] ?? ''));
+
+            if ($value === '' || $value === '#') {
+                continue;
+            }
+
+            if (str_starts_with($value, 'www.')) {
+                $value = 'https://'.$value;
+            }
+
+            $urls[] = preg_match('#^https?://#i', $value) ? $value : $base.ltrim($value, '@/');
+        }
+
+        return $urls;
+    }
+
+    private static function logoUrl(): string
+    {
+        $logo = trim((string) Setting::val('brand_logo', ''));
+
+        return ($logo !== '' ? MediaPath::resolveUrl($logo) : null)
+            ?? (is_file(public_path('assets/vizora-logo.jpg')) ? asset('assets/vizora-logo.jpg') : asset(self::DEFAULT_IMAGE));
     }
 
     /**
@@ -396,8 +690,9 @@ class Seo
             '@context' => 'https://schema.org',
             '@type' => 'WebSite',
             '@id' => url('/').'#website',
-            'url' => url('/'),
-            'name' => self::SITE_NAME,
+            'url' => self::url('/'),
+            'name' => self::brandName(),
+            'inLanguage' => 'en-IN',
             'publisher' => ['@id' => url('/').'#organization'],
             'potentialAction' => [
                 '@type' => 'SearchAction',
@@ -421,14 +716,14 @@ class Seo
     {
         $items = [];
 
-        foreach (array_values($stores) as $index => $store) {
+        foreach (array_values($stores) as $store) {
             if (! is_array($store) || blank($store['name'] ?? null)) {
                 continue;
             }
 
             $items[] = [
                 '@type' => 'ListItem',
-                'position' => $index + 1,
+                'position' => count($items) + 1,
                 'item' => array_filter([
                     '@type' => 'GroceryStore',
                     'name' => $store['name'],
@@ -439,13 +734,13 @@ class Seo
                     'email' => $store['email'] ?? null,
                     'hasMap' => $store['mapUrl'] ?? null,
                     'parentOrganization' => ['@id' => url('/').'#organization'],
-                    'address' => [
+                    'address' => array_filter([
                         '@type' => 'PostalAddress',
                         'streetAddress' => $store['address'] ?? null,
-                        'addressLocality' => 'Surat',
-                        'addressRegion' => 'Gujarat',
+                        'addressLocality' => self::setting('seo_locality', ''),
+                        'addressRegion' => self::setting('seo_region', ''),
                         'addressCountry' => 'IN',
-                    ],
+                    ], fn ($value) => $value !== null && $value !== ''),
                 ], fn ($value) => $value !== null && $value !== ''),
             ];
         }
@@ -482,7 +777,7 @@ class Seo
         $categoryUrl = self::url('/products').'?'.http_build_query(array_filter([
             'segment' => $isB2b ? 'b2b' : 'retail',
             'category' => $category,
-        ]));
+        ]), '', '&', PHP_QUERY_RFC3986);
 
         $trail[] = ['name' => $category, 'url' => $categoryUrl];
 
@@ -490,16 +785,7 @@ class Seo
             $trail[] = ['name' => $variety, 'url' => $categoryUrl.'&variety='.rawurlencode($variety)];
         }
 
-        return [
-            '@context' => 'https://schema.org',
-            '@type' => 'BreadcrumbList',
-            'itemListElement' => array_map(fn (array $crumb, int $index) => [
-                '@type' => 'ListItem',
-                'position' => $index + 1,
-                'name' => $crumb['name'],
-                'item' => $crumb['url'],
-            ], $trail, array_keys($trail)),
-        ];
+        return self::breadcrumbList($trail);
     }
 
     /**
@@ -524,6 +810,30 @@ class Seo
         }
 
         return strlen($digits) === 10 ? '+91'.$digits : '+'.$digits;
+    }
+
+    /** "8:00 AM", "8", "08:00" all become "08:00". */
+    private static function time(string $value, string $default): string
+    {
+        $value = trim($value);
+
+        if (preg_match('/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/i', $value, $m)) {
+            $hour = (int) $m[1];
+            $minute = (int) ($m[2] ?? 0);
+            $meridiem = strtolower($m[3] ?? '');
+
+            if ($meridiem === 'pm' && $hour < 12) {
+                $hour += 12;
+            } elseif ($meridiem === 'am' && $hour === 12) {
+                $hour = 0;
+            }
+
+            if ($hour <= 23 && $minute <= 59) {
+                return sprintf('%02d:%02d', $hour, $minute);
+            }
+        }
+
+        return $default;
     }
 
     /**
@@ -568,7 +878,7 @@ class Seo
     /** Search results cut a description off anyway; cut it on a word. */
     private static function trim(string $text, int $limit): string
     {
-        $text = trim(preg_replace('/\s+/', ' ', strip_tags($text)) ?? '');
+        $text = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? '');
 
         if (mb_strlen($text) <= $limit) {
             return $text;

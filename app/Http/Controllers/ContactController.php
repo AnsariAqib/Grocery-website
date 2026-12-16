@@ -20,7 +20,7 @@ class ContactController extends Controller
         return Inertia::render('Contact', [
             'meta' => [
                 'title' => 'Retail & B2B Enquiries | Contact Us - VIZORA FOODS',
-                'description' => 'Contact VIZORA FOODS in Surat for retail store support, bulk B2B supply quotations, and dealership enquiries across Gujarat. Call or message our team today!',
+                'description' => 'Contact VIZORA FOODS for order support, bulk and B2B supply quotations, and dealership enquiries. Call, email or WhatsApp our team today!',
             ],
             'stores' => Store::active()->ordered()->get()->map(fn (Store $store) => [
                 'id' => $store->id,

@@ -242,13 +242,13 @@ class ProductImporter
         $rows = [
             array_keys(self::COLUMNS),
             [
-                'JT-OIL-500', 'JT-OIL-500', 'Grocery', 'Cooking Oil', 'Store',
+                'VZ-OIL-500', 'VZ-OIL-500', 'Grocery', 'Cooking Oil', 'Store',
                 'Groundnut Oil', 'groundnut-oil.jpg', 'groundnut-oil-back.jpg',
-                'Jay Tulsi', '500 ml', '', '193', 'BESTSELLER', '#FA5400',
+                'VIZORA', '500 ml', '', '193', 'BESTSELLER', '#FA5400',
                 'oil, cooking oil, groundnut', 'publish', 'Cold-pressed, sealed at the mill.',
             ],
             [
-                'JT-OIL-1L', 'JT-OIL-500', 'Grocery', 'Cooking Oil', 'Store',
+                'VZ-OIL-1L', 'VZ-OIL-500', 'Grocery', 'Cooking Oil', 'Store',
                 'Groundnut Oil', 'groundnut-oil-1l.jpg', '',
                 '', '1 Litre', '', '349', '', '',
                 '', 'publish', '',

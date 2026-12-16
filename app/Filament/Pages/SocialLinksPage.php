@@ -94,7 +94,7 @@ class SocialLinksPage extends Page
                         TextInput::make('whatsapp_number')
                             ->label('WhatsApp Number')
                             ->maxLength(20)
-                            ->placeholder('9879197739 or 919879197739')
+                            ->placeholder('9876543210 or 919876543210')
                             ->rules(['nullable', 'regex:/^[0-9+\s\-()]+$/'])
                             ->helperText('Enter digits only — WhatsApp link (wa.me/...) is generated automatically. Leave empty to hide icon.'),
 

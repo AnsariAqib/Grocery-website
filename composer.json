@@ -1,7 +1,7 @@
 {
-    "name": "jaytulsi/agency-app",
+    "name": "vizora/foods-app",
     "type": "project",
-    "description": "Jay Tulsi Agency & Vinayak Stores - Laravel Vue.js Application",
+    "description": "VIZORA FOODS - Laravel Vue.js Application",
     "license": "MIT",
     "require": {
         "php": "^8.2 || ^8.3 || ^8.4",

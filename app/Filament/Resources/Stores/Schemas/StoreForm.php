@@ -117,7 +117,7 @@ class StoreForm
                         ->label('Email address')
                         ->email()
                         ->maxLength(255)
-                        ->placeholder('store@jaytulsi.com')
+                        ->placeholder('store@vizorafoods.com')
                         ->helperText('Shown on the store card and the Contact page.'),
 
                     TextInput::make('gst_number')

@@ -14,7 +14,7 @@ return new class extends Migration
         });
 
         DB::table('users')
-            ->whereIn('email', ['admin@vizorafoods.com', 'admin@jaytulsi.com'])
+            ->whereIn('email', ['admin@vizorafoods.com'])
             ->update(['is_admin' => true]);
     }
 

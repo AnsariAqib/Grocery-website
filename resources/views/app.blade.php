@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-IN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -13,12 +13,18 @@
 
     <title inertia>{{ $seo['title'] }}</title>
     <meta name="description" content="{{ $seo['description'] }}">
+    @if ($seo['keywords'] !== '')
+        <meta name="keywords" content="{{ $seo['keywords'] }}">
+    @endif
     <meta name="robots" content="{{ $seo['robots'] }}">
     <link rel="canonical" href="{{ $seo['canonical'] }}">
     <meta name="theme-color" content="#1A0E07">
-    @if ($seo['verification'])
-        <meta name="google-site-verification" content="{{ $seo['verification'] }}">
-    @endif
+    <meta name="format-detection" content="telephone=no">
+    {{-- Ownership codes from SEO -> SEO & Analytics (Google, Bing, Yandex,
+         Pinterest, Facebook). Only the ones filled in are printed. --}}
+    @foreach ($seo['verification'] as $verifyName => $verifyCode)
+        <meta name="{{ $verifyName }}" content="{{ $verifyCode }}">
+    @endforeach
 
     @php
         $brandLogoPath = trim((string) \App\Models\Setting::val('brand_logo', ''));
@@ -31,21 +37,28 @@
 
     {{-- Link previews: WhatsApp, Facebook and LinkedIn read these, X reads the
          twitter: pair below. --}}
-    <meta property="og:type" content="website">
+    <meta property="og:type" content="{{ $seo['ogType'] }}">
     <meta property="og:site_name" content="{{ $seo['siteName'] }}">
     <meta property="og:title" content="{{ $seo['title'] }}">
     <meta property="og:description" content="{{ $seo['description'] }}">
     <meta property="og:url" content="{{ $seo['canonical'] }}">
     <meta property="og:image" content="{{ $seo['image'] }}">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="{{ $seo['siteName'] }}">
+    @if ($seo['ogType'] !== 'product')
+        {{-- The site share image is made at 1200x630; a product photo is
+             whatever size it was uploaded at, so it is left unstated. --}}
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+    @endif
+    <meta property="og:image:alt" content="{{ $seo['title'] }}">
     <meta property="og:locale" content="en_IN">
 
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{{ $seo['title'] }}">
     <meta name="twitter:description" content="{{ $seo['description'] }}">
     <meta name="twitter:image" content="{{ $seo['image'] }}">
+    @if ($seo['twitterSite'] !== '')
+        <meta name="twitter:site" content="{{ $seo['twitterSite'] }}">
+    @endif
 
     @foreach ($seo['jsonLd'] as $schema)
         {{-- JSON_HEX_TAG so no value can close this script element early. --}}

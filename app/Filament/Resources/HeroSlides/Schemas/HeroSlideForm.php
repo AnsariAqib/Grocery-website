@@ -25,7 +25,6 @@ class HeroSlideForm
         '#home' => 'Home: Top Section',
         '/products' => 'Page: All Products',
         '/categories' => 'Page: All Categories',
-        '/promotions' => 'Page: All Promotions',
         '/about' => 'Page: About Us',
         '/contact' => 'Page: Contact Us',
     ];

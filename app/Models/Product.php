@@ -31,7 +31,7 @@ class Product extends Model
     ];
 
     protected $fillable = [
-        'subcategory_id', 'name', 'slug', 'sku', 'brand', 'description', 'search_keywords',
+        'subcategory_id', 'name', 'slug', 'meta_title', 'meta_description', 'sku', 'brand', 'description', 'search_keywords',
         'image', 'images', 'price', 'old_price', 'price_on_request', 'gst_rate', 'pack_size', 'variants',
         'badge', 'badge_bg', 'sort_order', 'is_active', 'is_featured', 'home_sections',
     ];
@@ -72,6 +72,41 @@ class Product extends Model
 
             if ($first !== null) {
                 $product->image = $first;
+            }
+
+            if ($product->isDirty('slug')) {
+                $product->slug = Str::slug((string) $product->slug) ?: Str::slug((string) $product->name) ?: 'product';
+            }
+        });
+
+        // A renamed URL keeps its Google ranking and its shared links: the
+        // old address is 301'd to the new one under SEO -> Redirects.
+        static::updated(function (self $product) {
+            $old = (string) $product->getOriginal('slug');
+
+            if (! $product->wasChanged('slug') || $old === '' || $old === $product->slug) {
+                return;
+            }
+
+            try {
+                SeoRedirect::updateOrCreate(
+                    ['from_path' => SeoRedirect::normalizePath('/products/'.$old)],
+                    [
+                        'to_url' => '/products/'.$product->slug,
+                        'status_code' => 301,
+                        'is_active' => true,
+                        'note' => 'Automatic: product URL changed',
+                    ],
+                );
+
+                // Anything that pointed at the old URL now points straight at
+                // the new one, rather than hopping twice.
+                SeoRedirect::query()
+                    ->where('to_url', '/products/'.$old)
+                    ->get()
+                    ->each(fn (SeoRedirect $redirect) => $redirect->update(['to_url' => '/products/'.$product->slug]));
+            } catch (\Throwable) {
+                // Before the SEO migration has run there is nowhere to record it.
             }
         });
     }

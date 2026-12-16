@@ -67,7 +67,7 @@ class ProductCataloguePage extends Page
         $this->form->fill([
             'segment' => 'all',
             'title' => 'Product Catalogue & Price List',
-            'subtitle' => 'Groceries, FMCG, housekeeping and industrial supplies — stocked for homes, retailers and businesses across Surat.',
+            'subtitle' => 'Premium spices, masala powders and marinades — for home kitchens, retailers and businesses.',
             'show_prices' => true,
             'show_descriptions' => true,
             'show_images' => true,

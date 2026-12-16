@@ -25,7 +25,7 @@ class LeaderForm
                     TextInput::make('company')
                         ->label('Company / division')
                         ->maxLength(255)
-                        ->placeholder('Vinayak Stores')
+                        ->placeholder('VIZORA FOODS')
                         ->helperText('Shown in orange under the name.'),
 
                     Textarea::make('description')

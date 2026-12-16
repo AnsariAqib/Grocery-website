@@ -6,22 +6,18 @@ use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
+    /**
+     * Content is managed from the admin panel. The demo-content seeders this
+     * project started with belonged to another client's site and have been
+     * removed; what is left sets up an empty VIZORA install.
+     */
     public function run(): void
     {
         $this->call([
-            // AdminUserSeeder::class,
-            // SettingsSeeder::class,
-            // Static content seeders disabled — manage content from the admin panel.
-            // CatalogueSeeder::class,   // categories first: the home tiles read from them
-            // B2bCatalogueSeeder::class,
-            // HomeContentSeeder::class,
-            // MarketingSeeder::class,
-            // PromoPopupSeeder::class,
-            // StoreSeeder::class,
-            // LeadershipSeeder::class,
-            // ShowcaseSeeder::class,
+            // AdminUserSeeder::class,     // needs ADMIN_PASSWORD in .env, or prints a generated one
+            // SettingsSeeder::class,      // every Site Settings key, with blank contact details
+            // FaqSeeder::class,
             // CategoryBannerSeeder::class,
-            // TestimonialSeeder::class,
         ]);
     }
 }

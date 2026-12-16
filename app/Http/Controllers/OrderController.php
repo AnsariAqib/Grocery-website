@@ -55,7 +55,9 @@ class OrderController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:120'],
-            'phone' => ['required', 'string', 'regex:/^[0-9+\s\-()]{7,20}$/'],
+            // Same rule the checkout form enforces: an Indian mobile, optionally
+            // with +91. Courier booking and order tracking both need all ten digits.
+            'phone' => ['required', 'string', 'regex:/^(?:\+?91[\s\-]?)?[6-9]\d{9}$/'],
             'address' => ['required', 'string', 'min:5', 'max:500'],
             'landmark' => ['required', 'string', 'min:2', 'max:255'],
             'city' => ['required', 'string', 'min:2', 'max:100'],

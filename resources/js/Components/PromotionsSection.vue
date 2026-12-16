@@ -5,7 +5,7 @@
     <div class="container">
       <div class="section-header stagger">
         <h2 class="section-title reveal">Promotions</h2>
-        <Link href="/promotions" class="view-all-link reveal">View All Offers <i class="fa-solid fa-arrow-right"></i></Link>
+        <Link href="/products" class="view-all-link reveal">View All Products <i class="fa-solid fa-arrow-right"></i></Link>
       </div>
 
       <div class="promotions-grid">

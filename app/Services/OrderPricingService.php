@@ -74,7 +74,7 @@ class OrderPricingService
         $configuredSellerState = trim((string) ($settings['seller_state'] ?? ''));
         $sellerState = $configuredSellerState !== ''
             ? $configuredSellerState
-            : trim((string) ($shipping?->pickup_state ?: 'Gujarat'));
+            : trim((string) ($shipping?->pickup_state ?? ''));
 
         return [
             'deliveryChargesEnabled' => $deliveryChargesEnabled,

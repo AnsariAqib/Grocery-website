@@ -28,6 +28,9 @@ class PaymentSetting extends Model
 
     protected $casts = [
         'is_active' => 'boolean',
+        // The column was named for encryption but stored the Razorpay secret
+        // as plain text. The 2026_12_16_120000 migration encrypts old rows.
+        'key_secret_encrypted' => 'encrypted',
     ];
 
     public function updatedBy(): BelongsTo

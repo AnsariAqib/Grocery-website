@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Setting;
+use App\Support\Seo;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -117,8 +118,8 @@ class CatalogueBuilder
             // dompdf reads the logo off the disk, not over HTTP — a URL would
             // need remote fetching turned on, which is a needless risk here.
             'logo' => $this->logoPath(),
-            'business' => $settings['business_legal_name'] ?? 'Jay Tulsi Agency',
-            'address' => $settings['address_full'] ?? 'Surat, Gujarat, India',
+            'business' => ($settings['business_legal_name'] ?? '') ?: Seo::brandName(),
+            'address' => $settings['address_full'] ?? '',
             'phone' => Setting::phoneDisplay(),
             'email' => $settings['email_primary'] ?? '',
             'hours' => $settings['store_hours'] ?? '',

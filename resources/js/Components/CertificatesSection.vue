@@ -86,7 +86,7 @@
             </div>
             <h3 class="cert-modal-title">{{ selectedCert.title || 'CERTIFICATE OF AUTHORISED AGENCY' }}</h3>
             <p class="cert-modal-body">
-              This is to certify that <strong>Jay Tulsi Agency (Surat, Gujarat)</strong> is an officially appointed and authorised distribution agency for <strong>{{ selectedCert.brand }}</strong> across retail supermarkets and commercial B2B procurement networks.
+              This is to certify that <strong>{{ site.businessLegalName || site.brandName }}</strong> is an officially appointed and authorised distribution agency for <strong>{{ selectedCert.brand }}</strong> across retail supermarkets and commercial B2B procurement networks.
             </p>
             <p v-if="selectedCert.description" class="cert-modal-body" style="font-style:italic; font-size:12px; margin-top:4px;">
               {{ selectedCert.description }}
@@ -145,6 +145,7 @@
 import { ref } from 'vue';
 import CatalogueModal from '@/Components/CatalogueModal.vue';
 import { useCatalogues } from '@/composables/useCatalogues';
+import { useSite } from '@/composables/useSite';
 
 defineProps({
   certificates: {
@@ -154,6 +155,7 @@ defineProps({
 });
 
 const { downloadCatalogue, missingCatalogue, closeCatalogueModal } = useCatalogues();
+const { site } = useSite();
 
 const isCertModalOpen = ref(false);
 const selectedCert = ref({ type: 'custom', brand: '', logo: '', pdf: null, fullImage: null });

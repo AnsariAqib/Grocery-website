@@ -2,11 +2,11 @@
 
 namespace App\Filament\Resources\Products\Schemas;
 
+use App\Filament\Pages\SeoAnalyticsPage;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Subcategory;
 use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -70,9 +70,6 @@ class ProductForm
                                         }
                                     })
                                     ->columnSpanFull(),
-
-                                Hidden::make('slug')
-                                    ->dehydrated(),
 
                                 TextInput::make('sku')
                                     ->label('SKU')
@@ -225,6 +222,40 @@ class ProductForm
                                     ->numeric()
                                     ->default(0)
                                     ->helperText('Lower numbers come first.'),
+                            ]),
+
+                        Section::make('SEO')
+                            ->description('How this product appears in Google. Blank fields are filled in automatically.')
+                            ->icon('heroicon-o-magnifying-glass')
+                            ->collapsible()
+                            ->schema([
+                                TextInput::make('slug')
+                                    ->label('URL')
+                                    ->prefix('/products/')
+                                    ->required()
+                                    ->maxLength(190)
+                                    ->alphaDash()
+                                    ->unique(ignoreRecord: true)
+                                    ->dehydrateStateUsing(fn (?string $state) => Str::slug((string) $state))
+                                    ->validationMessages(['unique' => 'Another product already uses this URL.'])
+                                    ->helperText(fn (?object $record) => $record
+                                        ? 'Changing it keeps the old link working — a 301 redirect is added under SEO → Redirects.'
+                                        : 'Filled from the name. Lowercase words joined by hyphens.'),
+
+                                TextInput::make('meta_title')
+                                    ->label('SEO title')
+                                    ->maxLength(120)
+                                    ->placeholder('Product name | Brand')
+                                    ->live(onBlur: true)
+                                    ->helperText(fn (?string $state) => SeoAnalyticsPage::lengthHint($state, 40, 60)),
+
+                                Textarea::make('meta_description')
+                                    ->label('Meta description')
+                                    ->rows(3)
+                                    ->maxLength(500)
+                                    ->placeholder('Uses the short description when blank')
+                                    ->live(onBlur: true)
+                                    ->helperText(fn (?string $state) => SeoAnalyticsPage::lengthHint($state, 120, 160)),
                             ]),
                     ])->columnSpan(['default' => 1, 'lg' => 1]),
                 ]),

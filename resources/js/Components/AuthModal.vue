@@ -178,8 +178,8 @@
                         id="fl-forgot-pass"
                         v-model="form.password"
                         :type="showPassword ? 'text' : 'password'"
-                        placeholder="Minimum 6 characters"
-                        minlength="6"
+                        placeholder="Min 8 characters, letters &amp; numbers"
+                        minlength="8"
                         autocomplete="new-password"
                         required
                       >
@@ -202,7 +202,7 @@
                         v-model="form.passwordConfirmation"
                         :type="showPassword ? 'text' : 'password'"
                         placeholder="Re-enter new password"
-                        minlength="6"
+                        minlength="8"
                         autocomplete="new-password"
                         required
                       >
@@ -311,7 +311,7 @@
                       v-model="form.password"
                       :type="showPassword ? 'text' : 'password'"
                       name="vizora_user_pass"
-                      :placeholder="activeTab === 'register' ? 'Minimum 6 characters' : 'Enter your password'"
+                      :placeholder="activeTab === 'register' ? 'Min 8 characters, letters & numbers' : 'Enter your password'"
                       autocomplete="new-password"
                       :readonly="!passwordUnlocked"
                       @focus="passwordUnlocked = true"

@@ -4,13 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Marketing/catalogue site for **Jay Tulsi Agency & Vinayak Stores** (Surat, India) — retail supermarket chain + B2B commercial supply.
+Storefront and online shop for **VIZORA FOODS** — premium spices, masala powders and marinades, sold retail and in bulk (B2B). The codebase was originally cloned from another client's project, so treat any leftover references to that business (Jay Tulsi Agency, Vinayak Stores, Kalptaru, Surat/Hazira, "since 1984") as bugs to remove.
 
 Two halves in one Laravel app:
 - **Storefront** — public, no auth: Laravel + Inertia 2 + Vue 3 SPA.
 - **Admin** — Filament 4 panel at `/admin`, auth required. Every piece of storefront content (hero slides, products, promotions, stores, logos, certificates, phone numbers) is edited here and stored in MySQL.
 
-Stack: PHP 8.2+, Laravel 11/12 (slim skeleton), Filament 4, Inertia 2, Vue 3, Intervention Image. Database is **MySQL** (`jaytulsi_db` by default) — the `database/database.sqlite` file is a leftover and unused.
+Stack: PHP 8.2+, Laravel 11/12 (slim skeleton), Filament 4, Inertia 2, Vue 3, Intervention Image. Database is **MySQL** (`vizora_db` by default) — the `database/database.sqlite` file is a leftover and unused.
 
 ## Commands
 
@@ -53,7 +53,7 @@ Both servers are usually already running during a session — check `public/hot`
 
 **Forms submit for real.** `ContactModal.vue` and `BulkInquiryForm.vue` validate locally, then `axios.post('/inquiry', …)` → [InquiryController](app/Http/Controllers/InquiryController.php) validates via `InquiryRequest`, persists an `Inquiry`, and returns a prefilled `api.whatsapp.com` URL that the client redirects to. Submissions show up in the admin under Inquiries. Phone validation convention on both sides: 10 digits starting 6–9.
 
-**The `meta` prop** (title/description) is still passed by every controller but no page consumes it — the `<title>` is hardcoded in [app.blade.php](resources/views/app.blade.php) and Inertia's `<Head>` is not used anywhere.
+**SEO is server-built and admin-managed.** [Seo::forPage()](app/Support/Seo.php) builds the whole head (title, description, canonical, robots, OG/Twitter, verification tags, JSON-LD) and [app.blade.php](resources/views/app.blade.php) prints it on full loads; `HandleInertiaRequests::handle()` attaches the same head as a `seoHead` prop to Inertia visits and `resources/js/app.js` applies it. Inertia's `<Head>` is not used. Precedence: admin **SEO → Page SEO** (`seo_pages`) or a product's own `meta_title`/`meta_description` → the controller's `meta` prop → `Seo::PAGE_META` → site defaults in **SEO → SEO & Analytics** (settings `seo_*`). **SEO → Redirects** (`seo_redirects`) is consulted only after a 404 (see `bootstrap/app.php`); changing a product slug auto-adds a 301. A new public page needs a `seo_pages` row (migration) and an entry in `SeoController::sitemap()`.
 
 ## Admin panel (Filament 4)
 

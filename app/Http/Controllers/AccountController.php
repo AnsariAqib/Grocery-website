@@ -8,6 +8,8 @@ use App\Services\DelhiveryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -78,11 +80,24 @@ class AccountController extends Controller
                 'max:255',
                 Rule::unique('users', 'email')->ignore($user->id),
             ],
+            'current_password' => ['nullable', 'string', 'max:255'],
         ]);
+
+        $newEmail = strtolower(trim($validated['email']));
+        $emailChanged = $newEmail !== strtolower((string) $user->email);
+
+        // The email is the login and where reset codes go. Whoever holds a
+        // stolen session must not be able to point it at their own inbox and
+        // then reset the password, so a change needs the current password.
+        if ($emailChanged && ! Hash::check((string) ($validated['current_password'] ?? ''), $user->password)) {
+            throw ValidationException::withMessages([
+                'current_password' => ['Please enter your current password to change your login email.'],
+            ]);
+        }
 
         $user->update([
             'name' => trim($validated['name']),
-            'email' => strtolower(trim($validated['email'])),
+            'email' => $newEmail,
         ]);
 
         return response()->json([
@@ -100,12 +115,14 @@ class AccountController extends Controller
     {
         $validated = $request->validate([
             'current_password' => ['required', 'current_password'],
-            'password' => ['required', 'string', 'min:6', 'confirmed'],
+            'password' => ['required', 'string', 'max:255', 'confirmed', AuthController::passwordRule()],
         ]);
 
-        $request->user()->update([
+        $request->user()->forceFill([
             'password' => Hash::make($validated['password']),
-        ]);
+            // Signs out "remember me" on every other device.
+            'remember_token' => Str::random(60),
+        ])->save();
 
         return response()->json([
             'ok' => true,

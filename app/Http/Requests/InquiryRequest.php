@@ -23,14 +23,14 @@ class InquiryRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'min:2', 'regex:/^[a-zA-Z\s]+$/'],
+            'name' => ['required', 'string', 'min:2', 'max:120', 'regex:/^[a-zA-Z\s]+$/'],
             'phone' => ['required', 'string', 'digits:10', 'regex:/^[6-9]\d{9}$/'],
             'email' => ['nullable', 'email', 'max:255'],
             'company' => ['nullable', 'string', 'max:255'],
             'industry' => ['nullable', 'string', 'max:255'],
-            'inquiry_type' => ['nullable', 'string'],
+            'inquiry_type' => ['nullable', 'string', 'max:255'],
             'product_name' => ['nullable', 'string', 'max:255'],
-            'category' => ['nullable', 'string'],
+            'category' => ['nullable', 'string', 'max:255'],
             'message' => ['nullable', 'string', 'max:1000'],
         ];
     }

@@ -56,7 +56,7 @@ class GstSettingsPage extends Page
         $configuredSellerState = trim((string) ($settings['seller_state'] ?? ''));
         $sellerState = $configuredSellerState !== ''
             ? $configuredSellerState
-            : trim((string) ($shipping?->pickup_state ?: 'Gujarat'));
+            : trim((string) ($shipping?->pickup_state ?? ''));
 
         $sellerGstIn = trim((string) ($shipping?->seller_gst_tin ?: ($settings['business_gst'] ?? '')));
 
@@ -170,7 +170,10 @@ class GstSettingsPage extends Page
     {
         $state = $this->form->getState();
 
-        $sellerState = trim((string) ($state['seller_state'] ?? 'Gujarat')) ?: 'Gujarat';
+        // Required in the form. There is deliberately no fallback: this state is
+        // printed on GST invoices, and the old default (Gujarat) belonged to
+        // the project this site was copied from.
+        $sellerState = trim((string) ($state['seller_state'] ?? ''));
         $sellerGstIn = strtoupper(trim((string) ($state['seller_gst_tin'] ?? '')));
 
         $igstRate = max(0.0, min(28.0, (float) ($state['gst_igst_rate'] ?? 5)));

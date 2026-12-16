@@ -13,7 +13,6 @@ use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductsController;
-use App\Http\Controllers\PromotionsController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\StoresController;
@@ -22,7 +21,7 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| Web Routes - Jay Tulsi Agency & Vinayak Stores
+| Web Routes - VIZORA FOODS
 |--------------------------------------------------------------------------
 */
 
@@ -36,6 +35,9 @@ Route::get('/products', [ProductsController::class, 'index'])->name('products');
 // One product on its own page. Registered after /products so the grid keeps
 // that exact path, and the slug never swallows it.
 Route::get('/products/{slug}', [ProductController::class, 'show'])->name('product');
+// There is no offers page any more. Hero slides, popups and old Google
+// results still point here, so send them to the catalogue rather than a 404.
+Route::permanentRedirect('/promotions', '/products');
 Route::get('/b2b-categories', [CategoriesController::class, 'b2bIndex'])->name('b2b-categories');
 Route::get('/contact', [ContactController::class, 'index'])->name('contact');
 Route::get('/track-order', [TrackOrderController::class, 'index'])->name('track-order');

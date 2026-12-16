@@ -65,11 +65,11 @@ class GalleryImageForm
 
                     TextInput::make('title')
                         ->maxLength(255)
-                        ->placeholder('Inside Vinayak Stores'),
+                        ->placeholder('Inside our packing unit'),
 
                     TextInput::make('caption')
                         ->maxLength(255)
-                        ->placeholder('AMNS Township, Hazira'),
+                        ->placeholder('Short caption'),
 
                     TextInput::make('sort_order')
                         ->numeric()

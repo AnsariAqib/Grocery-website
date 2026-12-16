@@ -33,6 +33,7 @@ class ImageCompressor
         'gallery',
         'branding',
         'offers',
+        'seo',
     ];
 
     /**

@@ -1,0 +1,16 @@
+# Uploaded media only. Nothing in here may ever run as code: if a script
+# slipped through an upload field, the web server must refuse to execute it.
+<IfModule mod_authz_core.c>
+    <FilesMatch "\.(?i:php\d*|phtml|phar|pht|phps|cgi|pl|py|sh|asp|aspx|jsp)$">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+
+# An SVG can carry <script>. Served from this origin it could run with the
+# site's cookies, so SVGs are sandboxed: they still render as images.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(?i:svg|svgz)$">
+        Header set Content-Security-Policy "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox"
+    </FilesMatch>
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>

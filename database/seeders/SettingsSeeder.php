@@ -13,26 +13,26 @@ class SettingsSeeder extends Seeder
     {
         $settings = [
             // ---- Contact -------------------------------------------------
-            ['contact', 'phone_primary', '9879197739', 'phone', 'Primary phone', 'Shown in the top bar, footer and helpline.'],
-            ['contact', 'phone_secondary', '9090081417', 'phone', 'Secondary phone', 'Leave blank to show only the primary number.'],
-            ['contact', 'email_primary', 'jaytulsi.info@gmail.com', 'email', 'Primary email', null],
-            ['contact', 'email_secondary', 'navdeepk97@gmail.com', 'email', 'Secondary email', 'Footer only. Leave blank to hide.'],
-            ['contact', 'address_short', 'Surat, Gujarat, India', 'text', 'Short address', 'Top bar and the contact callout band.'],
-            ['contact', 'address_footer', 'Surat, India', 'text', 'Footer address', 'Kept short so the footer contact card stays on one line.'],
-            ['contact', 'address_full', 'GF01, AMNS Shopping Complex, AMNS Township, Hazira, Surat - 394270', 'textarea', 'Full address', null],
+            ['contact', 'phone_primary', '', 'phone', 'Primary phone', 'Shown in the top bar, footer and helpline.'],
+            ['contact', 'phone_secondary', '', 'phone', 'Secondary phone', 'Leave blank to show only the primary number.'],
+            ['contact', 'email_primary', 'Vizorafoods.info@gmail.com', 'email', 'Primary email', null],
+            ['contact', 'email_secondary', '', 'email', 'Secondary email', 'Footer only. Leave blank to hide.'],
+            ['contact', 'address_short', 'India', 'text', 'Short address', 'Top bar and the contact callout band.'],
+            ['contact', 'address_footer', 'India', 'text', 'Footer address', 'Kept short so the footer contact card stays on one line.'],
+            ['contact', 'address_full', '', 'textarea', 'Full address', null],
             ['contact', 'store_hours', 'Mon - Sun: 8:00 AM - 10:00 PM', 'text', 'Store & dispatch hours', null],
 
             // ---- Business (Contact Us page) ------------------------------
-            ['business', 'business_legal_name', 'Jay Tulsi Agency', 'text', 'Registered business name', 'Shown in the Business Information block on the Contact page.'],
+            ['business', 'business_legal_name', 'VIZORA FOODS', 'text', 'Registered business name', 'Shown in the Business Information block on the Contact page.'],
             ['business', 'business_gst', '', 'text', 'Company GST number', 'Leave blank to hide the row.'],
-            ['business', 'business_established', '1984', 'text', 'In business since', null],
-            ['business', 'business_service_area', 'Surat, Hazira industrial belt & PAN India B2B supply', 'text', 'Service area', null],
+            ['business', 'business_established', '', 'text', 'In business since', null],
+            ['business', 'business_service_area', 'Pan India', 'text', 'Service area', null],
             ['business', 'business_working_days', 'Monday to Sunday', 'text', 'Working days', null],
 
             // ---- WhatsApp ------------------------------------------------
             ['whatsapp', 'whatsapp_enabled', '1', 'boolean', 'Show WhatsApp button', 'Turns the floating chat button on the whole site on or off.'],
-            ['whatsapp', 'whatsapp_number', '919879197739', 'phone', 'WhatsApp number', 'With country code and no spaces, e.g. 919879197739.'],
-            ['whatsapp', 'whatsapp_message', 'Hello Jay Tulsi Agency, I would like to enquire about your products.', 'textarea', 'Pre-filled message', 'Text the customer sees already typed in WhatsApp.'],
+            ['whatsapp', 'whatsapp_number', '', 'phone', 'WhatsApp number', 'With country code and no spaces, e.g. 919876543210.'],
+            ['whatsapp', 'whatsapp_message', 'Hello VIZORA FOODS, I would like to enquire about your products.', 'textarea', 'Pre-filled message', 'Text the customer sees already typed in WhatsApp.'],
 
             // ---- Social --------------------------------------------------
             ['social', 'social_facebook', '', 'url', 'Facebook URL', 'Full link, or just the page name. Leave blank and the icon is hidden.'],

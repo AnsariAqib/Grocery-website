@@ -123,7 +123,7 @@
       </section>
 
       <!-- 2. OUR OTHER VENTURES SECTION -->
-      <section class="section-padding bg-light-surface" style="position:relative; overflow:hidden;">
+      <section v-if="ventures && ventures.length" class="section-padding bg-light-surface" style="position:relative; overflow:hidden;">
         <div class="watermark-backdrop" data-parallax="26">VENTURES</div>
         <div class="container" style="position:relative; z-index:2;">
           <div class="section-header center">
@@ -205,7 +205,7 @@ import { useParallax } from '@/composables/useParallax';
 
 const props = defineProps({
   stores: Array,
-  ventures: Array,
+  ventures: { type: Array, default: () => [] },
   meta: Object
 });
 

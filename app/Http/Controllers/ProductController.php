@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Setting;
+use App\Support\Seo;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -52,8 +54,14 @@ class ProductController extends Controller
 
         return Inertia::render('Product', [
             'meta' => [
-                'title' => $product->name.' | '.($product->brand ? $product->brand.' — ' : '').'VIZORA FOODS',
-                'description' => $this->description($product, $card),
+                // The product's own SEO fields (Products -> edit -> SEO) win;
+                // otherwise a title is built from the name and brand.
+                'title' => filled($product->meta_title)
+                    ? trim($product->meta_title)
+                    : $product->name.' | '.($product->brand ? $product->brand.' — ' : '').Seo::brandName(),
+                'description' => filled($product->meta_description)
+                    ? trim($product->meta_description)
+                    : $this->description($product, $card),
                 // What WhatsApp and Facebook show when the page is shared: the
                 // product, not the shop's logo.
                 'image' => $card['image'],
@@ -96,7 +104,7 @@ class ProductController extends Controller
         return trim(collect([
             $product->name,
             $product->brand ? 'by '.$product->brand : null,
-            'at Jay Tulsi Agency & Vinayak Stores, Surat',
+            'from '.Seo::brandName().(filled(Setting::val('seo_locality')) ? ', '.trim((string) Setting::val('seo_locality')) : ''),
             $sizes ? '— available in '.$sizes : ($product->pack_size ? '— '.$product->pack_size : null),
             '. Retail and bulk B2B supply.',
         ])->filter()->implode(' '));

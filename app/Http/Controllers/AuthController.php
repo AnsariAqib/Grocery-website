@@ -13,6 +13,9 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -20,16 +23,34 @@ class AuthController extends Controller
     public function login(Request $request): JsonResponse
     {
         $credentials = $request->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
+            'email' => ['required', 'email', 'max:255'],
+            'password' => ['required', 'string', 'max:255'],
         ]);
 
+        $credentials['email'] = strtolower(trim($credentials['email']));
+
+        // The route throttle is per IP; this one is per account, so a guesser
+        // spreading attempts over many addresses still hits a wall on the
+        // account they are after.
+        $throttleKey = 'storefront-login:'.sha1($credentials['email']);
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 8)) {
+            $minutes = (int) ceil(RateLimiter::availableIn($throttleKey) / 60);
+
+            throw ValidationException::withMessages([
+                'email' => ["Too many sign-in attempts. Please try again in {$minutes} minute(s) or reset your password."],
+            ]);
+        }
+
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+            RateLimiter::hit($throttleKey, 15 * 60);
+
             throw ValidationException::withMessages([
                 'email' => ['Invalid email or password. Please try again.'],
             ]);
         }
 
+        RateLimiter::clear($throttleKey);
         $request->session()->regenerate();
 
         return response()->json([
@@ -42,7 +63,7 @@ class AuthController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:6'],
+            'password' => ['required', 'string', 'max:255', self::passwordRule()],
         ]);
 
         $email = strtolower(trim($data['email']));
@@ -59,7 +80,7 @@ class AuthController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:6'],
+            'password' => ['required', 'string', 'max:255', self::passwordRule()],
             'otp' => ['required', 'digits:6'],
         ]);
 
@@ -91,36 +112,49 @@ class AuthController extends Controller
 
         $email = strtolower(trim($data['email']));
         $user = User::where('email', $email)->first();
+        $message = 'If an account exists for this email, a 6-digit password reset code has been sent to it.';
 
+        // Same answer whether or not the account exists, so this form cannot
+        // be used to find out who shops here.
         if (! $user) {
-            throw ValidationException::withMessages([
-                'email' => ['No account found with this email address.'],
-            ]);
+            return response()->json(['ok' => true, 'message' => $message]);
         }
 
         return $this->dispatchOtp(
             $email,
             fn (string $otp) => new PasswordResetOtpMail($otp, $user->name),
-            'A 6-digit password reset code has been sent to your email.'
+            $message
         );
     }
 
     public function resetPasswordWithOtp(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'email' => ['required', 'string', 'email', 'max:255', 'exists:users,email'],
+            'email' => ['required', 'string', 'email', 'max:255'],
             'otp' => ['required', 'digits:6'],
-            'password' => ['required', 'string', 'min:6', 'confirmed'],
+            'password' => ['required', 'string', 'max:255', 'confirmed', self::passwordRule()],
         ]);
 
         $email = strtolower(trim($data['email']));
         $this->verifyOtpOrFail($email, $data['otp']);
 
-        $user = User::where('email', $email)->firstOrFail();
+        $user = User::where('email', $email)->first();
+
+        if (! $user) {
+            throw ValidationException::withMessages([
+                'otp' => ['Verification code expired or not found. Please request a new OTP.'],
+            ]);
+        }
+
+        // A new remember token signs out every "remember me" device that was
+        // using the old password — the point of resetting it after a leak.
         $user->forceFill([
             'password' => Hash::make($data['password']),
             'email_verified_at' => $user->email_verified_at ?? now(),
+            'remember_token' => Str::random(60),
         ])->save();
+
+        RateLimiter::clear('storefront-login:'.sha1($email));
 
         EmailOtp::where('email', $email)->delete();
 
@@ -153,6 +187,18 @@ class AuthController extends Controller
             ], 422);
         }
 
+        // One code a minute per address. The route throttle is per IP, which
+        // does nothing to stop someone flooding a stranger's inbox from many.
+        $recent = EmailOtp::where('email', $email)->latest()->first();
+
+        if ($recent && $recent->created_at && $recent->created_at->gt(now()->subSeconds(60))) {
+            $wait = 60 - (int) $recent->created_at->diffInSeconds(now());
+
+            return response()->json([
+                'message' => 'A code was sent just now. Please wait '.max(1, $wait).' seconds before requesting another.',
+            ], 429);
+        }
+
         $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
         EmailOtp::where('email', $email)->delete();
@@ -168,7 +214,7 @@ class AuthController extends Controller
             Mail::to($email)->send($mailableFactory($otp));
         } catch (\Throwable $e) {
             $record->delete();
-            Log::warning('Auth OTP mail failed', ['email' => $email, 'error' => $e->getMessage()]);
+            Log::warning('Auth OTP mail failed', ['email_hash' => sha1($email), 'error' => $e->getMessage()]);
 
             return response()->json([
                 'message' => 'Unable to send OTP email right now. Please check SMTP settings and try again.',
@@ -198,12 +244,24 @@ class AuthController extends Controller
             ]);
         }
 
+        // Counted before the check, so parallel guesses cannot all slip in
+        // under the limit before any of them is recorded.
+        $record->increment('attempts');
+
         if (! Hash::check($otp, $record->otp_hash)) {
-            $record->increment('attempts');
             throw ValidationException::withMessages([
                 'otp' => ['Invalid OTP code. Please check your email and try again.'],
             ]);
         }
+    }
+
+    /**
+     * Eight characters with at least one letter and one number. Applies to
+     * new passwords only — existing ones still sign in as they are.
+     */
+    public static function passwordRule(): Password
+    {
+        return Password::min(8)->letters()->numbers();
     }
 
     private function userPayload(User $user): array

@@ -22,19 +22,69 @@ createInertiaApp({
         // not torn down and rebuilt on every Inertia visit.
         useSmoothScroll();
 
-        // The <title> is printed by app.blade.php, which only runs on a full
+        // The head is printed by app.blade.php, which only runs on a full
         // page load — a crawler always gets the right one, but a visitor
-        // clicking through the SPA kept the title of the page they came from.
-        // Every controller already passes `meta`, so the tab follows along.
-        const applyTitle = (page) => {
-            const title = page?.props?.meta?.title;
+        // clicking through the SPA kept the title, canonical and share tags of
+        // the page they came from. HandleInertiaRequests attaches the same
+        // head as `seoHead` to every Inertia visit, and it is applied here.
+        const setTag = (selector, create, attr, value) => {
+            let el = document.head.querySelector(selector);
 
-            if (title) document.title = title;
+            if (!value) {
+                if (el && create) el.remove();
+                return;
+            }
+
+            if (!el) {
+                if (!create) return;
+                el = create();
+                document.head.appendChild(el);
+            }
+
+            el.setAttribute(attr, value);
+        };
+
+        const metaTag = (key, value, keyAttr = 'name') => setTag(
+            `meta[${keyAttr}="${key}"]`,
+            () => {
+                const el = document.createElement('meta');
+                el.setAttribute(keyAttr, key);
+                return el;
+            },
+            'content',
+            value,
+        );
+
+        const applyHead = (page) => {
+            const head = page?.props?.seoHead;
+
+            if (!head) {
+                const title = page?.props?.meta?.title;
+                if (title) document.title = title;
+                return;
+            }
+
+            if (head.title) document.title = head.title;
+
+            metaTag('description', head.description);
+            metaTag('keywords', head.keywords);
+            metaTag('robots', head.robots);
+            setTag('link[rel="canonical"]', null, 'href', head.canonical);
+
+            metaTag('og:type', head.ogType, 'property');
+            metaTag('og:title', head.title, 'property');
+            metaTag('og:description', head.description, 'property');
+            metaTag('og:url', head.canonical, 'property');
+            metaTag('og:image', head.image, 'property');
+            metaTag('og:image:alt', head.title, 'property');
+            metaTag('twitter:title', head.title);
+            metaTag('twitter:description', head.description);
+            metaTag('twitter:image', head.image);
         };
 
         let isInitialLoad = true;
         router.on('success', (event) => {
-            applyTitle(event.detail.page);
+            applyHead(event.detail.page);
 
             // Initial page view is already recorded by the inline <head> snippets.
             if (isInitialLoad) {

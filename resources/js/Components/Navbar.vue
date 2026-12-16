@@ -162,17 +162,6 @@ const currentNav = computed(() => clickedNav.value ?? props.activePage);
 
 defineEmits(['openModal']);
 
-// One source for both the desktop bar and the mobile drawer.
-const menu = [
-  { key: 'home', label: 'Home', href: '/', icon: 'fa-house' },
-  { key: 'categories', label: 'Store Categories', href: '/categories', icon: 'fa-layer-group' },
-  { key: 'b2b-categories', label: 'B2B Categories', href: '/b2b-categories', icon: 'fa-industry' },
-  { key: 'stores', label: 'Our Stores', href: '/stores', icon: 'fa-store' },
-  { key: 'promotions', label: 'Updates & Offers', href: '/promotions', icon: 'fa-bullhorn' },
-  { key: 'about', label: 'About Us', href: '/about', icon: 'fa-building' },
-  { key: 'contact', label: 'Contact Us', href: '/contact', icon: 'fa-headset' },
-];
-
 const isMobileMenuOpen = ref(false);
 const isScrolled = ref(false);
 const searchTerm = ref('');

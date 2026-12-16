@@ -4,7 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Product;
-use App\Models\Promotion;
+use App\Models\SeoPage;
+use App\Models\Setting;
 use App\Models\Store;
 use App\Support\Seo;
 use Illuminate\Database\Eloquent\Model;
@@ -34,13 +35,35 @@ class SeoController extends Controller
             'Disallow: /login',
             'Disallow: /auth/',
             'Disallow: /admin',
+            'Disallow: /livewire/',
+            'Disallow: /orders/',
+            'Disallow: /webhooks/',
+            'Disallow: /track-order/lookup',
             // One visitor's search is not a page — see Seo::robots().
             'Disallow: /*?search=',
             'Disallow: /*&search=',
-            '',
-            'Sitemap: '.url('/sitemap.xml'),
-            '',
+            'Disallow: /*?sort=',
+            'Disallow: /*&sort=',
         ];
+
+        // SEO -> SEO & Analytics -> "Extra robots.txt rules", one per line.
+        // Only directive lines are kept, so a stray paste cannot break the file.
+        $extra = (string) Setting::val('seo_robots_extra', '');
+        foreach (preg_split('/\r\n|\r|\n/', $extra) ?: [] as $line) {
+            $line = trim(strip_tags($line));
+
+            if ($line === '') {
+                continue;
+            }
+
+            if (preg_match('/^(user-agent|allow|disallow|crawl-delay|host|sitemap|clean-param)\s*:/i', $line) || str_starts_with($line, '#')) {
+                $lines[] = $line;
+            }
+        }
+
+        $lines[] = '';
+        $lines[] = 'Sitemap: '.url('/sitemap.xml');
+        $lines[] = '';
 
         return response(implode("\n", $lines), 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
     }
@@ -52,6 +75,8 @@ class SeoController extends Controller
      */
     public function sitemap(): Response
     {
+        // /promotions used to be listed here, but that page no longer has a
+        // route — a sitemap full of 404s teaches Google to trust it less.
         $urls = [
             ['/', '1.0', 'weekly', $this->latestOf(Product::class)],
             ['/about', '0.7', 'yearly', null],
@@ -59,12 +84,29 @@ class SeoController extends Controller
             ['/categories', '0.9', 'monthly', $this->latestOf(Category::class)],
             ['/b2b-categories', '0.9', 'monthly', $this->latestOf(Category::class)],
             ['/products', '0.9', 'weekly', $this->latestOf(Product::class)],
-            ['/promotions', '0.8', 'weekly', $this->latestOf(Promotion::class)],
             ['/contact', '0.7', 'yearly', null],
+            ['/track-order', '0.4', 'yearly', null],
             ['/privacy-policy', '0.3', 'yearly', null],
             ['/terms-and-conditions', '0.3', 'yearly', null],
             ['/return-refund-policy', '0.3', 'yearly', null],
         ];
+
+        // Pages the admin marked "Hide from search engines" under Page SEO
+        // stay out of the sitemap too — listing a noindex page is a mixed
+        // signal Search Console complains about.
+        try {
+            $hidden = SeoPage::noindexPaths();
+        } catch (\Throwable) {
+            $hidden = [];
+        }
+
+        // /stores redirects to /contact while no store is live.
+        if (! Store::active()->exists()) {
+            $hidden[] = '/stores';
+        }
+
+        $urls = array_values(array_filter($urls, fn (array $url) => ! in_array($url[0], $hidden, true)));
+        $images = [];
 
         $categories = Category::active()
             ->ordered()
@@ -98,10 +140,17 @@ class SeoController extends Controller
                 && $product->subcategory?->is_active
                 && $product->subcategory->category?->is_active)
             ->each(function (Product $product) use (&$urls) {
-                $urls[] = ['/products/'.$product->slug, '0.7', 'monthly', $product->updated_at];
+                $path = '/products/'.$product->slug;
+                $urls[] = [$path, '0.7', 'monthly', $product->updated_at];
+                // Product photos go in as image entries, which is how they
+                // get into Google Images.
+                $images[$path] = array_slice($product->image_urls, 0, 5);
             });
 
-        $xml = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'];
+        $xml = [
+            '<?xml version="1.0" encoding="UTF-8"?>',
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
+        ];
 
         foreach ($urls as [$path, $priority, $frequency, $lastmod]) {
             $xml[] = '  <url>';
@@ -109,6 +158,10 @@ class SeoController extends Controller
 
             if ($lastmod instanceof Carbon) {
                 $xml[] = '    <lastmod>'.$lastmod->toDateString().'</lastmod>';
+            }
+
+            foreach ($images[$path] ?? [] as $image) {
+                $xml[] = '    <image:image><image:loc>'.htmlspecialchars(Seo::imageUrl($image), ENT_XML1).'</image:loc></image:image>';
             }
 
             $xml[] = '    <changefreq>'.$frequency.'</changefreq>';

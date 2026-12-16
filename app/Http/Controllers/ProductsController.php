@@ -84,20 +84,20 @@ class ProductsController extends Controller
         if (filled($variety) && filled($category)) {
             return [
                 'title' => "{$variety} ({$category}) | Products - VIZORA FOODS",
-                'description' => "Buy {$variety} in {$category} from VIZORA FOODS Surat — top brands, pack sizes, and prices for retail and bulk B2B supply. Order fresh groceries online today!",
+                'description' => "Buy {$variety} in {$category} from VIZORA FOODS — pack sizes and prices for home kitchens and bulk B2B supply. Order online today!",
             ];
         }
 
         if (filled($category)) {
             return [
                 'title' => "{$category} Products & Prices | Shop - VIZORA FOODS",
-                'description' => "Browse {$category} products, brands, pack sizes, and prices at VIZORA FOODS Surat for home groceries and bulk B2B commercial supply. Order online today!",
+                'description' => "Browse {$category} products, brands, pack sizes, and prices at VIZORA FOODS for home kitchens and bulk B2B supply. Order online today!",
             ];
         }
 
         return [
             'title' => 'Full Grocery & Spice List | Products - VIZORA FOODS',
-            'description' => 'Explore our complete grocery and spice catalogue with pack sizes, brands, and prices at VIZORA FOODS Surat for retail and bulk B2B orders. Shop online today!',
+            'description' => 'Explore the complete VIZORA FOODS catalogue of spices, masalas and marinades with pack sizes and prices for retail and bulk B2B orders. Shop online today!',
         ];
     }
 

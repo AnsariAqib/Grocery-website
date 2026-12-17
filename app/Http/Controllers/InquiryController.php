@@ -83,7 +83,11 @@ class InquiryController extends Controller
         if (strlen($cleanNumber) === 10) {
             $cleanNumber = '91'.$cleanNumber;
         }
-        $whatsappUrl = 'https://api.whatsapp.com/send?phone='.$cleanNumber.'&text='.urlencode($text);
+        // With no number set there is nowhere to send the visitor. The inquiry
+        // is already saved; the form then just shows its thank-you message.
+        $whatsappUrl = strlen($cleanNumber) >= 11
+            ? 'https://api.whatsapp.com/send?phone='.$cleanNumber.'&text='.urlencode($text)
+            : null;
 
         $companyText = ! empty($validated['company']) ? " ({$validated['company']})" : '';
         $message = "Thank you, {$validated['name']}{$companyText}! Your inquiry has been received. Our team will contact you shortly.";
@@ -96,6 +100,8 @@ class InquiryController extends Controller
             ]);
         }
 
-        return redirect()->away($whatsappUrl);
+        return $whatsappUrl
+            ? redirect()->away($whatsappUrl)
+            : back()->with('success', $message);
     }
 }

@@ -82,6 +82,23 @@ createInertiaApp({
             metaTag('twitter:image', head.image);
         };
 
+        // A visit that comes back as plain HTML instead of an Inertia page (a
+        // server error, a hosting error page, or a stale page served by the
+        // CDN) would otherwise be shown raw inside Inertia's debug modal,
+        // which looks like a broken site. Load the URL normally instead.
+        router.on('invalid', (event) => {
+            event.preventDefault();
+
+            const response = event.detail.response;
+            const method = String(response?.config?.method || 'get').toLowerCase();
+
+            if (method === 'get') {
+                window.location.href = response?.request?.responseURL || window.location.href;
+            } else {
+                window.alert('Something went wrong. Please try again.');
+            }
+        });
+
         let isInitialLoad = true;
         router.on('success', (event) => {
             applyHead(event.detail.page);

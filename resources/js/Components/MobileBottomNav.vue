@@ -5,7 +5,9 @@
       <div class="fl-dock-cart-left">
         <span class="fl-dock-cart-count">{{ totalCount }}</span>
         <span class="fl-dock-cart-text">
-          <strong>₹{{ subtotal }} total</strong> &bull; {{ totalCount }} {{ totalCount === 1 ? 'Item' : 'Items' }}
+          <strong v-if="subtotal > 0">₹{{ subtotal }} total</strong>
+          <strong v-else>View Cart</strong>
+          &bull; {{ totalCount }} {{ totalCount === 1 ? 'Item' : 'Items' }}
         </span>
       </div>
       <span class="fl-dock-cart-cta">

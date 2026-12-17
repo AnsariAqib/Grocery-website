@@ -50,7 +50,7 @@ class OrderNotificationService
             return false;
         }
 
-        $email = trim((string) ($order->user?->email ?? ''));
+        $email = $order->notificationEmail() ?? '';
         if ($email === '') {
             Log::info('Order status email skipped: customer has no email address.', [
                 'order_id' => $order->id,
@@ -140,11 +140,11 @@ class OrderNotificationService
             ];
         }
 
-        $email = trim((string) ($order->user?->email ?? ''));
+        $email = $order->notificationEmail() ?? '';
         if ($email === '') {
             return [
                 'ok' => false,
-                'message' => 'Customer account has no email address.',
+                'message' => 'Customer order has no email address.',
             ];
         }
 

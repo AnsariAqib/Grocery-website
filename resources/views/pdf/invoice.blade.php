@@ -71,6 +71,9 @@
                     <div>{{ $order->address }}@if($order->landmark), Near {{ $order->landmark }}@endif</div>
                     <div>{{ $order->city }}@if($order->state), {{ $order->state }}@endif - {{ $order->pincode }}</div>
                     <div>Phone: {{ $order->phone }}</div>
+                    @if($order->notificationEmail())
+                        <div>Email: {{ $order->notificationEmail() }}</div>
+                    @endif
                 </td>
                 <td>
                     <div class="sec-label">Supply &amp; Dispatch Details</div>

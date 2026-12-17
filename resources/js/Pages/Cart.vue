@@ -48,8 +48,8 @@
 
               <div class="fl-cart-price-col">
                 <div class="fl-cart-price-line">
-                  <strong class="fl-cart-price">₹{{ item.price * item.qty }}</strong>
-                  <span v-if="item.oldPrice > item.price" class="fl-cart-old">₹{{ item.oldPrice * item.qty }}</span>
+                  <strong class="fl-cart-price">{{ item.price > 0 ? `₹${item.price * item.qty}` : '—' }}</strong>
+                  <span v-if="item.oldPrice > item.price && item.price > 0" class="fl-cart-old">₹{{ item.oldPrice * item.qty }}</span>
                 </div>
               </div>
 
@@ -142,7 +142,7 @@
                 {{ applyingCoupon ? '...' : 'Apply' }}
               </button>
             </form>
-            <p v-if="couponError" class="fl-coupon-msg is-err">{{ couponError }}</p>
+            <p v-if="couponError || quoteCouponError" class="fl-coupon-msg is-err">{{ couponError || quoteCouponError }}</p>
             <p v-else-if="couponSuccess" class="fl-coupon-msg is-ok">{{ couponSuccess }}</p>
 
             <div class="fl-total-payable-bar">
@@ -165,23 +165,19 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
-import { Link, router, usePage } from '@inertiajs/vue3';
+import { ref, computed, onMounted } from 'vue';
+import { Link, router } from '@inertiajs/vue3';
 import TopBar from '@/Components/TopBar.vue';
 import Navbar from '@/Components/Navbar.vue';
 import Footer from '@/Components/Footer.vue';
 import WhatsAppFloat from '@/Components/WhatsAppFloat.vue';
 import { useCart } from '@/composables/useCart';
-import { useAuthModal } from '@/composables/useAuthModal';
-
-const page = usePage();
-const { openAuthModal } = useAuthModal();
-const currentUser = computed(() => page.props.auth?.user || null);
 
 const {
   cartItems,
   pricingConfig,
   appliedCoupon,
+  quoteCouponError,
   totalCount,
   mrpTotal,
   subtotal,
@@ -191,11 +187,16 @@ const {
   deliveryFee,
   freeShippingRemaining,
   calculateTaxSummary,
+  refreshQuote,
   applyCoupon,
   removeCoupon,
   updateQty,
   removeItem,
 } = useCart();
+
+onMounted(() => {
+  refreshQuote({ state: '' });
+});
 
 const isModalOpen = ref(false);
 const couponInput = ref('');
@@ -240,11 +241,7 @@ const checkoutPrefill = computed(() => {
 });
 
 function handleProceedToCheckout() {
-  if (currentUser.value) {
-    router.visit('/checkout');
-    return;
-  }
-  openAuthModal('login', '/checkout');
+  router.visit('/checkout');
 }
 
 function proceedCheckout() {

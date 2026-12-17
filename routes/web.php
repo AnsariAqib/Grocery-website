@@ -51,17 +51,20 @@ Route::get('/checkout', fn (\App\Services\RazorpayService $razorpay) => \Inertia
 Route::get('/checkout/pincode-check', [\App\Http\Controllers\OrderController::class, 'checkPincode'])
     ->middleware('throttle:30,1')
     ->name('checkout.pincode-check');
+Route::post('/checkout/quote', [\App\Http\Controllers\OrderController::class, 'quote'])
+    ->middleware('throttle:60,1')
+    ->name('checkout.quote');
 Route::post('/checkout/coupon/apply', [CouponController::class, 'apply'])
     ->middleware('throttle:20,1')
     ->name('checkout.coupon.apply');
 Route::post('/checkout/order', [\App\Http\Controllers\OrderController::class, 'store'])
-    ->middleware(['auth', 'throttle:10,1'])
+    ->middleware('throttle:10,1')
     ->name('checkout.store');
 Route::post('/checkout/payment/verify', [\App\Http\Controllers\PaymentController::class, 'verify'])
-    ->middleware(['auth', 'throttle:10,1'])
+    ->middleware('throttle:10,1')
     ->name('checkout.payment.verify');
 Route::post('/checkout/payment/failed', [\App\Http\Controllers\PaymentController::class, 'recordFailure'])
-    ->middleware(['auth', 'throttle:10,1'])
+    ->middleware('throttle:10,1')
     ->name('checkout.payment.failed');
 Route::get('/orders/{order}/invoice', [InvoiceController::class, 'downloadSigned'])
     ->middleware('signed')

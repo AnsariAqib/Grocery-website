@@ -8,15 +8,53 @@ const COUPON_STORAGE_KEY = 'farmlokal_coupon_v1';
 const defaultItems = [];
 
 function resolveProductId(item) {
-  const pid = Number(item?.productId);
+  const pid = Number(item?.productId ?? item?.id);
   if (Number.isInteger(pid) && pid > 0) return pid;
   const parsed = parseInt(String(item?.id ?? ''), 10);
   return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
-function normalizePrice(val) {
-  const num = Number(String(val ?? '').replace(/[^0-9.]/g, ''));
-  return Number.isFinite(num) && num > 0 ? Math.round(num) : 0;
+function sanitizeStoredItems(rawList) {
+  if (!Array.isArray(rawList)) return defaultItems;
+
+  return rawList
+    .map((item) => {
+      if (!item || String(item.id ?? '').startsWith('cart-')) return null;
+      const productId = resolveProductId(item);
+      if (!productId) return null;
+      const unit = String(item.unit || item.unitLabel || '').trim();
+      const unitLabel = String(item.unitLabel || unit).trim();
+      const qty = Math.min(99, Math.max(1, parseInt(String(item.qty ?? 1), 10) || 1));
+
+      // Never trust or persist prices/GST in localStorage; backend DB quote is authoritative.
+      return {
+        id: String(item.id || `${productId}-${unit || 'pack'}`),
+        productId,
+        name: String(item.name || ''),
+        subtitle: String(item.subtitle || (unitLabel ? `Fresh • ${unitLabel}` : '')),
+        unit,
+        unitLabel,
+        qty,
+        image: String(item.image || ''),
+        price: 0,
+        oldPrice: 0,
+        gstRate: null,
+      };
+    })
+    .filter(Boolean);
+}
+
+function toStorageCartPayload(items) {
+  return items.map((item) => ({
+    id: item.id,
+    productId: item.productId,
+    unit: item.unit || '',
+    unitLabel: item.unitLabel || item.unit || '',
+    qty: Math.min(99, Math.max(1, parseInt(String(item.qty ?? 1), 10) || 1)),
+    name: item.name || '',
+    subtitle: item.subtitle || '',
+    image: item.image || '',
+  }));
 }
 
 function loadInitialCart() {
@@ -24,28 +62,7 @@ function loadInitialCart() {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultItems;
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return defaultItems;
-    return parsed
-      .map((item) => {
-        if (!item || String(item.id ?? '').startsWith('cart-')) return null;
-        const productId = resolveProductId(item);
-        const price = normalizePrice(item.price);
-        if (!productId || price <= 0) return null;
-        const unit = String(item.unit || item.unitLabel || '').trim();
-        const oldPrice = Math.max(price, normalizePrice(item.oldPrice) || price);
-        return {
-          ...item,
-          productId,
-          unit,
-          unitLabel: String(item.unitLabel || unit).trim(),
-          price,
-          oldPrice,
-          gstRate: item.gstRate !== undefined && item.gstRate !== null ? Number(item.gstRate) : null,
-          qty: Math.max(1, parseInt(String(item.qty ?? 1), 10) || 1),
-        };
-      })
-      .filter(Boolean);
+    return sanitizeStoredItems(JSON.parse(raw));
   } catch {
     return defaultItems;
   }
@@ -57,7 +74,8 @@ function loadInitialCoupon() {
     const raw = window.localStorage.getItem(COUPON_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    return parsed && parsed.code ? parsed : null;
+    const code = String(parsed?.code || '').trim().toUpperCase();
+    return code ? { code } : null;
   } catch {
     return null;
   }
@@ -65,13 +83,47 @@ function loadInitialCoupon() {
 
 const cartItems = ref(loadInitialCart());
 const appliedCoupon = ref(loadInitialCoupon());
+const serverQuote = ref(null);
+const quoteLoading = ref(false);
+const quoteCouponError = ref('');
+const quoteContext = ref({
+  state: '',
+  phone: '',
+  email: '',
+});
+
+let quoteTimer = null;
+let quoteSequence = 0;
+
+function persistCart(items) {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(toStorageCartPayload(items)));
+}
+
+function persistCoupon(coupon) {
+  if (typeof window === 'undefined') return;
+  const code = String(coupon?.code || '').trim().toUpperCase();
+  if (code) {
+    window.localStorage.setItem(COUPON_STORAGE_KEY, JSON.stringify({ code }));
+  } else {
+    window.localStorage.removeItem(COUPON_STORAGE_KEY);
+  }
+}
+
+const cartItemsKey = computed(() =>
+  JSON.stringify(
+    cartItems.value.map((i) => ({
+      id: i.productId,
+      unit: i.unit || i.unitLabel || '',
+      qty: i.qty || 1,
+    })),
+  ),
+);
 
 watch(
   cartItems,
   (val) => {
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(val));
-    }
+    persistCart(val);
   },
   { deep: true },
 );
@@ -79,16 +131,139 @@ watch(
 watch(
   appliedCoupon,
   (val) => {
-    if (typeof window !== 'undefined') {
-      if (val) {
-        window.localStorage.setItem(COUPON_STORAGE_KEY, JSON.stringify(val));
-      } else {
-        window.localStorage.removeItem(COUPON_STORAGE_KEY);
-      }
-    }
+    persistCoupon(val);
   },
   { deep: true },
 );
+
+async function refreshQuote(overrides = {}) {
+  if (overrides && typeof overrides === 'object') {
+    if (overrides.state !== undefined) quoteContext.value.state = String(overrides.state || '');
+    if (overrides.phone !== undefined) quoteContext.value.phone = String(overrides.phone || '');
+    if (overrides.email !== undefined) quoteContext.value.email = String(overrides.email || '');
+  }
+
+  if (quoteTimer) {
+    clearTimeout(quoteTimer);
+    quoteTimer = null;
+  }
+
+  const seq = ++quoteSequence;
+
+  if (cartItems.value.length === 0) {
+    serverQuote.value = null;
+    quoteCouponError.value = '';
+    quoteLoading.value = false;
+    return null;
+  }
+
+  quoteLoading.value = true;
+
+  try {
+    const { data } = await axios.post('/checkout/quote', {
+      items: cartItems.value.map((item) => ({
+        id: item.productId,
+        qty: item.qty || 1,
+        unit: item.unit || item.unitLabel || '',
+      })),
+      state: quoteContext.value.state || '',
+      coupon_code: appliedCoupon.value?.code || null,
+      phone: quoteContext.value.phone || null,
+      email: quoteContext.value.email || null,
+    });
+
+    if (seq !== quoteSequence) return null;
+
+    const unavailableSet = new Set((data.unavailable_ids || []).map((id) => Number(id)));
+    if (unavailableSet.size > 0) {
+      cartItems.value = cartItems.value.filter((item) => !unavailableSet.has(Number(item.productId)));
+    }
+
+    const resolvedList = Array.isArray(data.items) ? data.items : [];
+    const hydrated = [];
+
+    for (let idx = 0; idx < cartItems.value.length; idx += 1) {
+      const localItem = cartItems.value[idx];
+      const match =
+        resolvedList[idx] && Number(resolvedList[idx].id) === Number(localItem.productId)
+          ? resolvedList[idx]
+          : resolvedList.find(
+              (r) =>
+                Number(r.id) === Number(localItem.productId) &&
+                String(r.unit || '').trim().toLowerCase() === String(localItem.unit || '').trim().toLowerCase(),
+            ) || resolvedList.find((r) => Number(r.id) === Number(localItem.productId));
+
+      if (!match) {
+        continue;
+      }
+
+      const unitLabel = String(match.unit || localItem.unitLabel || '').trim();
+      hydrated.push({
+        ...localItem,
+        name: match.name || localItem.name,
+        unit: unitLabel,
+        unitLabel,
+        subtitle: unitLabel ? `Fresh • ${unitLabel}` : localItem.subtitle,
+        qty: Number(match.qty || localItem.qty || 1),
+        price: Number(match.price || 0),
+        oldPrice: Number(match.mrp || match.price || 0),
+        gstRate: match.gst_rate !== undefined && match.gst_rate !== null ? Number(match.gst_rate) : null,
+        image: match.image || localItem.image || '',
+      });
+    }
+
+    cartItems.value = hydrated;
+    serverQuote.value = data;
+    quoteCouponError.value = data.coupon_error || '';
+
+    if (data.coupon) {
+      appliedCoupon.value = data.coupon;
+    } else if (data.coupon_error && appliedCoupon.value) {
+      appliedCoupon.value = null;
+    }
+
+    return data;
+  } catch {
+    return null;
+  } finally {
+    if (seq === quoteSequence) {
+      quoteLoading.value = false;
+    }
+  }
+}
+
+function scheduleQuoteRefresh(overrides = {}, delay = 100) {
+  if (overrides && typeof overrides === 'object') {
+    if (overrides.state !== undefined) quoteContext.value.state = String(overrides.state || '');
+    if (overrides.phone !== undefined) quoteContext.value.phone = String(overrides.phone || '');
+    if (overrides.email !== undefined) quoteContext.value.email = String(overrides.email || '');
+  }
+
+  if (quoteTimer) clearTimeout(quoteTimer);
+  quoteTimer = setTimeout(() => {
+    refreshQuote();
+  }, delay);
+}
+
+watch(cartItemsKey, () => {
+  scheduleQuoteRefresh({}, 80);
+});
+
+if (typeof window !== 'undefined') {
+  if (cartItems.value.length > 0) {
+    refreshQuote();
+  }
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === STORAGE_KEY) {
+      cartItems.value = loadInitialCart();
+      refreshQuote();
+    } else if (e.key === COUPON_STORAGE_KEY) {
+      appliedCoupon.value = loadInitialCoupon();
+      refreshQuote();
+    }
+  });
+}
 
 export function useCart() {
   const page = usePage();
@@ -117,278 +292,103 @@ export function useCart() {
     cartItems.value.reduce((sum, item) => sum + (item.qty || 1), 0),
   );
 
-  const mrpTotal = computed(() =>
-    cartItems.value.reduce((sum, item) => sum + Math.max(item.oldPrice || item.price, item.price) * (item.qty || 1), 0),
+  const mrpTotal = computed(() => Number(serverQuote.value?.mrp_total ?? 0));
+  const subtotal = computed(() => Number(serverQuote.value?.subtotal ?? 0));
+  const discountTotal = computed(() => Number(serverQuote.value?.discount_total ?? 0));
+  const couponDiscount = computed(() => Number(serverQuote.value?.coupon_discount ?? 0));
+  const netSubtotal = computed(() => Number(serverQuote.value?.net_subtotal ?? 0));
+
+  const emptyTaxSummary = computed(() => ({
+    gstEnabled: false,
+    gstPriceInclusive: Boolean(pricingConfig.value.gstPriceInclusive),
+    gstType: 'none',
+    gstRate: 0,
+    cgstRate: 0,
+    sgstRate: 0,
+    igstRate: 0,
+    taxableAmount: 0,
+    cgstAmount: 0,
+    sgstAmount: 0,
+    igstAmount: 0,
+    gstTotal: 0,
+    deliveryFee: 0,
+    freeShippingThreshold: Number(pricingConfig.value.freeShippingThreshold ?? 0),
+    freeShippingRemaining: 0,
+    deliveryZone: 'default',
+    grandTotal: 0,
+  }));
+
+  const deliveryFee = computed(() => Number(serverQuote.value?.tax_summary?.deliveryFee ?? 0));
+  const freeShippingRemaining = computed(() =>
+    Number(serverQuote.value?.tax_summary?.freeShippingRemaining ?? 0),
   );
 
-  const subtotal = computed(() =>
-    cartItems.value.reduce((sum, item) => sum + item.price * (item.qty || 1), 0),
-  );
-
-  const discountTotal = computed(() => Math.max(0, mrpTotal.value - subtotal.value));
-
-  const couponDiscount = computed(() => {
-    const c = appliedCoupon.value;
-    if (!c || subtotal.value <= 0) return 0;
-    const minAmt = Number(c.min_order_amount) || 0;
-    if (subtotal.value < minAmt) return 0;
-
-    let discount = 0;
-    if (c.type === 'percent') {
-      discount = Math.round((subtotal.value * (Number(c.value) || 0)) / 100);
-      const maxCap = Number(c.max_discount) || 0;
-      if (maxCap > 0) discount = Math.min(discount, maxCap);
-    } else {
-      discount = Number(c.value) || 0;
+  function calculateTaxSummary() {
+    if (cartItems.value.length === 0 || !serverQuote.value?.tax_summary) {
+      return emptyTaxSummary.value;
     }
 
-    return Math.max(0, Math.min(subtotal.value, discount));
-  });
-
-  const netSubtotal = computed(() => Math.max(0, subtotal.value - couponDiscount.value));
-
-  function getDeliveryInfo(customerState = '') {
-    const cfg = pricingConfig.value;
-    const net = netSubtotal.value;
-    const seller = String(cfg.sellerState || '').trim().toLowerCase();
-    const cust = String(customerState || '').trim().toLowerCase();
-    const hasCust = cust !== '';
-    const isIntra = seller !== '' && hasCust && seller === cust;
-
-    const fee = hasCust
-      ? (isIntra ? Number(cfg.intraShippingFee ?? cfg.shippingFee ?? 0) : Number(cfg.interShippingFee ?? cfg.shippingFee ?? 0))
-      : Number(cfg.intraShippingFee ?? cfg.shippingFee ?? 0);
-
-    const threshold = hasCust
-      ? (isIntra ? Number(cfg.intraFreeShippingThreshold ?? cfg.freeShippingThreshold ?? 0) : Number(cfg.interFreeShippingThreshold ?? cfg.freeShippingThreshold ?? 0))
-      : Number(cfg.intraFreeShippingThreshold ?? cfg.freeShippingThreshold ?? 0);
-
-    if (!cfg.deliveryChargesEnabled || net <= 0) {
-      return {
-        deliveryFee: 0,
-        freeShippingThreshold: threshold,
-        freeShippingRemaining: 0,
-        zone: hasCust ? (isIntra ? 'intra' : 'inter') : 'default',
-      };
-    }
-
-    if (threshold > 0 && net >= threshold) {
-      return {
-        deliveryFee: 0,
-        freeShippingThreshold: threshold,
-        freeShippingRemaining: 0,
-        zone: hasCust ? (isIntra ? 'intra' : 'inter') : 'default',
-      };
-    }
-
-    return {
-      deliveryFee: Math.max(0, fee),
-      freeShippingThreshold: threshold,
-      freeShippingRemaining: threshold > 0 ? threshold - net : 0,
-      zone: hasCust ? (isIntra ? 'intra' : 'inter') : 'default',
-    };
+    return serverQuote.value.tax_summary;
   }
 
-  const deliveryFee = computed(() => getDeliveryInfo('').deliveryFee);
-
-  const freeShippingRemaining = computed(() => getDeliveryInfo('').freeShippingRemaining);
-
-  function calculateTaxSummary(customerState = '') {
-    const cfg = pricingConfig.value;
-    const net = netSubtotal.value;
-    const delivery = getDeliveryInfo(customerState);
-    const fee = delivery.deliveryFee;
-
-    const seller = String(cfg.sellerState || '').trim().toLowerCase();
-    const cust = String(customerState || '').trim().toLowerCase();
-    const isIntra = seller !== '' && cust !== '' && seller === cust;
-    const taxApplicable = Boolean(cfg.gstEnabled)
-      && net > 0
-      && (!cust || (isIntra ? Boolean(cfg.gstIntraEnabled) : Boolean(cfg.gstInterEnabled)));
-
-    if (!taxApplicable) {
-      return {
-        gstEnabled: false,
-        gstType: 'none',
-        gstRate: 0,
-        taxableAmount: net,
-        cgstAmount: 0,
-        sgstAmount: 0,
-        igstAmount: 0,
-        gstTotal: 0,
-        deliveryFee: fee,
-        freeShippingThreshold: delivery.freeShippingThreshold,
-        freeShippingRemaining: delivery.freeShippingRemaining,
-        deliveryZone: delivery.zone,
-        grandTotal: net + fee,
-      };
-    }
-
-    let taxableSum = 0;
-    let gstSum = 0;
-    let cgstSum = 0;
-    let sgstSum = 0;
-    let weightedRate = 0;
-    const sub = subtotal.value;
-
-    const cfgCgst = Number(cfg.gstCgstRate ?? (Number(cfg.gstDefaultRate || 0) / 2));
-    const cfgSgst = Number(cfg.gstSgstRate ?? (Number(cfg.gstDefaultRate || 0) / 2));
-    const cfgIgst = Number(cfg.gstIgstRate ?? (cfg.gstDefaultRate || 0));
-    const cfgIntraTotal = Math.max(0, Math.min(28, cfgCgst + cfgSgst));
-
-    for (const item of cartItems.value) {
-      const lineSub = item.price * (item.qty || 1);
-      if (lineSub <= 0) continue;
-      const lineShare = sub > 0 ? lineSub / sub : 0;
-      const lineNet = Math.max(0, lineSub - couponDiscount.value * lineShare);
-
-      let rate = 0;
-      let cgstShare = 0.5;
-      if (item.gstRate !== null && item.gstRate !== undefined) {
-        rate = Math.max(0, Math.min(28, Number(item.gstRate)));
-      } else if (isIntra) {
-        rate = cfgIntraTotal;
-        cgstShare = rate > 0 ? cfgCgst / rate : 0.5;
-      } else {
-        rate = Math.max(0, Math.min(28, cfgIgst));
-      }
-
-      weightedRate += rate * lineNet;
-      if (rate <= 0) {
-        taxableSum += lineNet;
-        continue;
-      }
-
-      let lineTaxable = 0;
-      let lineGst = 0;
-      if (cfg.gstPriceInclusive) {
-        lineTaxable = lineNet / (1 + rate / 100);
-        lineGst = lineNet - lineTaxable;
-      } else {
-        lineTaxable = lineNet;
-        lineGst = lineNet * (rate / 100);
-      }
-
-      taxableSum += lineTaxable;
-      gstSum += lineGst;
-      if (isIntra) {
-        const lineCgst = lineGst * cgstShare;
-        cgstSum += lineCgst;
-        sgstSum += lineGst - lineCgst;
-      }
-    }
-
-    const taxableAmount = Number(taxableSum.toFixed(2));
-    const gstTotal = Number(gstSum.toFixed(2));
-    const gstRate = net > 0
-      ? Number((weightedRate / net).toFixed(2))
-      : (isIntra ? cfgIntraTotal : cfgIgst);
-
-    let gstType = 'none';
-    let cgstAmount = 0;
-    let sgstAmount = 0;
-    let igstAmount = 0;
-
-    if (gstTotal > 0) {
-      if (!cust) {
-        gstType = 'pending';
-      } else if (isIntra) {
-        gstType = 'intra';
-        cgstAmount = Number(cgstSum.toFixed(2));
-        sgstAmount = Number((gstTotal - cgstAmount).toFixed(2));
-      } else {
-        gstType = 'inter';
-        igstAmount = gstTotal;
-      }
-    }
-
-    const cgstRate = taxableAmount > 0 && isIntra
-      ? Number(((cgstAmount / taxableAmount) * 100).toFixed(2))
-      : Number((gstRate / 2).toFixed(2));
-    const sgstRate = taxableAmount > 0 && isIntra
-      ? Number(((sgstAmount / taxableAmount) * 100).toFixed(2))
-      : Number((gstRate - cgstRate).toFixed(2));
-    const igstRate = gstRate;
-
-    const grandTotal = cfg.gstPriceInclusive
-      ? net + fee
-      : Math.round(net + gstTotal + fee);
-
-    return {
-      gstEnabled: true,
-      gstPriceInclusive: Boolean(cfg.gstPriceInclusive),
-      gstType,
-      gstRate,
-      cgstRate,
-      sgstRate,
-      igstRate,
-      taxableAmount,
-      cgstAmount,
-      sgstAmount,
-      igstAmount,
-      gstTotal,
-      deliveryFee: fee,
-      freeShippingThreshold: delivery.freeShippingThreshold,
-      freeShippingRemaining: delivery.freeShippingRemaining,
-      deliveryZone: delivery.zone,
-      grandTotal,
-    };
-  }
-
-  async function applyCoupon(code, phone = '') {
+  async function applyCoupon(code, phone = '', email = '') {
     const trimmed = String(code || '').trim();
     if (!trimmed) {
       throw new Error('Please enter a coupon code.');
     }
+
     const { data } = await axios.post('/checkout/coupon/apply', {
       code: trimmed,
-      subtotal: subtotal.value,
+      items: cartItems.value.map((item) => ({
+        id: item.productId,
+        qty: item.qty || 1,
+        unit: item.unit || item.unitLabel || '',
+      })),
       phone: phone || null,
+      email: email || null,
     });
+
     appliedCoupon.value = data.coupon;
+    quoteCouponError.value = '';
+    await refreshQuote({ phone, email });
     return data;
   }
 
   function removeCoupon() {
     appliedCoupon.value = null;
+    quoteCouponError.value = '';
+    refreshQuote();
   }
 
   function addItem(product) {
     const productId = resolveProductId(product);
-    const price = normalizePrice(product?.price);
-    if (!productId || price <= 0) {
+    if (!productId) {
       return false;
     }
 
     const unit = String(product?.unit || product?.unitLabel || '').trim();
     const unitLabel = String(product?.unitLabel || unit).trim();
-    const oldPrice = Math.max(price, normalizePrice(product?.oldPrice) || price);
     const qtyToAdd = Math.max(1, parseInt(String(product?.qty ?? 1), 10) || 1);
     const key = String(product?.id || `${productId}-${unit || 'pack'}`);
-    const gstRate = product?.gstRate !== undefined && product?.gstRate !== null ? Number(product.gstRate) : null;
 
     const existing = cartItems.value.find(
       (i) => i.id === key || (i.productId === productId && (i.unit || '') === unit),
     );
     if (existing) {
-      existing.qty += qtyToAdd;
-      existing.price = price;
-      existing.oldPrice = oldPrice;
-      existing.gstRate = gstRate;
+      existing.qty = Math.min(99, existing.qty + qtyToAdd);
       return true;
     }
 
     cartItems.value.push({
       id: key,
       productId,
-      name: product.name,
+      name: product.name || '',
       subtitle: product.subtitle || (unitLabel ? `Fresh • ${unitLabel}` : ''),
       unit,
       unitLabel,
-      price,
-      oldPrice,
-      gstRate,
-      off: product.off || '',
+      price: 0,
+      oldPrice: 0,
+      gstRate: null,
       qty: qtyToAdd,
       image: product.image || '',
     });
@@ -399,9 +399,11 @@ export function useCart() {
     const pid = Number(productId);
     if (!Number.isInteger(pid) || pid <= 0) return null;
     const normalizedUnit = String(unit || '').trim().toLowerCase();
-    return cartItems.value.find(
-      (i) => i.productId === pid && String(i.unit || i.unitLabel || '').trim().toLowerCase() === normalizedUnit,
-    ) || null;
+    return (
+      cartItems.value.find(
+        (i) => i.productId === pid && String(i.unit || i.unitLabel || '').trim().toLowerCase() === normalizedUnit,
+      ) || null
+    );
   }
 
   function getItemQty(productId, unit = '') {
@@ -421,7 +423,7 @@ export function useCart() {
     if (next <= 0) {
       removeItem(id);
     } else {
-      item.qty = next;
+      item.qty = Math.min(99, next);
     }
   }
 
@@ -432,12 +434,16 @@ export function useCart() {
   function clearCart() {
     cartItems.value = [];
     appliedCoupon.value = null;
+    serverQuote.value = null;
+    quoteCouponError.value = '';
   }
 
   return {
     cartItems,
     pricingConfig,
     appliedCoupon,
+    quoteLoading,
+    quoteCouponError,
     totalCount,
     mrpTotal,
     subtotal,
@@ -447,6 +453,8 @@ export function useCart() {
     deliveryFee,
     freeShippingRemaining,
     calculateTaxSummary,
+    refreshQuote,
+    scheduleQuoteRefresh,
     applyCoupon,
     removeCoupon,
     addItem,

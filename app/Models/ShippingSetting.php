@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Log;
 
 class ShippingSetting extends Model
 {
@@ -60,9 +62,25 @@ class ShippingSetting extends Model
         return $this->belongsTo(User::class, 'updated_by');
     }
 
+    public function decryptedToken(): ?string
+    {
+        try {
+            $token = $this->api_token_encrypted;
+
+            return filled($token) ? (string) $token : null;
+        } catch (DecryptException $e) {
+            Log::warning('Unable to decrypt ShippingSetting API token (APP_KEY mismatch).', [
+                'shipping_setting_id' => $this->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
+    }
+
     public function hasToken(): bool
     {
-        return filled($this->api_token_encrypted);
+        return $this->decryptedToken() !== null;
     }
 
     public function maskedToken(): string

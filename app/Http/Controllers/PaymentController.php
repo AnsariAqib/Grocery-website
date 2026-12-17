@@ -11,22 +11,19 @@ class PaymentController extends Controller
 {
     public function verify(Request $request, RazorpayService $razorpay): JsonResponse
     {
-        $user = $request->user();
-        if (! $user) {
-            return response()->json(['message' => 'Authentication required.'], 401);
-        }
-
         $validated = $request->validate([
             'razorpay_order_id' => ['required', 'string', 'max:100'],
             'razorpay_payment_id' => ['required', 'string', 'max:100'],
             'razorpay_signature' => ['required', 'string', 'max:255'],
+            'payment_token' => ['nullable', 'string', 'max:128'],
         ]);
 
         $result = $razorpay->handleSignatureVerification(
-            $user->id,
+            $request->user()?->id,
             $validated['razorpay_order_id'],
             $validated['razorpay_payment_id'],
-            $validated['razorpay_signature']
+            $validated['razorpay_signature'],
+            $validated['payment_token'] ?? null
         );
 
         return response()->json($result, $result['status']);
@@ -38,14 +35,10 @@ class PaymentController extends Controller
      */
     public function recordFailure(Request $request, RazorpayService $razorpay): JsonResponse
     {
-        $user = $request->user();
-        if (! $user) {
-            return response()->json(['message' => 'Authentication required.'], 401);
-        }
-
         $validated = $request->validate([
             'razorpay_order_id' => ['required', 'string', 'max:100'],
             'reason' => ['nullable', 'string', 'max:500'],
+            'payment_token' => ['nullable', 'string', 'max:128'],
         ]);
 
         $payment = Payment::query()
@@ -57,7 +50,17 @@ class PaymentController extends Controller
             return response()->json(['message' => 'Payment record not found.'], 404);
         }
 
-        if ((int) $payment->order->user_id !== (int) $user->id) {
+        $userId = $request->user()?->id;
+        $isAuthenticatedOwner = $userId !== null
+            && $payment->order->user_id !== null
+            && (int) $payment->order->user_id === (int) $userId;
+        $hasValidGuestToken = $razorpay->verifyPaymentToken(
+            $payment->order,
+            $payment,
+            $validated['payment_token'] ?? null
+        );
+
+        if (! $isAuthenticatedOwner && ! $hasValidGuestToken) {
             return response()->json(['message' => 'You are not authorized to access this payment.'], 403);
         }
 

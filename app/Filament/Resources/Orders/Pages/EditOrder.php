@@ -181,9 +181,9 @@ class EditOrder extends EditRecord
                 ->color('gray')
                 ->requiresConfirmation()
                 ->modalHeading('Resend Customer Status Email')
-                ->modalDescription(fn (): string => "Send an email notification for the current status ({$this->record->status_label}) to {$this->record->user?->email}?")
+                ->modalDescription(fn (): string => "Send an email notification for the current status ({$this->record->status_label}) to {$this->record->notificationEmail()}?")
                 ->visible(fn (): bool => $this->record instanceof Order
-                    && filled($this->record->user?->email)
+                    && filled($this->record->notificationEmail())
                     && in_array($this->record->status, OrderNotificationService::NOTIFIABLE_STATUSES, true))
                 ->action(function (OrderNotificationService $notifications): void {
                     /** @var Order $order */

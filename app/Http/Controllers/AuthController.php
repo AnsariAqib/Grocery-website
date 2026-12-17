@@ -4,12 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Mail\PasswordResetOtpMail;
 use App\Mail\RegisterOtpMail;
+use App\Models\CouponUsage;
 use App\Models\EmailOtp;
+use App\Models\Order;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -87,14 +90,36 @@ class AuthController extends Controller
         $email = strtolower(trim($data['email']));
         $this->verifyOtpOrFail($email, $data['otp']);
 
-        $user = User::create([
-            'name' => trim($data['name']),
-            'email' => $email,
-            'password' => $data['password'],
-        ]);
-        $user->forceFill(['email_verified_at' => now()])->save();
+        $user = DB::transaction(function () use ($data, $email): User {
+            $user = User::create([
+                'name' => trim($data['name']),
+                'email' => $email,
+                'password' => $data['password'],
+            ]);
+            $user->forceFill(['email_verified_at' => now()])->save();
 
-        EmailOtp::where('email', $email)->delete();
+            // Claim any prior guest orders placed with this verified email address.
+            $guestOrderIds = Order::withTrashed()
+                ->whereNull('user_id')
+                ->whereNotNull('customer_email')
+                ->whereRaw('LOWER(customer_email) = ?', [$email])
+                ->pluck('id');
+
+            if ($guestOrderIds->isNotEmpty()) {
+                Order::withTrashed()
+                    ->whereIn('id', $guestOrderIds)
+                    ->update(['user_id' => $user->id]);
+
+                CouponUsage::query()
+                    ->whereNull('user_id')
+                    ->whereIn('order_id', $guestOrderIds)
+                    ->update(['user_id' => $user->id]);
+            }
+
+            EmailOtp::where('email', $email)->delete();
+
+            return $user;
+        });
 
         Auth::login($user, true);
         $request->session()->regenerate();

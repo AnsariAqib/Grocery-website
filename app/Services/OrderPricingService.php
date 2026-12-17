@@ -96,17 +96,17 @@ class OrderPricingService
         ];
     }
 
-    public function calculateDeliveryFee(int $netSubtotal, array $config, string $customerState = ''): int
+    /**
+     * @return array{deliveryFee: int, freeShippingThreshold: int, freeShippingRemaining: int, zone: string}
+     */
+    public function getDeliveryInfo(int $netSubtotal, array $config, string $customerState = ''): array
     {
-        if (! ($config['deliveryChargesEnabled'] ?? true) || $netSubtotal <= 0) {
-            return 0;
-        }
-
         $sellerState = trim((string) ($config['sellerState'] ?? ''));
         $custState = trim($customerState);
+        $hasCust = $custState !== '';
+        $isIntra = $sellerState !== '' && $hasCust && strcasecmp($sellerState, $custState) === 0;
 
-        if ($custState !== '') {
-            $isIntra = $sellerState !== '' && strcasecmp($sellerState, $custState) === 0;
+        if ($hasCust) {
             $fee = $isIntra
                 ? (int) ($config['intraShippingFee'] ?? $config['shippingFee'] ?? self::DEFAULT_SHIPPING_FEE)
                 : (int) ($config['interShippingFee'] ?? $config['shippingFee'] ?? self::DEFAULT_SHIPPING_FEE);
@@ -118,11 +118,37 @@ class OrderPricingService
             $threshold = (int) ($config['intraFreeShippingThreshold'] ?? $config['freeShippingThreshold'] ?? 0);
         }
 
-        if ($threshold > 0 && $netSubtotal >= $threshold) {
-            return 0;
+        $zone = $hasCust ? ($isIntra ? 'intra' : 'inter') : 'default';
+
+        if (! ($config['deliveryChargesEnabled'] ?? true) || $netSubtotal <= 0) {
+            return [
+                'deliveryFee' => 0,
+                'freeShippingThreshold' => $threshold,
+                'freeShippingRemaining' => 0,
+                'zone' => $zone,
+            ];
         }
 
-        return max(0, $fee);
+        if ($threshold > 0 && $netSubtotal >= $threshold) {
+            return [
+                'deliveryFee' => 0,
+                'freeShippingThreshold' => $threshold,
+                'freeShippingRemaining' => 0,
+                'zone' => $zone,
+            ];
+        }
+
+        return [
+            'deliveryFee' => max(0, $fee),
+            'freeShippingThreshold' => $threshold,
+            'freeShippingRemaining' => $threshold > 0 ? $threshold - $netSubtotal : 0,
+            'zone' => $zone,
+        ];
+    }
+
+    public function calculateDeliveryFee(int $netSubtotal, array $config, string $customerState = ''): int
+    {
+        return $this->getDeliveryInfo($netSubtotal, $config, $customerState)['deliveryFee'];
     }
 
     /**

@@ -27,6 +27,9 @@
             Thank you, <strong>{{ form.name || 'Customer' }}</strong>! Your order
             <strong>#{{ orderId }}</strong> has been confirmed and is being prepared for dispatch.
           </p>
+          <p v-if="!currentUser && form.email" class="fl-guest-link-note">
+            A confirmation will be sent to <strong>{{ form.email }}</strong>. Register or sign in anytime with this email to see this order in <strong>My Orders</strong>.
+          </p>
           <div class="fl-success-actions">
             <a
               v-if="invoiceUrl"
@@ -38,9 +41,27 @@
             >
               <i class="fa-solid fa-file-invoice"></i> Download Invoice (PDF)
             </a>
-            <Link href="/account" class="fl-place-btn" style="width:auto; padding:0 28px; text-decoration:none;">
+            <Link
+              v-if="currentUser"
+              href="/account"
+              class="fl-place-btn"
+              style="width:auto; padding:0 28px; text-decoration:none;"
+            >
               View My Orders <i class="fa-solid fa-arrow-right"></i>
             </Link>
+            <template v-else>
+              <button
+                type="button"
+                class="fl-place-btn"
+                style="width:auto; padding:0 24px;"
+                @click="openAuthModal('register', '/account', form.email)"
+              >
+                <i class="fa-solid fa-user-plus"></i> Create Account / Sign In
+              </button>
+              <Link href="/track-order" class="fl-outline-btn">
+                Track Order
+              </Link>
+            </template>
             <Link href="/products" class="fl-outline-btn">
               Continue Shopping
             </Link>
@@ -49,30 +70,18 @@
 
         <!-- 2-Column Checkout Form + Order Summary -->
         <div v-else class="fl-co-stage">
-          <div v-if="!currentUser && !isAuthModalOpen" class="fl-co-lock-overlay">
-            <div class="fl-co-lock-pill">
-              <div class="fl-co-lock-badge">
-                <i class="fa-solid fa-user-lock"></i>
-              </div>
-              <div class="fl-co-lock-copy">
-                <strong>Sign in to complete checkout</strong>
-                <span>Log in or create an account to place and track your order.</span>
-              </div>
-              <div class="fl-co-auth-actions">
-                <button type="button" class="fl-place-btn" style="width:auto; padding:0 22px; margin-top:0;" @click="openAuthModal('login')">
-                  <i class="fa-solid fa-right-to-bracket"></i> Sign In
-                </button>
-                <button type="button" class="fl-outline-btn" @click="openAuthModal('register')">
-                  Register
-                </button>
-              </div>
+          <div v-if="!currentUser" class="fl-co-guest-bar">
+            <div class="fl-co-guest-copy">
+              <i class="fa-regular fa-user"></i>
+              <span>Checking out as a <strong>Guest</strong>. Already have an account?</span>
             </div>
+            <button type="button" class="fl-co-guest-signin" @click="openAuthModal('login')">
+              Sign In <i class="fa-solid fa-arrow-right"></i>
+            </button>
           </div>
 
           <form
             class="fl-co-grid"
-            :class="{ 'is-locked': !currentUser }"
-            :inert="!currentUser ? true : undefined"
             @submit.prevent="placeOrder"
           >
           <!-- LEFT COLUMN: Address, Delivery Slot, Payment -->
@@ -85,10 +94,16 @@
               </div>
 
               <div class="fl-form-grid">
-                <label class="fl-field">
+                <label class="fl-field fl-span-2">
                   <span>Full Name *</span>
                   <input v-model="form.name" type="text" required placeholder="e.g. Aarav Patel" @input="fieldErrors.name = ''">
                   <small v-if="fieldErrors.name" class="fl-field-error">{{ fieldErrors.name }}</small>
+                </label>
+
+                <label class="fl-field">
+                  <span>Email Address *</span>
+                  <input v-model.trim="form.email" type="email" required placeholder="e.g. aarav@example.com" @input="fieldErrors.email = ''">
+                  <small v-if="fieldErrors.email" class="fl-field-error">{{ fieldErrors.email }}</small>
                 </label>
 
                 <label class="fl-field">
@@ -225,7 +240,7 @@
                   <strong>{{ item.name }}</strong>
                   <span>Qty: {{ item.qty }}</span>
                 </div>
-                <span class="fl-co-mini-price">₹{{ item.price * item.qty }}</span>
+                <span class="fl-co-mini-price">{{ item.price > 0 ? `₹${item.price * item.qty}` : '—' }}</span>
               </div>
             </div>
 
@@ -246,7 +261,7 @@
                 {{ applyingCoupon ? '...' : 'Apply' }}
               </button>
             </div>
-            <p v-if="couponError" class="fl-field-error" style="margin: 4px 0 8px;">{{ couponError }}</p>
+            <p v-if="couponError || quoteCouponError" class="fl-field-error" style="margin: 4px 0 8px;">{{ couponError || quoteCouponError }}</p>
             <p v-else-if="couponSuccess" class="fl-pin-status is-ok" style="margin: 4px 0 8px;">{{ couponSuccess }}</p>
 
             <div class="fl-summary-rows">
@@ -315,33 +330,35 @@
               <strong>₹{{ taxSummary.grandTotal }}</strong>
             </div>
 
-            <p v-if="orderError" style="color: #DC2626; font-size: 13px; font-weight: 600; margin: 10px 0 0; line-height: 1.45;">
-              {{ orderError }}
-            </p>
+            <div v-if="orderError" class="fl-order-error-banner" role="alert">
+              <i class="fa-solid fa-circle-exclamation"></i>
+              <span>{{ orderError }}</span>
+            </div>
 
-            <button
-              v-if="pendingRazorpayOrder && form.payment === 'razorpay'"
-              type="button"
-              class="fl-place-btn"
-              style="margin-top: 10px; background: #0B3D2E;"
-              :disabled="submitting"
-              @click="retryRazorpayPayment"
-            >
-              <i class="fa-solid fa-rotate-right"></i>
-              <span>{{ submitting ? 'Opening Razorpay...' : 'Retry Payment' }}</span>
-            </button>
+            <div class="fl-co-pay-actions">
+              <button
+                v-if="pendingRazorpayOrder && form.payment === 'razorpay'"
+                type="button"
+                class="fl-place-btn fl-retry-btn"
+                :disabled="submitting"
+                @click="retryRazorpayPayment"
+              >
+                <i class="fa-solid fa-rotate-right"></i>
+                <span>{{ submitting ? 'Opening Razorpay...' : 'Retry Payment' }}</span>
+              </button>
 
-            <button type="submit" class="fl-place-btn" :disabled="submitting">
-              <i class="fa-solid fa-circle-check"></i>
-              <span>
-                {{
-                  form.payment === 'razorpay'
-                    ? (submitting ? 'Processing...' : 'Pay Now')
-                    : (submitting ? 'Placing Order...' : 'Place Order')
-                }}
-              </span>
-              <i class="fa-solid fa-arrow-right"></i>
-            </button>
+              <button type="submit" class="fl-place-btn" :disabled="submitting">
+                <i class="fa-solid fa-circle-check"></i>
+                <span>
+                  {{
+                    form.payment === 'razorpay'
+                      ? (submitting ? 'Processing...' : 'Pay Now')
+                      : (submitting ? 'Placing Order...' : 'Place Order')
+                  }}
+                </span>
+                <i class="fa-solid fa-arrow-right"></i>
+              </button>
+            </div>
           </aside>
         </form>
         </div>
@@ -381,17 +398,17 @@ import { CUSTOM_LOCATION_VALUE, INDIAN_STATES, INDIAN_STATES_CITIES } from '@/co
 
 const {
   cartItems,
-  pricingConfig,
   appliedCoupon,
+  quoteLoading,
+  quoteCouponError,
   totalCount,
   mrpTotal,
-  subtotal,
   discountTotal,
   couponDiscount,
   netSubtotal,
-  deliveryFee,
-  freeShippingRemaining,
   calculateTaxSummary,
+  refreshQuote,
+  scheduleQuoteRefresh,
   applyCoupon,
   removeCoupon,
   clearCart,
@@ -405,14 +422,8 @@ const props = defineProps({
 });
 
 const page = usePage();
-const { isAuthModalOpen, openAuthModal } = useAuthModal();
+const { openAuthModal } = useAuthModal();
 const currentUser = computed(() => page.props.auth?.user || null);
-
-onMounted(() => {
-  if (!currentUser.value && !orderPlaced.value) {
-    openAuthModal('login');
-  }
-});
 
 const isModalOpen = ref(false);
 const submitting = ref(false);
@@ -436,6 +447,7 @@ const pincodeStatus = reactive({
 let pincodeTimer = null;
 const fieldErrors = reactive({
   name: '',
+  email: '',
   phone: '',
   address: '',
   landmark: '',
@@ -458,6 +470,7 @@ const availableCities = computed(() => {
 
 const form = reactive({
   name: currentUser.value?.name || '',
+  email: currentUser.value?.email || '',
   phone: '',
   address: '',
   landmark: '',
@@ -504,9 +517,29 @@ function syncCustomLocation() {
 }
 
 watch(currentUser, (u) => {
-  if (u && !form.name) {
-    form.name = u.name || '';
+  if (u) {
+    if (!form.name) form.name = u.name || '';
+    if (!form.email) form.email = u.email || '';
   }
+});
+
+watch(
+  () => [form.state, form.phone, form.email],
+  ([state, phone, email], [prevState]) => {
+    if (state !== prevState) {
+      refreshQuote({ state, phone, email });
+    } else {
+      scheduleQuoteRefresh({ state, phone, email }, 350);
+    }
+  },
+);
+
+onMounted(() => {
+  refreshQuote({
+    state: form.state,
+    phone: form.phone,
+    email: form.email,
+  });
 });
 
 const taxSummary = computed(() => calculateTaxSummary(form.state));
@@ -568,18 +601,66 @@ function onPincodeInput() {
   }, 350);
 }
 
+function sanitizeErrorText(raw, fallback) {
+  if (typeof raw !== 'string') return fallback;
+  const text = raw.replace(/\s+/g, ' ').trim();
+  if (!text || text.length > 220) return fallback;
+  const looksTechnical =
+    /<\s*(?:!doctype|html|head|body|script|style|div|span|p|br)\b/i.test(text) ||
+    /\b(?:SQLSTATE|Stack trace|Illuminate\\|Symfony\\|PDOException|ErrorException)\b/i.test(text) ||
+    /^Request failed with status code \d+$/i.test(text) ||
+    /^(?:Network Error|timeout of \d+ms exceeded)$/i.test(text);
+  return looksTechnical ? fallback : text;
+}
+
+function extractCheckoutError(err, fallback) {
+  const status = err?.response?.status;
+  if (status === 401) {
+    return 'Please sign in to continue with your order.';
+  }
+  if (status === 419) {
+    return 'Your session expired. Please refresh the page and try again.';
+  }
+  if (status === 429) {
+    return 'Too many attempts. Please wait a moment and try again.';
+  }
+  if (!err?.response) {
+    return 'Unable to connect right now. Please check your internet connection and try again.';
+  }
+
+  const data = err.response?.data;
+  if (data && typeof data === 'object') {
+    const errors = data.errors;
+    if (errors && typeof errors === 'object') {
+      for (const key of Object.keys(errors)) {
+        const firstMsg = Array.isArray(errors[key]) ? errors[key][0] : errors[key];
+        const clean = sanitizeErrorText(firstMsg, '');
+        if (clean) return clean;
+      }
+    }
+    const cleanMsg = sanitizeErrorText(data.message, '');
+    if (cleanMsg) return cleanMsg;
+  }
+
+  if (status >= 500) {
+    return fallback;
+  }
+
+  return sanitizeErrorText(err?.message, fallback);
+}
+
 async function handleApplyCoupon() {
   if (applyingCoupon.value) return;
   couponError.value = '';
   couponSuccess.value = '';
   applyingCoupon.value = true;
   try {
-    const res = await applyCoupon(couponInput.value, form.phone);
+    const res = await applyCoupon(couponInput.value, form.phone, form.email);
     couponSuccess.value = res.message || 'Coupon applied!';
     couponInput.value = '';
     pendingRazorpayOrder.value = null;
   } catch (err) {
-    couponError.value = err?.response?.data?.errors?.coupon_code?.[0] || err?.response?.data?.message || err?.message || 'Invalid coupon code.';
+    couponError.value = extractCheckoutError(err, 'Invalid coupon code.');
   } finally {
     applyingCoupon.value = false;
   }
@@ -647,11 +728,12 @@ function loadRazorpayScript() {
   return razorpayScriptPromise;
 }
 
-async function recordPaymentFailure(razorpayOrderId, reason) {
+async function recordPaymentFailure(razorpayOrderId, reason, paymentToken = null) {
   try {
     await axios.post('/checkout/payment/failed', {
       razorpay_order_id: razorpayOrderId,
       reason: reason || null,
+      payment_token: paymentToken || null,
     });
   } catch {
     // Best-effort logging only
@@ -659,10 +741,14 @@ async function recordPaymentFailure(razorpayOrderId, reason) {
 }
 
 async function openRazorpayCheckout(paymentPayload) {
+  if (!paymentPayload?.key_id || !paymentPayload?.razorpay_order_id) {
+    throw new Error('Unable to connect to the payment gateway. Please try again or choose Cash on Delivery.');
+  }
+
   await loadRazorpayScript();
 
   if (typeof window.Razorpay !== 'function') {
-    throw new Error('Razorpay Checkout failed to initialize. Please refresh and try again.');
+    throw new Error('Unable to connect to the payment gateway. Please refresh and try again.');
   }
 
   return new Promise((resolve) => {
@@ -678,7 +764,7 @@ async function openRazorpayCheckout(paymentPayload) {
       prefill: {
         name: form.name,
         contact: form.phone,
-        email: currentUser.value?.email || '',
+        email: form.email || currentUser.value?.email || '',
       },
       theme: {
         color: '#0B3D2E',
@@ -693,6 +779,7 @@ async function openRazorpayCheckout(paymentPayload) {
             razorpay_order_id: response.razorpay_order_id,
             razorpay_payment_id: response.razorpay_payment_id,
             razorpay_signature: response.razorpay_signature,
+            payment_token: paymentPayload.payment_token || null,
           });
 
           pendingRazorpayOrder.value = null;
@@ -703,9 +790,10 @@ async function openRazorpayCheckout(paymentPayload) {
         } catch (err) {
           const ordNum = paymentPayload.order_number;
           if (err?.response?.status === 422) {
-            orderError.value = `Agar paisa kat gaya ho to support se contact karo, order number ye hai: ${ordNum}`;
+            orderError.value = `Payment verification failed. If any amount was debited, please contact support with Order #${ordNum}.`;
           } else {
-            orderError.value = `${err?.response?.data?.message || 'Payment verification failed.'} Order number: ${ordNum}`;
+            const msg = extractCheckoutError(err, 'Payment verification failed.');
+            orderError.value = `${msg} If any amount was debited, please contact support with Order #${ordNum}.`;
           }
         } finally {
           submitting.value = false;
@@ -716,8 +804,12 @@ async function openRazorpayCheckout(paymentPayload) {
         ondismiss: async () => {
           if (settled) return;
           settled = true;
-          await recordPaymentFailure(paymentPayload.razorpay_order_id, 'Checkout modal dismissed by user');
-          orderError.value = 'Payment nahi hui, dobara try karo.';
+          await recordPaymentFailure(
+            paymentPayload.razorpay_order_id,
+            'Checkout modal dismissed by user',
+            paymentPayload.payment_token || null
+          );
+          orderError.value = 'Payment was cancelled. Click "Retry Payment" to try again.';
           submitting.value = false;
           resolve();
         },
@@ -727,14 +819,30 @@ async function openRazorpayCheckout(paymentPayload) {
     rzp.on('payment.failed', async (response) => {
       if (settled) return;
       settled = true;
-      const reason = response?.error?.description || response?.error?.reason || 'Payment failed';
-      await recordPaymentFailure(paymentPayload.razorpay_order_id, reason);
-      orderError.value = 'Payment nahi hui, dobara try karo.';
+      const rawReason = response?.error?.description || response?.error?.reason || '';
+      await recordPaymentFailure(
+        paymentPayload.razorpay_order_id,
+        rawReason || 'Payment failed',
+        paymentPayload.payment_token || null
+      );
+      const cleanReason = sanitizeErrorText(rawReason, '');
+      orderError.value = cleanReason && cleanReason.toLowerCase() !== 'payment failed'
+        ? `Payment failed: ${cleanReason}. Please try again.`
+        : 'Payment failed. Please try again.';
       submitting.value = false;
       resolve();
     });
 
-    rzp.open();
+    try {
+      rzp.open();
+    } catch {
+      if (!settled) {
+        settled = true;
+        orderError.value = 'Unable to open the payment window. Please try again or choose Cash on Delivery.';
+        submitting.value = false;
+        resolve();
+      }
+    }
   });
 }
 
@@ -746,16 +854,12 @@ async function retryRazorpayPayment() {
   try {
     await openRazorpayCheckout(pendingRazorpayOrder.value);
   } catch (err) {
-    orderError.value = err?.message || 'Unable to open Razorpay Checkout. Please try again.';
+    orderError.value = extractCheckoutError(err, 'Unable to open payment checkout. Please try again.');
     submitting.value = false;
   }
 }
 
 async function placeOrder() {
-  if (!currentUser.value) {
-    openAuthModal('login');
-    return;
-  }
   if (submitting.value) return;
   submitting.value = true;
   orderError.value = '';
@@ -775,6 +879,7 @@ async function placeOrder() {
 
     const { data } = await axios.post('/checkout/order', {
       name: form.name,
+      email: form.email,
       phone: form.phone,
       address: form.address,
       landmark: form.landmark,
@@ -785,18 +890,9 @@ async function placeOrder() {
       coupon_code: appliedCoupon.value?.code || null,
       items: cartItems.value.map((item) => ({
         id: Number(item.productId) || parseInt(String(item.id), 10),
-        name: item.name,
         unit: item.unit || item.unitLabel || '',
         qty: item.qty || 1,
-        price: Number(item.price || 0),
-        image: item.image || '',
       })),
-      mrp_total: mrpTotal.value,
-      subtotal: subtotal.value,
-      discount_total: discountTotal.value,
-      coupon_discount: couponDiscount.value,
-      delivery_fee: taxSummary.value.deliveryFee,
-      total_amount: taxSummary.value.grandTotal,
     });
 
     if (data.payment_required) {
@@ -814,19 +910,17 @@ async function placeOrder() {
     orderPlaced.value = true;
     clearCart();
   } catch (err) {
-    if (err?.response?.status === 401) {
-      orderError.value = 'Please login to place your order.';
-      openAuthModal('login');
-      return;
-    }
     const errors = err?.response?.data?.errors || {};
     Object.keys(fieldErrors).forEach((key) => {
       if (errors[key]?.[0]) {
-        fieldErrors[key] = errors[key][0];
+        const cleanFieldErr = sanitizeErrorText(errors[key][0], '');
+        if (cleanFieldErr) {
+          fieldErrors[key] = cleanFieldErr;
+        }
       }
     });
     const firstFieldErr = Object.values(fieldErrors).find(Boolean);
-    orderError.value = firstFieldErr || err?.response?.data?.message || err?.message || 'Unable to place order right now. Please check your details and try again.';
+    orderError.value = firstFieldErr || extractCheckoutError(err, 'Unable to place order right now. Please check your details and try again.');
   } finally {
     submitting.value = false;
   }
@@ -986,6 +1080,26 @@ async function placeOrder() {
 
 .fl-custom-loc-input {
   margin-top: 6px;
+}
+
+.fl-order-error-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #FECACA;
+  background: #FEF2F2;
+  color: #B91C1C;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.fl-order-error-banner i {
+  margin-top: 2px;
+  flex-shrink: 0;
 }
 
 .fl-field-error {
@@ -1231,6 +1345,13 @@ async function placeOrder() {
   margin-bottom: 16px;
 }
 
+.fl-co-pay-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
 .fl-place-btn {
   width: 100%;
   height: 44px;
@@ -1246,11 +1367,24 @@ async function placeOrder() {
   gap: 10px;
   cursor: pointer;
   font-family: inherit;
-  transition: background-color 0.2s ease;
+  transition: background-color 0.2s ease, opacity 0.2s ease;
 }
 
-.fl-place-btn:hover {
+.fl-place-btn:hover:not(:disabled) {
   background: #2B160B;
+}
+
+.fl-place-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.fl-retry-btn {
+  background: #0B3D2E;
+}
+
+.fl-retry-btn:hover:not(:disabled) {
+  background: #0F523E;
 }
 
 .fl-outline-btn {
@@ -1385,73 +1519,81 @@ async function placeOrder() {
   position: relative;
 }
 
-.fl-co-grid.is-locked {
-  filter: blur(4px);
-  opacity: 0.55;
-  pointer-events: none;
-  user-select: none;
-  transition: filter 0.25s ease, opacity 0.25s ease;
-}
-
-.fl-co-lock-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 48px 16px;
-}
-
-.fl-co-lock-pill {
-  background: #FBF6EE;
-  border: 1px solid #E5D7C6;
-  border-radius: 22px;
-  padding: 26px 28px;
-  max-width: 440px;
-  width: 100%;
-  text-align: center;
-  box-shadow: 0 22px 54px rgba(26, 14, 7, 0.16);
-}
-
-.fl-co-lock-badge {
-  width: 54px;
-  height: 54px;
-  margin: 0 auto 12px;
-  border-radius: 50%;
-  background: #FFFFFF;
-  border: 1px solid #E5D7C6;
-  color: #6B4423;
-  display: grid;
-  place-items: center;
-  font-size: 21px;
-}
-
-.fl-co-lock-copy {
-  margin-bottom: 18px;
-}
-
-.fl-co-lock-copy strong {
-  display: block;
-  font-size: 19px;
-  font-weight: 800;
-  color: #2B1810;
-  margin-bottom: 6px;
-}
-
-.fl-co-lock-copy span {
-  display: block;
-  font-size: 13.5px;
-  color: #6E5A49;
-  line-height: 1.5;
-}
-
-.fl-co-auth-actions {
+.fl-co-guest-bar {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+  margin-bottom: 18px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  border: 1px solid #E5D7C6;
+  font-size: 13.5px;
+  color: #5C3B28;
+}
+
+.fl-co-guest-copy {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.fl-co-guest-copy i {
+  color: #EB6B24;
+}
+
+.fl-co-guest-signin {
+  border: 1px solid #1A0E07;
+  background: #FBF5EB;
+  color: #1A0E07;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.fl-co-guest-signin:hover {
+  background: #1A0E07;
+  color: #FFFFFF;
+}
+
+.fl-guest-link-note {
+  font-size: 13.5px !important;
+  color: #6B5748 !important;
+  background: #FBF5EB;
+  border: 1px solid #EAE0D0;
+  border-radius: 10px;
+  padding: 10px 14px;
+  max-width: 560px;
+  margin: 0 auto 22px !important;
+}
+
+.fl-order-error-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #FECACA;
+  background: #FEF2F2;
+  color: #B91C1C;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.fl-order-error-banner i {
+  margin-top: 2px;
+  flex-shrink: 0;
 }
 
 .fl-field-error {

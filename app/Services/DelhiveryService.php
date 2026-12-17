@@ -52,7 +52,7 @@ class DelhiveryService
         ?string $pincode = null
     ): array {
         $settings = $this->getSettings();
-        $token = trim((string) ($overrideToken ?: $settings?->api_token_encrypted));
+        $token = trim((string) ($overrideToken ?: $settings?->decryptedToken()));
         $mode = trim((string) ($overrideMode ?: ($settings?->mode ?? ShippingSetting::MODE_STAGING)));
 
         if ($token === '') {

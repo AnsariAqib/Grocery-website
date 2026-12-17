@@ -5,10 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\OrderStatusLog;
-use App\Models\Product;
+use App\Models\User;
+use App\Services\CartQuoteService;
 use App\Services\CouponService;
 use App\Services\DelhiveryService;
-use App\Services\OrderPricingService;
 use App\Services\RazorpayService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
@@ -39,22 +40,58 @@ class OrderController extends Controller
         ]);
     }
 
+    public function quote(Request $request, CartQuoteService $quotes): JsonResponse
+    {
+        $validated = $request->validate([
+            'items' => ['nullable', 'array', 'max:50'],
+            'items.*.id' => ['required', 'integer', 'min:1'],
+            'items.*.qty' => ['required', 'integer', 'min:1', 'max:99'],
+            'items.*.unit' => ['nullable', 'string', 'max:80'],
+            'state' => ['nullable', 'string', 'max:100'],
+            'coupon_code' => ['nullable', 'string', 'max:50'],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'email' => ['nullable', 'string', 'email', 'max:255'],
+        ]);
+
+        $quote = $quotes->buildQuote(
+            $validated['items'] ?? [],
+            (string) ($validated['state'] ?? ''),
+            $validated['coupon_code'] ?? null,
+            $request->user()?->id,
+            $validated['phone'] ?? null,
+            $validated['email'] ?? null,
+            lockCoupon: false,
+            strictItems: false,
+            strictCoupon: false,
+        );
+
+        return response()->json([
+            'ok' => true,
+            'items' => $quote['items'],
+            'mrp_total' => $quote['mrp_total'],
+            'subtotal' => $quote['subtotal'],
+            'discount_total' => $quote['discount_total'],
+            'net_subtotal' => $quote['net_subtotal'],
+            'coupon' => $quote['coupon_payload'],
+            'coupon_discount' => $quote['coupon_discount'],
+            'coupon_error' => $quote['coupon_error'],
+            'tax_summary' => $quote['tax_summary'],
+            'unavailable_ids' => $quote['unavailable_ids'],
+        ]);
+    }
+
     public function store(
         Request $request,
         RazorpayService $razorpay,
         DelhiveryService $delhivery,
         CouponService $coupons,
-        OrderPricingService $pricing
+        CartQuoteService $quotes
     ): JsonResponse {
         $user = $request->user();
-        if (! $user) {
-            return response()->json([
-                'message' => 'Please login to place your order.',
-            ], 401);
-        }
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:120'],
+            'email' => [Rule::requiredIf(! $user), 'nullable', 'string', 'email', 'max:255'],
             // Same rule the checkout form enforces: an Indian mobile, optionally
             // with +91. Courier booking and order tracking both need all ten digits.
             'phone' => ['required', 'string', 'regex:/^(?:\+?91[\s\-]?)?[6-9]\d{9}$/'],
@@ -71,63 +108,8 @@ class OrderController extends Controller
             'items.*.unit' => ['nullable', 'string', 'max:80'],
         ]);
 
-        $productIds = collect($validated['items'])->pluck('id')->map(fn ($id) => (int) $id)->all();
-
-        $products = Product::active()
-            ->with('subcategory.category')
-            ->whereIn('id', $productIds)
-            ->get()
-            ->keyBy('id');
-
-        $resolvedItems = [];
-        $gstLines = [];
-        $mrpTotal = 0;
-        $subtotal = 0;
-
-        foreach ($validated['items'] as $entry) {
-            $productId = (int) $entry['id'];
-            $product = $products->get($productId);
-
-            if (! $product || ! $product->subcategory?->is_active || ! $product->subcategory->category?->is_active) {
-                throw ValidationException::withMessages([
-                    'items' => ['One or more selected products are no longer available.'],
-                ]);
-            }
-
-            if ($product->price_on_request) {
-                throw ValidationException::withMessages([
-                    'items' => ["{$product->name} is priced on request and cannot be ordered online."],
-                ]);
-            }
-
-            $qty = (int) $entry['qty'];
-            $requestedUnit = trim((string) ($entry['unit'] ?? ''));
-
-            [$unitPrice, $unitLabel, $oldUnitPrice] = $this->resolvePriceAndUnit($product, $requestedUnit);
-            $effectiveMrp = $oldUnitPrice > $unitPrice ? $oldUnitPrice : $unitPrice;
-
-            $lineSubtotal = $unitPrice * $qty;
-            $mrpTotal += $effectiveMrp * $qty;
-            $subtotal += $lineSubtotal;
-
-            $gstLines[] = [
-                'line_subtotal' => $lineSubtotal,
-                'gst_rate' => $product->gst_rate !== null ? (float) $product->gst_rate : null,
-            ];
-
-            $resolvedItems[] = [
-                'id' => $product->id,
-                'name' => $product->name,
-                'unit' => $unitLabel,
-                'qty' => $qty,
-                'price' => $unitPrice,
-                'mrp' => $effectiveMrp,
-                'gst_rate' => $product->gst_rate !== null ? (float) $product->gst_rate : null,
-                'image' => $product->image_url ?: '',
-            ];
-        }
-
-        $discountTotal = max(0, $mrpTotal - $subtotal);
+        // Pre-validate items against active DB catalogue before checking pincode/payment
+        $quotes->resolveItems($validated['items'], true);
 
         // Pincode serviceability check (24h cached, fail-open if Delhivery API is down)
         $serviceability = $delhivery->checkPincodeServiceability($validated['pincode']);
@@ -157,7 +139,16 @@ class OrderController extends Controller
             ]);
         }
 
-        $pricingConfig = $pricing->getConfig();
+        $customerEmail = strtolower(trim((string) ($validated['email'] ?? $user?->email ?? '')));
+        $ownerUserId = $user?->id;
+
+        if ($ownerUserId === null && $customerEmail !== '') {
+            $matchedUserId = User::query()
+                ->whereRaw('LOWER(email) = ?', [$customerEmail])
+                ->value('id');
+            $ownerUserId = $matchedUserId ? (int) $matchedUserId : null;
+        }
+
         $rawCouponCode = trim((string) ($validated['coupon_code'] ?? ''));
 
         if ($validated['payment'] === 'razorpay') {
@@ -169,50 +160,42 @@ class OrderController extends Controller
 
             try {
                 [$order, $payment, $keyId] = DB::transaction(function () use (
-                    $user,
+                    $ownerUserId,
+                    $customerEmail,
                     $validated,
-                    $resolvedItems,
-                    $gstLines,
-                    $mrpTotal,
-                    $subtotal,
-                    $discountTotal,
                     $rawCouponCode,
-                    $pricingConfig,
-                    $pricing,
+                    $quotes,
                     $coupons,
                     $razorpay
                 ): array {
-                    $coupon = null;
-                    $couponDiscount = 0;
-                    if ($rawCouponCode !== '') {
-                        $res = $coupons->validateForOrder($rawCouponCode, $subtotal, $user->id, $validated['phone'], true);
-                        $coupon = $res['coupon'];
-                        $couponDiscount = $res['discount'];
-                    }
-
-                    $taxAndShipping = $pricing->calculateTotals(
-                        $gstLines,
-                        $subtotal,
-                        $couponDiscount,
+                    $quote = $quotes->buildQuote(
+                        $validated['items'],
                         $validated['state'],
-                        $pricingConfig
+                        $rawCouponCode !== '' ? $rawCouponCode : null,
+                        $ownerUserId,
+                        $validated['phone'],
+                        $customerEmail,
+                        lockCoupon: true,
+                        strictItems: true,
+                        strictCoupon: true,
                     );
 
                     $order = Order::create($this->buildOrderPayload(
-                        $user->id,
+                        $ownerUserId,
+                        $customerEmail,
                         $validated,
-                        $resolvedItems,
-                        $mrpTotal,
-                        $subtotal,
-                        $discountTotal,
-                        $coupon,
-                        $couponDiscount,
-                        $taxAndShipping,
+                        $quote['items'],
+                        $quote['mrp_total'],
+                        $quote['subtotal'],
+                        $quote['discount_total'],
+                        $quote['coupon'],
+                        $quote['coupon_discount'],
+                        $quote['tax_and_shipping'],
                         'razorpay'
                     ));
 
-                    if ($coupon) {
-                        $coupons->redeem($coupon, $order, $couponDiscount);
+                    if ($quote['coupon']) {
+                        $coupons->redeem($quote['coupon'], $order, $quote['coupon_discount']);
                     }
 
                     $payment = $razorpay->createOrder($order);
@@ -224,18 +207,14 @@ class OrderController extends Controller
                 throw $e;
             } catch (\Throwable $e) {
                 Log::error('Online payment initiation failed', [
-                    'user_id' => $user->id,
+                    'user_id' => $ownerUserId,
+                    'customer_email' => $customerEmail,
                     'error' => $e->getMessage(),
                     'exception' => get_class($e),
                 ]);
 
-                $message = 'Unable to initiate online payment right now. Please try again or use Cash on Delivery.';
-                if (app()->isLocal()) {
-                    $message .= ' (' . $e->getMessage() . ')';
-                }
-
                 return response()->json([
-                    'message' => $message,
+                    'message' => 'Unable to connect to the payment gateway right now. Please try again or choose Cash on Delivery.',
                 ], 502);
             }
 
@@ -245,66 +224,74 @@ class OrderController extends Controller
                 'order_number' => $order->order_number,
                 'invoice_url' => URL::temporarySignedRoute('orders.invoice.signed', now()->addDays(7), ['order' => $order->id]),
                 'razorpay_order_id' => $payment->razorpay_order_id,
+                'payment_token' => $razorpay->generatePaymentToken($order, $payment),
                 'amount' => $payment->amount,
                 'currency' => $payment->currency,
                 'key_id' => $keyId,
             ], 201);
         }
 
-        $order = DB::transaction(function () use (
-            $user,
-            $validated,
-            $resolvedItems,
-            $gstLines,
-            $mrpTotal,
-            $subtotal,
-            $discountTotal,
-            $rawCouponCode,
-            $pricingConfig,
-            $pricing,
-            $coupons
-        ): Order {
-            $coupon = null;
-            $couponDiscount = 0;
-            if ($rawCouponCode !== '') {
-                $res = $coupons->validateForOrder($rawCouponCode, $subtotal, $user->id, $validated['phone'], true);
-                $coupon = $res['coupon'];
-                $couponDiscount = $res['discount'];
-            }
-
-            $taxAndShipping = $pricing->calculateTotals(
-                $gstLines,
-                $subtotal,
-                $couponDiscount,
-                $validated['state'],
-                $pricingConfig
-            );
-
-            $order = Order::create($this->buildOrderPayload(
-                $user->id,
+        try {
+            $order = DB::transaction(function () use (
+                $ownerUserId,
+                $customerEmail,
                 $validated,
-                $resolvedItems,
-                $mrpTotal,
-                $subtotal,
-                $discountTotal,
-                $coupon,
-                $couponDiscount,
-                $taxAndShipping,
-                $validated['payment']
-            ));
+                $rawCouponCode,
+                $quotes,
+                $coupons
+            ): Order {
+                $quote = $quotes->buildQuote(
+                    $validated['items'],
+                    $validated['state'],
+                    $rawCouponCode !== '' ? $rawCouponCode : null,
+                    $ownerUserId,
+                    $validated['phone'],
+                    $customerEmail,
+                    lockCoupon: true,
+                    strictItems: true,
+                    strictCoupon: true,
+                );
 
-            if ($coupon) {
-                $coupons->redeem($coupon, $order, $couponDiscount);
-            }
+                $order = Order::create($this->buildOrderPayload(
+                    $ownerUserId,
+                    $customerEmail,
+                    $validated,
+                    $quote['items'],
+                    $quote['mrp_total'],
+                    $quote['subtotal'],
+                    $quote['discount_total'],
+                    $quote['coupon'],
+                    $quote['coupon_discount'],
+                    $quote['tax_and_shipping'],
+                    $validated['payment']
+                ));
 
-            $order->transitionTo(
-                Order::STATUS_CONFIRMED,
-                OrderStatusLog::SOURCE_SYSTEM,
-                'COD order auto-confirmed'
-            );
+                if ($quote['coupon']) {
+                    $coupons->redeem($quote['coupon'], $order, $quote['coupon_discount']);
+                }
 
-            return $order;
-        });
+                $order->transitionTo(
+                    Order::STATUS_CONFIRMED,
+                    OrderStatusLog::SOURCE_SYSTEM,
+                    'COD order auto-confirmed'
+                );
+
+                return $order;
+            });
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            Log::error('COD order creation failed', [
+                'user_id' => $ownerUserId,
+                'customer_email' => $customerEmail,
+                'error' => $e->getMessage(),
+                'exception' => get_class($e),
+            ]);
+
+            return response()->json([
+                'message' => 'Unable to place your order right now. Please try again.',
+            ], 500);
+        }
 
         if ($delhivery->isEnabled()) {
             $orderId = $order->id;
@@ -329,7 +316,8 @@ class OrderController extends Controller
      * Build the Order::create payload, populating legacy customer_phone if the column exists.
      */
     private function buildOrderPayload(
-        int $userId,
+        ?int $userId,
+        string $customerEmail,
         array $validated,
         array $resolvedItems,
         int $mrpTotal,
@@ -346,6 +334,7 @@ class OrderController extends Controller
             'order_number' => Order::generateOrderNumber(),
             'user_id' => $userId,
             'customer_name' => trim($validated['name']),
+            'customer_email' => $customerEmail !== '' ? $customerEmail : null,
             'phone' => $phone,
             'address' => trim($validated['address']),
             'landmark' => trim($validated['landmark']),
@@ -379,63 +368,5 @@ class OrderController extends Controller
         }
 
         return $payload;
-    }
-
-    /**
-     * @return array{0: int, 1: string, 2: int}
-     */
-    private function resolvePriceAndUnit(Product $product, string $requestedUnit): array
-    {
-        $variants = is_array($product->variants) ? $product->variants : [];
-
-        if ($requestedUnit !== '' && $variants !== []) {
-            foreach ($variants as $variant) {
-                if (! is_array($variant)) {
-                    continue;
-                }
-                if (($variant['is_active'] ?? true) && strcasecmp(trim((string) ($variant['size'] ?? '')), $requestedUnit) === 0) {
-                    if ($variant['price_on_request'] ?? false) {
-                        throw ValidationException::withMessages([
-                            'items' => ["{$product->name} ({$variant['size']}) is priced on request and cannot be ordered online."],
-                        ]);
-                    }
-                    $variantPrice = Product::parseNumericPrice($variant['price'] ?? null);
-                    if ($variantPrice <= 0) {
-                        throw ValidationException::withMessages([
-                            'items' => ["{$product->name} ({$variant['size']}) has an unavailable price."],
-                        ]);
-                    }
-                    $variantOld = Product::parseNumericPrice($variant['old_price'] ?? $product->old_price);
-
-                    return [$variantPrice, (string) $variant['size'], $variantOld];
-                }
-            }
-        }
-
-        $basePrice = Product::parseNumericPrice($product->price);
-        if ($basePrice <= 0 && $variants !== []) {
-            foreach ($variants as $variant) {
-                if (! is_array($variant) || ! ($variant['is_active'] ?? true) || ($variant['price_on_request'] ?? false)) {
-                    continue;
-                }
-                $variantPrice = Product::parseNumericPrice($variant['price'] ?? null);
-                if ($variantPrice > 0) {
-                    $variantOld = Product::parseNumericPrice($variant['old_price'] ?? $product->old_price);
-
-                    return [$variantPrice, (string) ($variant['size'] ?? 'Standard'), $variantOld];
-                }
-            }
-        }
-
-        if ($basePrice <= 0) {
-            throw ValidationException::withMessages([
-                'items' => ["{$product->name} does not have a valid online selling price."],
-            ]);
-        }
-
-        $unit = $product->pack_size ?: ($variants[0]['size'] ?? 'Standard');
-        $baseOld = Product::parseNumericPrice($product->old_price);
-
-        return [$basePrice, (string) $unit, $baseOld];
     }
 }

@@ -33,11 +33,27 @@ class OrderForm
 
                                 TextInput::make('user_id')
                                     ->label('User ID / Email')
-                                    ->formatStateUsing(fn ($state, ?Order $record) => $record?->user
-                                        ? "#USR-{$record->user->id} ({$record->user->email})"
-                                        : ($state ? "#USR-{$state}" : '—'))
+                                    ->formatStateUsing(function ($state, ?Order $record): string {
+                                        if ($record?->user) {
+                                            return "#USR-{$record->user->id} ({$record->user->email})";
+                                        }
+                                        if ($state) {
+                                            return "#USR-{$state}";
+                                        }
+                                        if (filled($record?->customer_email)) {
+                                            return "Guest ({$record->customer_email})";
+                                        }
+
+                                        return 'Guest';
+                                    })
                                     ->disabled()
                                     ->dehydrated(false),
+
+                                TextInput::make('customer_email')
+                                    ->label('Customer Email')
+                                    ->email()
+                                    ->maxLength(255)
+                                    ->placeholder('—'),
 
                                 TextInput::make('payment_method')
                                     ->label('Payment Method')

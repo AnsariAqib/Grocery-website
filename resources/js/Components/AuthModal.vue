@@ -389,7 +389,7 @@ import { useSite } from '@/composables/useSite';
 
 const page = usePage();
 const { site } = useSite();
-const { isAuthModalOpen, initialTab, redirectTo, openAuthModal, closeAuthModal } = useAuthModal();
+const { isAuthModalOpen, initialTab, redirectTo, prefillEmail, openAuthModal, closeAuthModal } = useAuthModal();
 
 const activeTab = ref('login');
 const showPassword = ref(false);
@@ -472,6 +472,9 @@ watch(isAuthModalOpen, (open) => {
   if (open) {
     activeTab.value = initialTab.value;
     resetFormFields();
+    if (prefillEmail.value) {
+      form.email = prefillEmail.value;
+    }
   }
 });
 

@@ -159,6 +159,24 @@ class RazorpayService
         return hash_equals($expected, $signature);
     }
 
+    public function generatePaymentToken(Order $order, Payment $payment): string
+    {
+        return hash_hmac(
+            'sha256',
+            "{$order->id}|{$payment->razorpay_order_id}",
+            (string) config('app.key')
+        );
+    }
+
+    public function verifyPaymentToken(Order $order, Payment $payment, ?string $token): bool
+    {
+        if (! filled($token)) {
+            return false;
+        }
+
+        return hash_equals($this->generatePaymentToken($order, $payment), (string) $token);
+    }
+
     /**
      * Idempotent signature verification and order confirmation.
      * On signature mismatch: does NOT mark Payment/Order as failed; logs & returns 422.
@@ -166,12 +184,13 @@ class RazorpayService
      * @return array{ok: bool, status: int, message: string, order_number?: string}
      */
     public function handleSignatureVerification(
-        int $userId,
+        ?int $userId,
         string $razorpayOrderId,
         string $razorpayPaymentId,
-        string $signature
+        string $signature,
+        ?string $paymentToken = null
     ): array {
-        return DB::transaction(function () use ($userId, $razorpayOrderId, $razorpayPaymentId, $signature): array {
+        return DB::transaction(function () use ($userId, $razorpayOrderId, $razorpayPaymentId, $signature, $paymentToken): array {
             $payment = Payment::query()
                 ->with('order')
                 ->where('razorpay_order_id', $razorpayOrderId)
@@ -186,7 +205,12 @@ class RazorpayService
                 ];
             }
 
-            if ((int) $payment->order->user_id !== $userId) {
+            $isAuthenticatedOwner = $userId !== null
+                && $payment->order->user_id !== null
+                && (int) $payment->order->user_id === $userId;
+            $hasValidGuestToken = $this->verifyPaymentToken($payment->order, $payment, $paymentToken);
+
+            if (! $isAuthenticatedOwner && ! $hasValidGuestToken) {
                 return [
                     'ok' => false,
                     'status' => 403,

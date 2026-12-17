@@ -41,7 +41,7 @@ class OrdersTable
 
                 TextColumn::make('customer_name')
                     ->label('Customer')
-                    ->searchable(['customer_name', 'phone'])
+                    ->searchable(['customer_name', 'customer_email', 'phone'])
                     ->weight('semibold')
                     ->description(fn (Order $record) => $record->phone.' · '.$record->city),
 

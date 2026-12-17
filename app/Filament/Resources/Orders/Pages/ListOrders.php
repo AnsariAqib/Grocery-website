@@ -370,8 +370,8 @@ class ListOrders extends Page
                 fputcsv($out, [
                     $order->order_number,
                     $order->awb_number ?? '',
-                    $order->user_id ? '#USR-'.$order->user_id : '—',
-                    $order->user?->email ?? '—',
+                    $order->user_id ? '#USR-'.$order->user_id : 'Guest',
+                    $order->notificationEmail() ?? '—',
                     $order->customer_name,
                     $order->phone,
                     $order->landmark,

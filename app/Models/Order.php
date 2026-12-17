@@ -106,6 +106,7 @@ class Order extends Model
         'order_number',
         'user_id',
         'customer_name',
+        'customer_email',
         'customer_phone',
         'phone',
         'address',
@@ -215,6 +216,13 @@ class Order extends Model
     public function getPaymentLabelAttribute(): string
     {
         return self::PAYMENT_METHODS[$this->payment_method] ?? strtoupper((string) $this->payment_method);
+    }
+
+    public function notificationEmail(): ?string
+    {
+        $email = trim((string) ($this->customer_email ?: $this->user?->email ?? ''));
+
+        return $email !== '' ? strtolower($email) : null;
     }
 
     public function getNeedsRefundReviewAttribute(): bool

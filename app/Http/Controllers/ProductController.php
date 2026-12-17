@@ -58,10 +58,11 @@ class ProductController extends Controller
                 // otherwise a title is built from the name and brand.
                 'title' => filled($product->meta_title)
                     ? trim($product->meta_title)
-                    : $product->name.' | '.($product->brand ? $product->brand.' — ' : '').Seo::brandName(),
+                    : $this->title($product, $category),
                 'description' => filled($product->meta_description)
                     ? trim($product->meta_description)
                     : $this->description($product, $card),
+                'keywords' => $product->search_keywords,
                 // What WhatsApp and Facebook show when the page is shared: the
                 // product, not the shop's logo.
                 'image' => $card['image'],
@@ -85,6 +86,26 @@ class ProductController extends Controller
             ],
             'related' => $this->related($product),
         ]);
+    }
+
+    /**
+     * "Red Chilli Powder | Buy Spices Masala Online - VIZORA": the product,
+     * what kind of thing it is, and the brand — once, even when the product
+     * name already starts with it.
+     */
+    private function title(Product $product, Category $category): string
+    {
+        $brand = Seo::brandName();
+        $suffix = stripos($product->name, $brand) === false ? ' - '.$brand : '';
+        $title = $product->name.' | Buy '.$category->name.' Online'.$suffix;
+
+        // Google cuts titles at about 60-65 characters; a long product name
+        // keeps its name and brand and drops the middle.
+        if (mb_strlen($title) > 65) {
+            $title = $product->name.($suffix !== '' ? ' | '.$brand : ' | Buy Online');
+        }
+
+        return $title;
     }
 
     /**

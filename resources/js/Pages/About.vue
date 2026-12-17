@@ -10,7 +10,7 @@
           <div class="fl-about-hero-copy">
             <h1 class="fl-about-hero-title">About Us</h1>
             <p class="fl-about-hero-sub">
-              Fresh groceries, daily essentials and farm-fresh produce, straight from local farms to your home.
+              Premium masala powders, marination masalas and whole spices, crafted for flavour and packed with care.
             </p>
           </div>
         </section>
@@ -19,13 +19,13 @@
         <section class="fl-about-prose">
           <h2>Who We Are</h2>
           <p>
-            VIZORA FOODS is a neighborhood grocery and fresh produce platform built to bridge the gap between local farms, morning mandis, and your family’s kitchen. Most store-bought fruits, vegetables, and daily staples pass through layers of middlemen and sit in cold storage for days before reaching the shelf. We started VIZORA with a simple goal: to bring honest, naturally grown, and freshly harvested groceries directly from trusted regional farmers to your doorstep within hours.
+            VIZORA FOODS is an Indian spice brand built around one idea: every dish deserves masala that tastes the way it should. Many packaged spices lose their colour and aroma long before they reach your kitchen. We started VIZORA to offer honest, full-flavoured masalas that home cooks and professional kitchens can rely on, batch after batch, without compromising on taste.
           </p>
           <p>
-            Every morning, our sourcing team works closely with verified farmers and local mandis to handpick seasonal produce, farm-fresh dairy, unpolished dals, cold-pressed oils, and pure spices. Each batch is carefully sorted for freshness, weighed accurately, and hygienically packed so your household gets consistent quality at fair everyday prices.
+            Our range covers ready-to-use marination masalas, dehydrated vegetable powders such as onion, garlic, tomato, ginger and mint, everyday spices like red chilli and coriander powder, and whole spices including black pepper, cumin and garam masala. Every batch starts with carefully selected ingredients and is hygienically packed to lock in natural colour and aroma.
           </p>
           <p>
-            By choosing VIZORA FOODS, you are not only bringing cleaner, fresher food to your dining table — you are also supporting local farming communities with fair, transparent pricing and dependable daily demand. Whether it is your morning milk and vegetables or your monthly pantry restock, we deliver real freshness right to your home.
+            Whether you are marinating chicken for a family dinner or cooking for a busy restaurant, VIZORA helps you get consistent, restaurant-style flavour with less effort. Order online for doorstep delivery, or contact us for bulk quantities for restaurants, caterers and retailers.
           </p>
         </section>
 
@@ -35,12 +35,12 @@
             <img src="/assets/vizora-faq-spices.webp" alt="VIZORA Pure Spices &amp; Masalas" loading="lazy">
           </div>
           <div class="fl-feature-copy">
-            <h3>Direct from Local Farms &amp; Morning Mandis</h3>
+            <h3>Carefully Selected &amp; Finely Ground</h3>
             <p>
-              We partner directly with experienced farmers across Bareilly, Pilibhit, Rampur, Shahjahanpur, and nearby agricultural belts. Harvests are picked at peak ripeness early in the morning and transported straight to our local sorting hub — skipping long warehouse chains.
+              We choose our spices and vegetables for their colour, aroma and pungency, then clean, dry and grind them with care so the flavour stays bright. Our marination blends are balanced to coat evenly and cook into a rich, authentic taste.
             </p>
             <p>
-              This farm-first supply chain keeps leafy greens crisp, fruits naturally sweet, and ensures our partner growers earn a fair price for every harvest.
+              The result is masala that blends smoothly into marinades and gravies and gives every dish a deep, even colour.
             </p>
           </div>
         </section>
@@ -50,10 +50,10 @@
           <div class="fl-feature-copy">
             <h3>Quality Checked, Hygienically Packed &amp; Delivered Fast</h3>
             <p>
-              From fresh A2 milk, paneer, and farm eggs to stone-ground atta, unpolished pulses, and aromatic Indian spices, every product undergoes strict quality and weight verification before leaving our hub.
+              From marination masalas like Mirch Mastani and Shaan-e-Nawabi Awadhi to everyday red chilli and coriander powder, every pack is checked for quality and weight before it leaves us.
             </p>
             <p>
-              With express 2-hour and scheduled morning or evening delivery slots, VIZORA makes eating fresh, clean, and local effortless for busy households every single day.
+              Pay by Cash on Delivery or secure online payment, track your parcel at every step, and keep your kitchen stocked with flavour you can trust.
             </p>
           </div>
         </section>

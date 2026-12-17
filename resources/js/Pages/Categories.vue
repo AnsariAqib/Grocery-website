@@ -23,7 +23,7 @@
           </div>
 
           <div class="fl-cats-hero-art">
-            <img src="/assets/mega-grocery-basket.webp" alt="Fresh Groceries & Spices Categories at VIZORA FOODS" width="380" height="300" loading="eager" fetchpriority="high" decoding="async">
+            <img src="/assets/mega-grocery-basket.webp" alt="VIZORA masala and spice categories" width="380" height="300" loading="eager" fetchpriority="high" decoding="async">
           </div>
         </div>
       </section>

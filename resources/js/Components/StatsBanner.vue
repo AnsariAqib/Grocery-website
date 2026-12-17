@@ -49,7 +49,7 @@
         </div>
         <div class="fl-trust-item">
           <i class="fa-solid fa-seedling"></i>
-          <span>Direct from<br>Farmers</span>
+          <span>Authentic<br>Taste</span>
         </div>
       </div>
     </div>

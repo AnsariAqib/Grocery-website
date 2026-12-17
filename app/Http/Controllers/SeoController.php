@@ -105,13 +105,39 @@ class SeoController extends Controller
             $hidden[] = '/stores';
         }
 
+        // Only products that can actually be shown: active, with a slug, in an
+        // active variety of an active category.
+        $products = Product::query()
+            ->active()
+            ->with('subcategory.category')
+            ->ordered()
+            ->get()
+            ->filter(fn (Product $product) => filled($product->slug)
+                && $product->subcategory?->is_active
+                && $product->subcategory->category?->is_active)
+            ->values();
+
+        // Compared loosely below: the driver may hand ids back as strings.
+        $liveSubcategoryIds = $products->pluck('subcategory_id')->unique()->all();
+        $liveCategoryIds = $products->pluck('subcategory.category_id')->unique()->all();
+
+        // The B2B page lists B2B categories; with none that have products it
+        // is an empty page, and it carries noindex.
+        $hasB2b = $products->contains(fn (Product $product) => $product->subcategory->category->type === Category::TYPE_B2B);
+        if (! $hasB2b) {
+            $hidden[] = '/b2b-categories';
+        }
+
         $urls = array_values(array_filter($urls, fn (array $url) => ! in_array($url[0], $hidden, true)));
         $images = [];
 
         $categories = Category::active()
             ->ordered()
             ->with(['subcategories' => fn ($query) => $query->where('is_active', true)->orderBy('sort_order')])
-            ->get();
+            ->get()
+            // An empty category or variety page is marked noindex, so it is
+            // not listed here either.
+            ->filter(fn (Category $category) => in_array($category->id, $liveCategoryIds));
 
         foreach ($categories as $category) {
             $segment = $category->type === Category::TYPE_B2B ? 'b2b' : 'retail';
@@ -120,6 +146,13 @@ class SeoController extends Controller
             $urls[] = [$base, '0.8', 'weekly', $category->updated_at];
 
             foreach ($category->subcategories as $subcategory) {
+                // A variety named like its category is the same list of
+                // products as the category page.
+                if (! in_array($subcategory->id, $liveSubcategoryIds)
+                    || strcasecmp($subcategory->name, $category->name) === 0) {
+                    continue;
+                }
+
                 $urls[] = [
                     $base.'&variety='.rawurlencode($subcategory->name),
                     '0.6',
@@ -129,23 +162,14 @@ class SeoController extends Controller
             }
         }
 
-        // Every product now has a page of its own, and those are the pages
-        // worth ranking — one URL per pack rather than one for the whole shelf.
-        Product::query()
-            ->active()
-            ->with('subcategory.category')
-            ->ordered()
-            ->get()
-            ->filter(fn (Product $product) => filled($product->slug)
-                && $product->subcategory?->is_active
-                && $product->subcategory->category?->is_active)
-            ->each(function (Product $product) use (&$urls) {
-                $path = '/products/'.$product->slug;
-                $urls[] = [$path, '0.7', 'monthly', $product->updated_at];
-                // Product photos go in as image entries, which is how they
-                // get into Google Images.
-                $images[$path] = array_slice($product->image_urls, 0, 5);
-            });
+        // Every product has a page of its own, and those are the pages worth
+        // ranking. Its photos go in as image entries, which is how they get
+        // into Google Images.
+        foreach ($products as $product) {
+            $path = '/products/'.$product->slug;
+            $urls[] = [$path, '0.7', 'monthly', $product->updated_at];
+            $images[$path] = array_slice($product->image_urls, 0, 5);
+        }
 
         $xml = [
             '<?xml version="1.0" encoding="UTF-8"?>',
@@ -160,12 +184,14 @@ class SeoController extends Controller
                 $xml[] = '    <lastmod>'.$lastmod->toDateString().'</lastmod>';
             }
 
+            $xml[] = '    <changefreq>'.$frequency.'</changefreq>';
+            $xml[] = '    <priority>'.$priority.'</priority>';
+
+            // The sitemap schema puts extension elements such as image:image
+            // after the standard ones.
             foreach ($images[$path] ?? [] as $image) {
                 $xml[] = '    <image:image><image:loc>'.htmlspecialchars(Seo::imageUrl($image), ENT_XML1).'</image:loc></image:image>';
             }
-
-            $xml[] = '    <changefreq>'.$frequency.'</changefreq>';
-            $xml[] = '    <priority>'.$priority.'</priority>';
             $xml[] = '  </url>';
         }
 

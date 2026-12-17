@@ -23,7 +23,7 @@
             v-model="searchTerm"
             type="search"
             class="fl-search-input"
-            placeholder="Search for dal, rice, honey, vegetables..."
+            placeholder="Search for masala, chilli powder, spices..."
             aria-label="Search products"
             autocomplete="off"
             @focus="onSearchFocus"

@@ -42,7 +42,7 @@ class CategoryBannerForm
                         ->label('Badge Text')
                         ->required()
                         ->maxLength(255)
-                        ->placeholder('Retail Catalogue / Corporate Supply'),
+                        ->placeholder('Retail Catalogue / Bulk Supply'),
 
                     TextInput::make('badge_icon')
                         ->label('Badge FontAwesome Icon')
@@ -54,13 +54,13 @@ class CategoryBannerForm
                         ->label('Title Prefix')
                         ->required()
                         ->maxLength(255)
-                        ->placeholder('Everything Your / Bulk Supply For'),
+                        ->placeholder('Masalas For / Bulk Supply For'),
 
                     TextInput::make('highlight')
                         ->label('Title Highlight (Highlighted Text)')
                         ->required()
                         ->maxLength(255)
-                        ->placeholder('Home Needs / Every Business'),
+                        ->placeholder('Every Kitchen / Every Business'),
 
                     Textarea::make('subtitle')
                         ->label('Subtitle / Description')

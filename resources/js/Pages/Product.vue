@@ -67,7 +67,7 @@
 
           <!-- RIGHT: Product Details -->
           <div class="fl-pd-info">
-            <span class="fl-pd-tag">{{ product.badge || 'Farm Fresh' }}</span>
+            <span class="fl-pd-tag">{{ product.badge || 'Premium Quality' }}</span>
 
             <div class="fl-pd-price-row">
               <span class="fl-pd-price">

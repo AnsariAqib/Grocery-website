@@ -17,7 +17,7 @@
                  `.section-title` carries the whole type scale, so the tag swap
                  changes nothing on screen. -->
             <h1 class="section-title">Our Supermarkets & Supply Outlets</h1>
-            <p class="section-subtitle">Visit any of our convenient store locations for retail groceries, daily staples, or B2B commercial inquiries.</p>
+            <p class="section-subtitle">Visit any of our store locations to buy VIZORA masalas and spices, or for bulk and B2B enquiries.</p>
           </div>
 
           <div class="stores-grid">

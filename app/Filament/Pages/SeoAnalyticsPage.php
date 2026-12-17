@@ -50,6 +50,7 @@ class SeoAnalyticsPage extends Page
     private const FIELDS = [
         'seo_default_title' => ['Default page title', 'seo', 'text', 1],
         'seo_default_description' => ['Default meta description', 'seo', 'textarea', 2],
+        'seo_default_keywords' => ['Default meta keywords', 'seo', 'textarea', 2],
         'seo_og_image' => ['Link preview image', 'seo', 'text', 3],
         'seo_google_verification' => ['Google verification code', 'seo', 'text', 4],
         'seo_bing_verification' => ['Bing verification code', 'seo', 'text', 5],
@@ -81,7 +82,7 @@ class SeoAnalyticsPage extends Page
 
     /** Shown as placeholders, and used by Seo when a field is left blank. */
     private const DEFAULTS = [
-        'seo_business_type' => 'GroceryStore',
+        'seo_business_type' => 'Store',
         'seo_opening_time' => '08:00',
         'seo_closing_time' => '22:00',
         'seo_price_range' => '₹₹',
@@ -159,6 +160,14 @@ class SeoAnalyticsPage extends Page
                     ->placeholder(Seo::DEFAULT_DESCRIPTION)
                     ->live(onBlur: true)
                     ->helperText(fn (?string $state) => self::lengthHint($state, 120, 160))
+                    ->columnSpanFull(),
+
+                Textarea::make('seo_default_keywords')
+                    ->label('Default meta keywords')
+                    ->rows(2)
+                    ->maxLength(500)
+                    ->placeholder(Seo::DEFAULT_KEYWORDS)
+                    ->helperText('Comma-separated. Leave blank to use the suggested list shown here. Pages and products can set their own under Page SEO.')
                     ->columnSpanFull(),
 
                 FileUpload::make('seo_og_image_upload')

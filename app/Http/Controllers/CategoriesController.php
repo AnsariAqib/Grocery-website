@@ -16,8 +16,8 @@ class CategoriesController extends Controller
     {
         return Inertia::render('Categories', [
             'meta' => [
-                'title' => 'Grocery & Spice Ranges | Categories - VIZORA FOODS',
-                'description' => 'Browse retail grocery categories at VIZORA FOODS — spices, masalas, marinades, packaged food and daily essentials. Shop online now!',
+                'title' => 'Marination, Dehydrated & Spice Masalas | Categories - VIZORA FOODS',
+                'description' => 'Shop VIZORA by category: marination masalas for chicken & paneer, dehydrated onion, garlic, tomato & mint powders, chilli, coriander and whole spices.',
             ],
             'banner' => $this->banner(CategoryBanner::TYPE_STORE),
             'categories' => $this->categories(Category::TYPE_STORE),
@@ -27,13 +27,17 @@ class CategoriesController extends Controller
 
     public function b2bIndex(): Response
     {
+        $categories = $this->categories(Category::TYPE_B2B);
+
         return Inertia::render('B2bCategories', [
             'meta' => [
-                'title' => 'Bulk Corporate Supply | B2B Categories - VIZORA FOODS',
-                'description' => 'Explore VIZORA FOODS B2B supply — bulk spices, masalas and pantry essentials for restaurants, caterers and retailers, with GST invoicing. Request a quote today!',
+                'title' => 'Bulk Masala & Spice Supply | B2B Orders - VIZORA FOODS',
+                'description' => 'Bulk marination masalas, dehydrated vegetable powders and spices from VIZORA FOODS for restaurants, caterers, hotels and retailers, with GST invoices.',
+                // Kept out of search results until there is a B2B range to show.
+                'noindex' => count($categories) === 0,
             ],
             'banner' => $this->banner(CategoryBanner::TYPE_B2B),
-            'categories' => $this->categories(Category::TYPE_B2B),
+            'categories' => $categories,
             'uspCards' => $this->uspCards(UspCard::SCOPE_B2B),
             // Steps of the order process strip, admin-managed.
             'orderSteps' => OrderStep::active()->ordered()->get()

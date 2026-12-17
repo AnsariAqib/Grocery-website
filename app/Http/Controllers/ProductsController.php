@@ -24,7 +24,7 @@ class ProductsController extends Controller
         // would answer "Show all B2B products" with the store catalogue too.
         $type = self::SEGMENTS[strtolower((string) $request->query('segment'))] ?? null;
 
-        $products = Product::active()
+        $models = Product::active()
             ->with('subcategory.category')
             ->ordered()
             ->get()
@@ -32,12 +32,11 @@ class ProductsController extends Controller
             ->filter(fn (Product $product) => $product->subcategory?->is_active
                 && $product->subcategory->category?->is_active
                 && ($type === null || $product->subcategory->category->type === $type))
-            ->map(fn (Product $product) => $product->toCardArray())
             ->values();
 
         return Inertia::render('Products', [
-            'meta' => $this->meta($request),
-            'products' => $products,
+            'meta' => $this->meta($request, $models),
+            'products' => $models->map(fn (Product $product) => $product->toCardArray())->values(),
             // Drives the top-level filter pills, so it follows the admin's order.
             'categoryList' => $this->categoryNames($type),
             // Every category's varieties, keyed by category name. Taken from the
@@ -70,9 +69,13 @@ class ProductsController extends Controller
      * these are real landing pages — "Cooking Oil in Grocery" deserves to be
      * findable as that, not as one more copy of the whole price list.
      *
-     * @return array<string, string>
+     * A filter that matches nothing (a variety with no products yet) is an
+     * empty page, so it is marked noindex rather than offered to Google.
+     *
+     * @param  Collection<int, Product>  $products  the products this view can show
+     * @return array<string, mixed>
      */
-    private function meta(Request $request): array
+    private function meta(Request $request, Collection $products): array
     {
         $category = trim((string) $request->query('category'));
         $variety = trim((string) $request->query('variety'));
@@ -81,23 +84,33 @@ class ProductsController extends Controller
             $category = '';
         }
 
-        if (filled($variety) && filled($category)) {
+        $matches = $products->filter(fn (Product $product) => (blank($category)
+                || strcasecmp($product->subcategory->category->name, $category) === 0)
+            && (blank($variety) || strcasecmp($product->subcategory->name, $variety) === 0));
+
+        $keywords = $matches->pluck('name')->take(8)->map(fn ($name) => mb_strtolower($name))->implode(', ');
+
+        if (filled($variety) && filled($category) && strcasecmp($variety, $category) !== 0) {
             return [
-                'title' => "{$variety} ({$category}) | Products - VIZORA FOODS",
-                'description' => "Buy {$variety} in {$category} from VIZORA FOODS — pack sizes and prices for home kitchens and bulk B2B supply. Order online today!",
+                'title' => "{$variety} - {$category} | Buy Online - VIZORA FOODS",
+                'description' => "Shop VIZORA {$variety} ({$category}) online with prices and pack sizes. Hygienically packed and delivered to your door, for home kitchens and bulk orders.",
+                'keywords' => $keywords,
+                'noindex' => $matches->isEmpty(),
             ];
         }
 
         if (filled($category)) {
             return [
-                'title' => "{$category} Products & Prices | Shop - VIZORA FOODS",
-                'description' => "Browse {$category} products, brands, pack sizes, and prices at VIZORA FOODS for home kitchens and bulk B2B supply. Order online today!",
+                'title' => "{$category} Online | Prices & Pack Sizes - VIZORA FOODS",
+                'description' => "Buy VIZORA {$category} online. See every product with prices and pack sizes, hygienically packed and delivered to your door. Retail and bulk orders welcome.",
+                'keywords' => $keywords,
+                'noindex' => $matches->isEmpty(),
             ];
         }
 
         return [
-            'title' => 'Full Grocery & Spice List | Products - VIZORA FOODS',
-            'description' => 'Explore the complete VIZORA FOODS catalogue of spices, masalas and marinades with pack sizes and prices for retail and bulk B2B orders. Shop online today!',
+            'title' => 'All Masalas & Spices | Prices & Pack Sizes - VIZORA FOODS',
+            'description' => 'Browse every VIZORA masala and spice with prices and pack sizes — marination masalas, onion, garlic & tomato powders, red chilli, coriander, whole spices.',
         ];
     }
 

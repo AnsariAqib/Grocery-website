@@ -20,12 +20,12 @@
           <p class="fl-legal-updated">Last updated: November 2026</p>
 
           <p>
-            At <strong>VIZORA FOODS</strong>, we respect your privacy and are committed to protecting the personal details you share while browsing our store, placing grocery orders, or contacting support.
+            At <strong>VIZORA FOODS</strong>, we respect your privacy and are committed to protecting the personal details you share while browsing our store, placing orders, or contacting support.
           </p>
 
           <h2>1. Information We Collect &amp; How We Use It</h2>
           <p>
-            When you place an order, request a callback, or submit an inquiry on VIZORA, we collect only the essential information required to deliver your groceries smoothly — including your name, mobile number, delivery address, city, pincode, and email address. We also use essential session cookies and browser storage to keep your shopping cart and selected delivery location intact.
+            When you place an order, request a callback, or submit an inquiry on VIZORA, we collect only the essential information required to deliver your order smoothly — including your name, mobile number, delivery address, city, pincode, and email address. We also use essential session cookies and browser storage to keep your shopping cart and selected delivery location intact.
           </p>
           <p>
             We use this information strictly to pack and deliver your orders on time, send order and delivery slot updates, and assist you with customer support. We never sell, rent, or trade your personal information with third-party marketers.

@@ -28,9 +28,12 @@ class Seo
 {
     public const SITE_NAME = 'VIZORA FOODS';
 
-    public const DEFAULT_TITLE = 'Fresh Groceries & Pure Spices | Home - VIZORA FOODS';
+    public const DEFAULT_TITLE = 'Premium Masala Powders & Marination Masala Online | VIZORA FOODS';
 
-    public const DEFAULT_DESCRIPTION = 'Shop VIZORA FOODS premium spices, masala powders and marinades online. Carefully selected ingredients, hygienically packed, with fast doorstep delivery.';
+    /** Used when neither the page nor SEO & Analytics names its own keywords. */
+    public const DEFAULT_KEYWORDS = 'masala powder online, marination masala, dehydrated masala, whole spices, red chilli powder, coriander powder, onion powder, garlic powder, VIZORA FOODS';
+
+    public const DEFAULT_DESCRIPTION = 'Buy VIZORA marination masalas, onion, garlic & tomato powders, red chilli, coriander and whole spices online. Hygienically packed, delivered to your door.';
 
     /** Fallback share image (1200x630 WebP), used until one is set in Site Settings. */
     public const DEFAULT_IMAGE = 'assets/og-banner.webp';
@@ -42,8 +45,8 @@ class Seo
 
     /** schema.org business types the admin can choose from. */
     public const BUSINESS_TYPES = [
-        'GroceryStore' => 'Grocery store',
         'Store' => 'Store (general retail)',
+        'GroceryStore' => 'Grocery store',
         'WholesaleStore' => 'Wholesale store',
         'FoodEstablishment' => 'Food business',
         'LocalBusiness' => 'Local business (generic)',
@@ -73,11 +76,11 @@ class Seo
         ],
         'Cart' => [
             'title' => 'Your Shopping Cart | Order Review - VIZORA FOODS',
-            'description' => 'Review your selected groceries, spices, and daily essentials in your VIZORA FOODS cart and proceed to fast checkout. Complete your order today!',
+            'description' => 'Review the masalas and spices in your VIZORA FOODS cart and proceed to fast, secure checkout. Complete your order today!',
         ],
         'Checkout' => [
             'title' => 'Secure Order Checkout | Payment - VIZORA FOODS',
-            'description' => 'Complete your VIZORA FOODS grocery order with Cash on Delivery or secure Razorpay online payment. Place your order today!',
+            'description' => 'Complete your VIZORA FOODS order with Cash on Delivery or secure Razorpay online payment. Place your order today!',
         ],
         'Account' => [
             'title' => 'My Orders & Profile | Customer Account - VIZORA FOODS',
@@ -130,7 +133,12 @@ class Seo
         return [
             'title' => self::trim($title, self::TITLE_LIMIT),
             'description' => self::trim($description, self::DESCRIPTION_LIMIT),
-            'keywords' => self::trim((string) ($override['keywords'] ?? ''), 500),
+            'keywords' => self::trim(
+                ($override['keywords'] ?? '')
+                    ?: trim((string) ($meta['keywords'] ?? ''))
+                    ?: self::setting('seo_default_keywords', self::DEFAULT_KEYWORDS),
+                500
+            ),
             'canonical' => self::canonical($request),
             // A page may name its own picture — a product page hands over the
             // product's photo, which is what a shared link should show rather
@@ -140,7 +148,9 @@ class Seo
                 trim((string) ($meta['image'] ?? '')) ?: (($override['image'] ?? '') ?: $configuredOg)
             ),
             'ogType' => $component === 'Product' ? 'product' : 'website',
-            'robots' => self::robots($request, $component, (bool) ($override['noindex'] ?? false)),
+            // A controller can also ask for noindex — the catalogue does for a
+            // filter that matches no products, which is an empty page.
+            'robots' => self::robots($request, $component, (bool) ($override['noindex'] ?? false) || ! empty($meta['noindex'])),
             'siteName' => self::brandName(),
             'twitterSite' => $twitter !== '' ? '@'.$twitter : '',
             'verification' => self::verificationTags(),
@@ -361,9 +371,9 @@ class Seo
         $settings = Setting::map();
         $phone = self::phone($settings['phone_primary'] ?? '');
 
-        $type = self::setting('seo_business_type', 'GroceryStore');
+        $type = self::setting('seo_business_type', 'Store');
         if (! array_key_exists($type, self::BUSINESS_TYPES)) {
-            $type = 'GroceryStore';
+            $type = 'Store';
         }
 
         $opens = self::time(self::setting('seo_opening_time', '08:00'), '08:00');
@@ -725,7 +735,7 @@ class Seo
                 '@type' => 'ListItem',
                 'position' => count($items) + 1,
                 'item' => array_filter([
-                    '@type' => 'GroceryStore',
+                    '@type' => 'Store',
                     'name' => $store['name'],
                     // The props carry a site-relative path; structured data
                     // only counts an absolute one.

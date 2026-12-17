@@ -350,7 +350,7 @@
         <div class="fl-co-trust-strip">
           <div class="fl-trust-item">
             <i class="fa-solid fa-leaf"></i>
-            <span>Farm Fresh<br>Produce</span>
+            <span>Hygienically<br>Packed</span>
           </div>
           <div class="fl-trust-item">
             <i class="fa-solid fa-truck-fast"></i>

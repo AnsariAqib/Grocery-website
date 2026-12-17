@@ -22,7 +22,7 @@
         <div v-if="cartItems.length === 0" class="fl-cart-empty">
           <i class="fa-solid fa-basket-shopping"></i>
           <h2>Your cart is empty</h2>
-          <p>Looks like you haven't added any farm-fresh groceries yet.</p>
+          <p>Looks like you haven't added any masalas or spices yet.</p>
           <Link href="/products" class="fl-checkout-btn fl-empty-browse-btn">
             Browse Products <i class="fa-solid fa-arrow-right"></i>
           </Link>

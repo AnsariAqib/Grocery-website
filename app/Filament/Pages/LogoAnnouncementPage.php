@@ -44,13 +44,13 @@ class LogoAnnouncementPage extends Page
 
         $this->form->fill([
             'brand_name' => $settings['brand_name'] ?? 'VIZORA',
-            'brand_tagline' => $settings['brand_tagline'] ?? 'Fresh • Local • Organic',
+            'brand_tagline' => $settings['brand_tagline'] ?? 'Crafted for Flavour',
             'brand_logo' => $settings['brand_logo'] ?? null,
             'show_logo_image' => Setting::bool('show_logo_image', false),
             'announcement_enabled' => Setting::bool('announcement_enabled', true),
-            'announcement_item_1' => $settings['announcement_item_1'] ?? 'Fresh from Local Farmers',
-            'announcement_item_2' => $settings['announcement_item_2'] ?? 'Naturally Grown',
-            'announcement_item_3' => $settings['announcement_item_3'] ?? 'Farm to Home',
+            'announcement_item_1' => $settings['announcement_item_1'] ?? 'Premium Quality Spices',
+            'announcement_item_2' => $settings['announcement_item_2'] ?? 'Hygienically Packed',
+            'announcement_item_3' => $settings['announcement_item_3'] ?? 'Delivered to Your Door',
             'announcement_bg_color' => $settings['announcement_bg_color'] ?? '#1A0E07',
         ]);
     }
@@ -72,7 +72,7 @@ class LogoAnnouncementPage extends Page
                         TextInput::make('brand_tagline')
                             ->label('Tagline (under logo)')
                             ->maxLength(80)
-                            ->placeholder('Fresh • Local • Organic'),
+                            ->placeholder('Crafted for Flavour'),
 
                         FileUpload::make('brand_logo')
                             ->label('Logo Image (Optional)')

@@ -11,7 +11,10 @@
         $seo = \App\Support\Seo::forPage($page, request());
     @endphp
 
-    <title inertia>{{ $seo['title'] }}</title>
+    {{-- No `inertia` attribute: Inertia's head manager removes every
+         [inertia] element on mount when no page uses <Head>, which left the
+         tab with no title at all. app.js keeps it current on SPA visits. --}}
+    <title>{{ $seo['title'] }}</title>
     <meta name="description" content="{{ $seo['description'] }}">
     @if ($seo['keywords'] !== '')
         <meta name="keywords" content="{{ $seo['keywords'] }}">

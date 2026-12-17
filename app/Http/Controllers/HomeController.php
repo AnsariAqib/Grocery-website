@@ -18,7 +18,7 @@ class HomeController extends Controller
     {
         return Inertia::render('Home', [
             'meta' => [
-                'title' => 'Fresh Groceries & Pure Spices | Home - VIZORA FOODS',
+                'title' => Seo::DEFAULT_TITLE,
                 'description' => Seo::DEFAULT_DESCRIPTION,
             ],
             'heroSlides' => HeroSlide::active()->ordered()->get()->map(fn (HeroSlide $slide) => [

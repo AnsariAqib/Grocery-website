@@ -19,8 +19,8 @@ class AboutController extends Controller
     {
         return Inertia::render('About', [
             'meta' => [
-                'title' => 'Our Story & Promise | About Us - VIZORA FOODS',
-                'description' => 'Discover VIZORA FOODS — premium spices, masala powders and marinades made from carefully selected ingredients and hygienically packed. Learn our story!',
+                'title' => 'About VIZORA FOODS | Premium Spices Crafted for Flavour',
+                'description' => 'VIZORA FOODS makes premium masala powders, marination masalas and whole spices — carefully selected, finely ground and hygienically packed. Read our story.',
             ],
         ]);
     }

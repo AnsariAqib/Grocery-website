@@ -653,9 +653,9 @@ onBeforeUnmount(() => {
 });
 
 const sectionMeta = [
-  { key: 'marination', titleLead: 'Marination', titleAccent: 'Masala', badge: 'Ready to Use', subtitle: '', viewAllHref: '/products', altBg: false },
-  { key: 'dehydrated', titleLead: 'Dehydrated', titleAccent: 'Masala Powder', stackTitle: true, subtitle: '', viewAllHref: '/products', altBg: true },
-  { key: 'best_spices', titleLead: 'Best Spices', titleAccent: 'Masala', stackTitle: true, subtitle: '', viewAllHref: '/products', altBg: true },
+  { key: 'marination', titleLead: 'Marination', titleAccent: 'Masala', badge: 'Ready to Use', subtitle: '', viewAllHref: '/products?section=marination', altBg: false },
+  { key: 'dehydrated', titleLead: 'Dehydrated', titleAccent: 'Masala Powder', stackTitle: true, subtitle: '', viewAllHref: '/products?section=dehydrated', altBg: true },
+  { key: 'best_spices', titleLead: 'Best Spices', titleAccent: 'Masala', stackTitle: true, subtitle: '', viewAllHref: '/products?section=best_spices', altBg: true },
 ];
 
 const productSections = computed(() => sectionMeta.map((section) => {

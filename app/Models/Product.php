@@ -249,6 +249,7 @@ class Product extends Model
             'packSize' => $default ? $default['size'] : $this->pack_size,
             'badge' => $this->badge,
             'badgeBg' => $this->badge_bg,
+            'homeSections' => array_values(array_filter((array) $this->home_sections, fn ($key) => is_string($key) && $key !== '')),
             // Which inquiry type the "Ask Now" form should preselect.
             'segment' => $this->subcategory?->category?->type === Category::TYPE_B2B ? 'b2b' : 'retail',
         ];

@@ -24,6 +24,9 @@ class ProductsController extends Controller
         // would answer "Show all B2B products" with the store catalogue too.
         $type = self::SEGMENTS[strtolower((string) $request->query('segment'))] ?? null;
 
+        $requestedSection = strtolower(trim((string) $request->query('section', '')));
+        $section = array_key_exists($requestedSection, Product::HOME_SECTIONS) ? $requestedSection : '';
+
         $models = Product::active()
             ->with('subcategory.category')
             ->ordered()
@@ -35,7 +38,7 @@ class ProductsController extends Controller
             ->values();
 
         return Inertia::render('Products', [
-            'meta' => $this->meta($request, $models),
+            'meta' => $this->meta($request, $models, $section),
             'products' => $models->map(fn (Product $product) => $product->toCardArray())->values(),
             // Drives the top-level filter pills, so it follows the admin's order.
             'categoryList' => $this->categoryNames($type),
@@ -50,6 +53,8 @@ class ProductsController extends Controller
             'segment' => $type === Category::TYPE_B2B ? 'b2b' : ($type === Category::TYPE_STORE ? 'retail' : ''),
             'initialCategory' => $request->query('category', 'all'),
             'initialVariety' => $request->query('variety', ''),
+            'initialSection' => $section,
+            'homeSections' => Product::HOME_SECTIONS,
             // Set by the navbar search box.
             'initialSearch' => (string) $request->query('search', ''),
             // Brand names for the navbar's search suggestions and the advanced
@@ -75,7 +80,7 @@ class ProductsController extends Controller
      * @param  Collection<int, Product>  $products  the products this view can show
      * @return array<string, mixed>
      */
-    private function meta(Request $request, Collection $products): array
+    private function meta(Request $request, Collection $products, string $section = ''): array
     {
         $category = trim((string) $request->query('category'));
         $variety = trim((string) $request->query('variety'));
@@ -86,9 +91,21 @@ class ProductsController extends Controller
 
         $matches = $products->filter(fn (Product $product) => (blank($category)
                 || strcasecmp($product->subcategory->category->name, $category) === 0)
-            && (blank($variety) || strcasecmp($product->subcategory->name, $variety) === 0));
+            && (blank($variety) || strcasecmp($product->subcategory->name, $variety) === 0)
+            && ($section === '' || in_array($section, (array) $product->home_sections, true)));
 
         $keywords = $matches->pluck('name')->take(8)->map(fn ($name) => mb_strtolower($name))->implode(', ');
+
+        if ($section !== '' && isset(Product::HOME_SECTIONS[$section])) {
+            $sectionLabel = Product::HOME_SECTIONS[$section];
+
+            return [
+                'title' => "{$sectionLabel} | Prices & Pack Sizes - VIZORA FOODS",
+                'description' => "Shop VIZORA {$sectionLabel} online with prices and pack sizes, hygienically packed and delivered to your door.",
+                'keywords' => $keywords,
+                'noindex' => $matches->isEmpty(),
+            ];
+        }
 
         if (filled($variety) && filled($category) && strcasecmp($variety, $category) !== 0) {
             return [

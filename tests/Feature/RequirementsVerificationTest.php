@@ -353,4 +353,63 @@ class RequirementsVerificationTest extends TestCase
             ->assertSee($intra->order_number)
             ->assertDontSee($inter->order_number);
     }
+
+    public function test_products_page_supports_home_section_view_all_filtering(): void
+    {
+        $cat = Category::create([
+            'name' => 'Masala & Spices',
+            'slug' => 'masala-and-spices',
+            'type' => Category::TYPE_STORE,
+            'is_active' => true,
+        ]);
+
+        $sub = Subcategory::create([
+            'category_id' => $cat->id,
+            'name' => 'Masala & Spices',
+            'slug' => 'masala-and-spices',
+            'is_active' => true,
+        ]);
+
+        $marination = Product::create([
+            'subcategory_id' => $sub->id,
+            'name' => 'Chicken Marination Masala',
+            'slug' => 'chicken-marination-masala',
+            'price' => '120',
+            'home_sections' => ['marination'],
+            'is_active' => true,
+        ]);
+
+        $dehydrated = Product::create([
+            'subcategory_id' => $sub->id,
+            'name' => 'Dehydrated Onion Powder',
+            'slug' => 'dehydrated-onion-powder',
+            'price' => '150',
+            'home_sections' => ['dehydrated'],
+            'is_active' => true,
+        ]);
+
+        $bestSpices = Product::create([
+            'subcategory_id' => $sub->id,
+            'name' => 'Kashmiri Red Chilli Powder',
+            'slug' => 'kashmiri-red-chilli-powder',
+            'price' => '180',
+            'home_sections' => ['best_spices'],
+            'is_active' => true,
+        ]);
+
+        foreach (['marination', 'dehydrated', 'best_spices'] as $sectionKey) {
+            $res = $this->get("/products?section={$sectionKey}")
+                ->assertOk()
+                ->assertInertia(fn ($page) => $page
+                    ->component('Products')
+                    ->where('initialSection', $sectionKey)
+                    ->where('homeSections', Product::HOME_SECTIONS)
+                    ->has('products', 3)
+                );
+        }
+
+        $this->assertSame(['marination'], $marination->toCardArray()['homeSections']);
+        $this->assertSame(['dehydrated'], $dehydrated->toCardArray()['homeSections']);
+        $this->assertSame(['best_spices'], $bestSpices->toCardArray()['homeSections']);
+    }
 }

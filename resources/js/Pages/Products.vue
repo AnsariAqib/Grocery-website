@@ -45,6 +45,42 @@
               </div>
             </div>
 
+            <!-- Collections / Home Sections -->
+            <div v-if="sectionOptions.length" class="fl-filter-group">
+              <button type="button" class="fl-group-toggle" @click="openSections.sections = !openSections.sections">
+                <span>Collections</span>
+                <i class="fa-solid" :class="openSections.sections ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+              </button>
+              <div v-show="openSections.sections" class="fl-group-body">
+                <label class="fl-check-row">
+                  <input
+                    type="radio"
+                    name="product_section"
+                    value=""
+                    :checked="selectedSection === ''"
+                    @change="selectedSection = ''"
+                  >
+                  <span class="fl-check-label">All Collections</span>
+                  <span class="fl-check-count">({{ allProducts.length }})</span>
+                </label>
+
+                <label
+                  v-for="opt in sectionOptions"
+                  :key="opt.value"
+                  class="fl-check-row"
+                >
+                  <input
+                    type="radio"
+                    name="product_section"
+                    :value="opt.value"
+                    v-model="selectedSection"
+                  >
+                  <span class="fl-check-label">{{ opt.label }}</span>
+                  <span class="fl-check-count">({{ opt.count }})</span>
+                </label>
+              </div>
+            </div>
+
             <!-- Categories -->
             <div class="fl-filter-group">
               <button type="button" class="fl-group-toggle" @click="openSections.categories = !openSections.categories">
@@ -460,6 +496,14 @@ const props = defineProps({
   },
   initialCategory: String,
   initialVariety: String,
+  initialSection: {
+    type: String,
+    default: ''
+  },
+  homeSections: {
+    type: Object,
+    default: () => ({})
+  },
   initialSearch: String,
   backHref: {
     type: String,
@@ -480,6 +524,7 @@ const searchQuery = ref('');
 const selectedBrands = ref([]);
 const selectedCategories = ref([]);
 const selectedSubcategories = ref([]);
+const selectedSection = ref('');
 const selectedPackSizes = ref([]);
 // null on either end means "not narrowed" — that is what keeps a full-width
 // range from excluding the Price-on-Request items.
@@ -507,6 +552,9 @@ function syncFromProps() {
 
   selectedCategories.value = category ? [canonical(category, categoryPool)] : [];
   selectedSubcategories.value = props.initialVariety ? [canonical(props.initialVariety, varietyPool)] : [];
+  selectedSection.value = props.initialSection && props.homeSections?.[props.initialSection]
+    ? props.initialSection
+    : '';
   searchQuery.value = props.initialSearch || '';
 }
 
@@ -515,10 +563,11 @@ syncFromProps();
 // Inertia reuses this component instance when navigating from /products to
 // /products (e.g. the navbar link while a category is open), so setup() does not
 // re-run and these refs would keep the old filter. Follow the props instead.
-watch(() => [props.initialCategory, props.initialVariety, props.initialSearch], syncFromProps);
+watch(() => [props.initialCategory, props.initialVariety, props.initialSearch, props.initialSection], syncFromProps);
 
 const showBackLink = computed(() => Boolean(props.segment)
-  || Boolean(props.initialCategory && props.initialCategory !== 'all'));
+  || Boolean(props.initialCategory && props.initialCategory !== 'all')
+  || Boolean(selectedSection.value));
 
 /* ------------------------------------------------- where the visitor is */
 
@@ -527,6 +576,7 @@ const showBackLink = computed(() => Boolean(props.segment)
 // instead of leaving a stale title above a changed grid.
 const activeCategory = computed(() => (selectedCategories.value.length === 1 ? selectedCategories.value[0] : ''));
 const activeVariety = computed(() => (selectedSubcategories.value.length === 1 ? selectedSubcategories.value[0] : ''));
+const activeSectionLabel = computed(() => (selectedSection.value ? (props.homeSections?.[selectedSection.value] || '') : ''));
 
 const segmentLabel = computed(() => {
   if (props.segment === 'b2b') return 'B2B Categories';
@@ -550,6 +600,8 @@ const crumbs = computed(() => {
   if (activeCategory.value) {
     list.push({ label: activeCategory.value, href: null });
     if (activeVariety.value) list.push({ label: activeVariety.value, href: null });
+  } else if (activeSectionLabel.value) {
+    list.push({ label: activeSectionLabel.value, href: null });
   } else {
     list.push({ label: props.segment ? 'All Products' : 'Product Catalogue', href: null });
   }
@@ -559,15 +611,20 @@ const crumbs = computed(() => {
 
 const headingLead = computed(() => activeVariety.value
   || activeCategory.value
+  || activeSectionLabel.value
   || (props.segment === 'b2b' ? 'B2B' : 'Supermarket'));
 
-const headingAccent = computed(() => (activeCategory.value ? 'Products' : 'Product Catalogue'));
+const headingAccent = computed(() => ((activeCategory.value || activeSectionLabel.value) ? 'Products' : 'Product Catalogue'));
 
 const subHeading = computed(() => {
   if (activeCategory.value) {
     return activeVariety.value
       ? `${activeVariety.value} in ${activeCategory.value} — sizes, brands and pack options we stock.`
       : `Everything we stock under ${activeCategory.value}, with brands and pack sizes.`;
+  }
+
+  if (activeSectionLabel.value) {
+    return `Explore our complete ${activeSectionLabel.value} range with prices and pack sizes.`;
   }
 
   return props.segment === 'b2b'
@@ -877,6 +934,10 @@ function brandLabel(product) {
  * options would add on top of everything else that is already selected.
  */
 function passes(product, skip = null) {
+  if (skip !== 'section' && selectedSection.value
+    && !(Array.isArray(product.homeSections) && product.homeSections.includes(selectedSection.value))) {
+    return false;
+  }
   if (skip !== 'brand' && selectedBrands.value.length
     && !brandsOf(product).some(brand => selectedBrands.value.includes(brand))) return false;
   if (skip !== 'category' && selectedCategories.value.length && !selectedCategories.value.includes(product.category)) return false;
@@ -947,6 +1008,13 @@ function facetOptions(skip, valuesOf, order = null, selected = [], always = []) 
 
 const brandOptions = computed(() => facetOptions('brand', brandsOf, props.brandList, selectedBrands.value));
 const categoryOptions = computed(() => facetOptions('category', p => p.category, props.categoryList, selectedCategories.value));
+const sectionOptions = computed(() => Object.entries(props.homeSections || {})
+  .map(([value, label]) => ({
+    value,
+    label,
+    count: allProducts.value.filter(p => passes(p, 'section') && (p.homeSections || []).includes(value)).length,
+  }))
+  .filter(opt => opt.count > 0 || opt.value === selectedSection.value));
 
 /**
  * Every variety of the open category, in the admin's order — stocked or not.
@@ -1006,6 +1074,14 @@ const activeFilters = computed(() => {
     });
   }
 
+  if (activeSectionLabel.value) {
+    chips.push({
+      key: `section:${selectedSection.value}`,
+      label: `Collection: ${activeSectionLabel.value}`,
+      clear: () => { selectedSection.value = ''; }
+    });
+  }
+
   const facets = [
     ['Category', selectedCategories],
     ['Subcategory', selectedSubcategories],
@@ -1039,6 +1115,7 @@ function resetSearch() {
   selectedBrands.value = [];
   selectedCategories.value = [];
   selectedSubcategories.value = [];
+  selectedSection.value = '';
   selectedPackSizes.value = [];
   clearPrice();
   sortBy.value = 'default';
@@ -1193,6 +1270,7 @@ function openInquiryModal(item) {
 }
 
 const openSections = reactive({
+  sections: true,
   categories: true,
   price: false,
   pack: false,
